@@ -1,0 +1,1008 @@
+<title>Rumo Insights</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Manrope:wght@400;500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+
+/* Layout: app de gestão — barra lateral petróleo + área de trabalho clara; link do trabalhador é uma página à parte, centrada */
+:root{
+  --side:#0C3B46; --side-2:#124B58; --side-fg:#E8EEEC; --side-muted:#9DB5B6;
+  --accent:#E8831F; --accent-ink:#1F1408;
+  --bg:#F4F2EE; --surface:#FFFFFF; --surface-2:#F0ECE5; --line:#E3DDD3; --line-2:#CFC7BA;
+  --fg:#17252A; --muted:#5E6C70; --primary:#0F4C5C; --primary-fg:#FFFFFF;
+  --ok:#2F7D52; --ok-bg:#E3F1E8; --warn:#9A6512; --warn-bg:#FBEFD6; --bad:#B0372E; --bad-bg:#F8E1DE;
+  --ok-bar:#4F9B6E; --warn-bar:#E2A93B; --bad-bar:#C9473C;
+  --shadow:0 1px 2px rgba(23,37,42,.06),0 4px 14px rgba(23,37,42,.05);
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --body:"Manrope","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --side:#0A262D; --side-2:#123640; --side-fg:#E8EEEC; --side-muted:#8FA6A8;
+  --accent:#F29A44; --accent-ink:#1F1408;
+  --bg:#101C1F; --surface:#172629; --surface-2:#1D3034; --line:#294046; --line-2:#3A555B;
+  --fg:#E7EBE8; --muted:#A3B1B2; --primary:#3A93A6; --primary-fg:#0B1C20;
+  --ok:#7CC79B; --ok-bg:#1B3427; --warn:#E9BA62; --warn-bg:#3A2F17; --bad:#F09A90; --bad-bg:#3F2220;
+  --ok-bar:#5FAF80; --warn-bar:#D9A23B; --bad-bar:#D9584C; --shadow:none; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --side:#0A262D; --side-2:#123640; --side-fg:#E8EEEC; --side-muted:#8FA6A8;
+  --accent:#F29A44; --accent-ink:#1F1408;
+  --bg:#101C1F; --surface:#172629; --surface-2:#1D3034; --line:#294046; --line-2:#3A555B;
+  --fg:#E7EBE8; --muted:#A3B1B2; --primary:#3A93A6; --primary-fg:#0B1C20;
+  --ok:#7CC79B; --ok-bg:#1B3427; --warn:#E9BA62; --warn-bg:#3A2F17; --bad:#F09A90; --bad-bg:#3F2220;
+  --ok-bar:#5FAF80; --warn-bar:#D9A23B; --bad-bar:#D9584C; --shadow:none; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14.5px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:20;background:var(--side)}
+h1,h2,h3,h4{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:26px} h2{font-size:20px} h3{font-size:16px}
+p{margin:0}
+.muted{color:var(--muted)} .small{font-size:13px}
+.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer;border:1px solid var(--primary);background:var(--primary);color:var(--primary-fg)}
+.btn.secondary{background:var(--surface);color:var(--fg);border-color:var(--line-2)}
+.btn.accent{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.link{background:none;border:none;color:var(--primary);padding:6px 4px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input[type=text],input[type=email],input[type=password],input[type=number],select,textarea{width:100%;background:var(--surface);border:1px solid var(--line-2);border-radius:8px;padding:9px 11px}
+textarea{resize:vertical}
+label.lbl{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.card-h{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;padding:16px 18px 0}
+.card-b{padding:14px 18px 18px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.p-ok{color:var(--ok);background:var(--ok-bg)} .p-warn{color:var(--warn);background:var(--warn-bg)} .p-bad{color:var(--bad);background:var(--bad-bg)}
+.p-neutral{color:var(--muted);background:var(--surface-2)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;white-space:nowrap;background:var(--surface-2)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sub th{background:transparent;color:var(--fg);font-family:var(--display);text-transform:none;letter-spacing:0;font-size:13.5px;padding-top:14px}
+/* ---------- app admin ---------- */
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100%}
+.side{background:var(--side);color:var(--side-fg);padding:20px 14px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh;padding-left:max(14px,env(safe-area-inset-left,0px))}
+.logo{display:flex;align-items:center;gap:10px;padding:0 8px}
+.logo-mark{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center;font-family:var(--display);font-weight:700;color:var(--accent-ink)}
+.logo b{font-family:var(--display);font-size:17px;display:block;line-height:1.1}
+.logo span{font-size:11.5px;color:var(--side-muted)}
+.nav{display:grid;gap:2px}
+.nav .sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--side-muted);padding:10px 10px 4px}
+.nav button{background:none;border:none;color:var(--side-fg);text-align:left;padding:9px 10px;border-radius:8px;cursor:pointer;font-weight:600;display:flex;gap:10px;align-items:center}
+.nav button:hover{background:var(--side-2)}
+.nav button[aria-current="page"]{background:var(--side-2);box-shadow:inset 3px 0 0 var(--accent)}
+.nav svg{width:17px;height:17px;flex:none;opacity:.85}
+.side-foot{margin-top:auto;font-size:12px;color:var(--side-muted);padding:0 8px;display:grid;gap:6px}
+.side-foot button{background:none;border:1px solid var(--side-2);color:var(--side-fg);border-radius:8px;padding:7px 10px;cursor:pointer;font-weight:600}
+.main{min-width:0;padding:22px max(24px,env(safe-area-inset-right,0px)) 48px 28px}
+.topbar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.ctx{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 14px;margin-bottom:18px}
+.ctx b{color:var(--fg);font-weight:700}
+.demo{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:var(--accent);color:var(--accent-ink);padding:3px 8px;border-radius:5px}
+.kpi{padding:14px 16px}
+.kpi .v{font-family:var(--display);font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12.5px;color:var(--muted);margin-top:2px}
+.kpi .bar-s{height:6px;border-radius:9px;background:var(--surface-2);margin-top:10px;overflow:hidden}
+.kpi .bar-s span{display:block;height:100%;background:var(--primary)}
+.alert{border:1px solid color-mix(in srgb,var(--bad) 45%,transparent);background:var(--bad-bg);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+.alert .ic{width:26px;height:26px;border-radius:50%;background:var(--bad);color:var(--surface);display:grid;place-items:center;font-weight:800;grid-row:span 3}
+.alert h3{color:var(--bad);font-size:14px;letter-spacing:.04em;text-transform:uppercase}
+.alert ul{margin:4px 0 0;padding-left:18px}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.filters .f{flex:1 1 170px;min-width:0}
+.applied{font-size:12.5px;color:var(--muted);margin-top:10px}
+.state{border:1px dashed var(--line-2);border-radius:12px;padding:28px 20px;text-align:center;color:var(--muted);background:var(--surface)}
+.state b{display:block;color:var(--fg);font-size:15px;margin-bottom:4px;font-family:var(--display)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.b-ok{background:var(--ok-bar)} .b-warn{background:var(--warn-bar)} .b-bad{background:var(--bad-bar)}
+.dist{display:grid;gap:2px}
+.dist .grp{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:14px 0 6px}
+.drow{display:grid;grid-template-columns:minmax(170px,250px) minmax(0,1fr) 92px;gap:14px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.drow .nm{font-weight:600;font-size:13.5px}
+.track{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--surface-2)}
+.track span{height:100%}
+.drow .val{text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
+.drow .val b{font-size:14px}
+.heat td.c{text-align:center;font-variant-numeric:tabular-nums;font-weight:700;min-width:104px;border-left:2px solid var(--surface)}
+.heat td.c small{display:block;font-weight:500;font-size:11.5px;opacity:.85}
+.c-ok{background:var(--ok-bg);color:var(--ok)} .c-warn{background:var(--warn-bg);color:var(--warn)} .c-bad{background:var(--bad-bg);color:var(--bad)}
+.lvl{font-weight:800}
+.lv-Baixo{color:var(--ok)} .lv-Moderado{color:var(--warn)} .lv-Alto,.lv-Crítico{color:var(--bad)}
+.memo{font-size:12.5px;color:var(--muted);max-width:52ch}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.field-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:10px;background:var(--surface)}
+.field-card.off{background:var(--surface-2)}
+.field-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer}
+.switch input{width:36px;height:20px;appearance:none;background:var(--line-2);border-radius:20px;position:relative;cursor:pointer;margin:0;flex:none}
+.switch input::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .15s}
+.switch input:checked{background:var(--primary)} .switch input:checked::after{left:18px}
+.opt-table td{padding:6px 8px} .opt-table input{padding:6px 8px}
+.warnline{color:var(--warn);font-size:12.5px;font-weight:700}
+.linkbox{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.linkbox code{flex:1 1 260px;min-width:0;overflow-wrap:anywhere;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:13px}
+#qr{background:#fff;padding:10px;border-radius:10px;display:inline-block;border:1px solid var(--line)}
+.toast{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:8px;font-weight:600;font-size:13.5px;z-index:30}
+/* login */
+.login{min-height:100%;display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));background:linear-gradient(160deg,var(--side) 0 38%,var(--bg) 38%)}
+.login .card{width:min(420px,100%);padding:26px;display:grid;gap:14px}
+/* ---------- respondente ---------- */
+.resp{min-height:100%;background:var(--bg)}
+.resp-top{background:var(--side);color:var(--side-fg)}
+.resp-top .in{max-width:720px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.resp-top b{font-family:var(--display);font-size:16px}
+.resp-top span{font-size:12.5px;color:var(--side-muted)}
+.resp-body{max-width:720px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px));display:grid;gap:16px}
+.prog{display:grid;gap:6px}
+.prog .t{height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.prog .t span{display:block;height:100%;background:var(--accent);transition:width .25s}
+.intro{background:var(--surface-2);border-radius:10px;padding:12px 14px;font-size:14px}
+.qi{border:0;margin:0;padding:16px 0;border-bottom:1px solid var(--line);display:grid;gap:10px;min-width:0}
+.qi legend{padding:0;font-weight:700;font-size:15.5px;line-height:1.45}
+.qi .code{color:var(--muted);font-weight:600;font-size:12.5px;margin-right:6px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.opts label{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line-2);border-radius:10px;padding:11px 12px;cursor:pointer;font-size:14px;font-weight:600;background:var(--surface);min-height:46px}
+.opts input{accent-color:var(--primary);width:18px;height:18px;flex:none;margin:0}
+.opts label:has(input:checked){border-color:var(--primary);background:color-mix(in srgb,var(--primary) 9%,var(--surface))}
+.qnav{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+.err{color:var(--bad);font-weight:700;font-size:13.5px}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  .side{position:sticky;top:env(safe-area-inset-top,0px);height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;padding:10px max(14px,env(safe-area-inset-right,0px)) 10px max(14px,env(safe-area-inset-left,0px));z-index:10}
+  .nav{display:flex;overflow-x:auto;gap:4px;width:100%}
+  .nav .sec{display:none}
+  .nav button{white-space:nowrap}
+  .side-foot{display:flex;margin:0;padding:0;gap:8px;align-items:center;width:100%;flex-wrap:wrap}
+  .side-foot span:not(.role){display:none}
+  .main{padding:18px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+  .drow{grid-template-columns:1fr 80px}.drow .nm{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* extras v3 */
+.co-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.co-card{padding:18px;display:grid;gap:10px;cursor:pointer;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;box-shadow:var(--shadow)}
+.co-card:hover{border-color:var(--primary)}
+.co-card h3{font-size:17px}
+.co-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12.5px;color:var(--muted)}
+.co-meta b{display:block;color:var(--fg);font-size:15px;font-variant-numeric:tabular-nums}
+.switcher{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.switcher select{width:auto;min-width:220px}
+.role{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:5px;background:var(--side-2);color:var(--side-fg)}
+.st{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;display:inline-block}
+.st-nao{background:var(--surface-2);color:var(--muted)} .st-and{background:#E4EEF6;color:#1F5C8A} .st-con{background:var(--ok-bg);color:var(--ok)} .st-pen{background:var(--warn-bg);color:var(--warn)} .st-atr{background:var(--bad-bg);color:var(--bad)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .st-and{background:#1B3044;color:#8CC0E8}}
+:root[data-theme="dark"] .st-and{background:#1B3044;color:#8CC0E8}
+.gantt{display:grid;gap:6px;min-width:640px}
+.g-row{display:grid;grid-template-columns:230px 1fr;gap:12px;align-items:center;font-size:13px}
+.g-track{position:relative;height:22px;background:var(--surface-2);border-radius:6px}
+.g-bar{position:absolute;top:3px;height:16px;border-radius:5px}
+.g-today{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--accent)}
+.g-axis{display:grid;grid-template-columns:230px 1fr;gap:12px;font-size:11.5px;color:var(--muted)}
+.g-axis .m{position:relative;height:16px}
+.g-axis .m span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.check{display:grid;gap:12px}
+.ck{display:grid;grid-template-columns:28px 1fr auto;gap:4px 12px;align-items:start;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.ck .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px}
+.ck.ok .n{background:var(--ok-bg);color:var(--ok)} .ck.pend .n{background:var(--warn-bg);color:var(--warn)}
+.ck ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--muted)}
+.ck .go{grid-column:3;grid-row:1}
+.banner{background:var(--side);color:var(--side-fg);border-radius:12px;padding:16px 18px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.banner b{font-family:var(--display);font-size:17px}
+.banner .btn.secondary{background:transparent;color:var(--side-fg);border-color:var(--side-2)}
+.modal{position:fixed;inset:0;background:rgba(10,20,23,.45);display:grid;place-items:center;z-index:40;padding:16px}
+.modal .card{width:min(620px,100%);max-height:90vh;overflow:auto;padding:20px;display:grid;gap:14px}
+.ro{opacity:.85}
+.evl{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;font-weight:600;color:var(--primary);background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:4px 9px;margin:3px 4px 0 0;cursor:pointer;text-align:left;max-width:100%}
+.evl:hover{border-color:var(--primary)}
+.evl svg{width:14px;height:14px;flex:none}
+:root[data-theme="dark"] .evl{color:var(--fg)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .evl{color:var(--fg)}}
+.ck li{margin-top:4px}
+.doc-prev{border:1px solid var(--line);border-radius:10px;background:var(--surface-2);padding:18px;display:grid;gap:8px;font-size:13px}
+.doc-prev .ln{height:8px;border-radius:4px;background:var(--line)}
+.mxg{border-collapse:separate;border-spacing:4px;width:auto}
+.mxg td{width:64px;height:46px;text-align:center;border-radius:8px;font-weight:800;font-size:15px;border:0;padding:0}
+.mxg td small{display:block;font-weight:600;font-size:10.5px;opacity:.8}
+.mxg th{background:none;font-size:11px;text-transform:none;letter-spacing:0;white-space:normal;max-width:150px;text-align:right;padding:0 6px}
+.mxg .colh th{text-align:center}
+.mx-Baixo{background:var(--ok-bg);color:var(--ok)} .mx-Moderado{background:var(--warn-bg);color:var(--warn)} .mx-Alto{background:var(--bad-bg);color:var(--bad)} .mx-Crítico{background:var(--bad);color:var(--surface)}
+.ai-risk{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:10px}
+.ai-sug{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;border-top:1px dashed var(--line);padding-top:10px}
+.ai-sug input[type=checkbox]{width:18px;height:18px;margin-top:4px;accent-color:var(--primary)}
+.tag-ai{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);background:var(--accent);padding:2px 7px;border-radius:5px}
+.login-roles{display:grid;gap:10px}
+.login-roles button{display:grid;gap:2px;text-align:left;padding:12px 14px;border:1.5px solid var(--line-2);border-radius:10px;background:var(--surface);cursor:pointer}
+.login-roles button b{font-size:14.5px}
+.login-roles button span{font-size:12.5px;color:var(--muted)}
+.login-roles button[aria-pressed="true"]{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+</style>
+
+<div id="root"></div>
+
+<script>
+const P = {"inst":{"escalas":{"frequencia":[{"rotulo":"Sempre","valor":4},{"rotulo":"Frequentemente","valor":3},{"rotulo":"Às vezes","valor":2},{"rotulo":"Raramente","valor":1},{"rotulo":"Nunca","valor":0}],"frequencia_invertida":[{"rotulo":"Sempre","valor":0},{"rotulo":"Frequentemente","valor":1},{"rotulo":"Às vezes","valor":2},{"rotulo":"Raramente","valor":3},{"rotulo":"Nunca","valor":4}],"grau":[{"rotulo":"Em grande parte","valor":4},{"rotulo":"Em boa parte","valor":3},{"rotulo":"De certa forma","valor":2},{"rotulo":"Pouco","valor":1},{"rotulo":"Muito pouco","valor":0}],"satisfacao":[{"rotulo":"Muito satisfeito","valor":3},{"rotulo":"Satisfeito","valor":2},{"rotulo":"Insatisfeito","valor":1},{"rotulo":"Muito insatisfeito","valor":0}],"conflito":[{"rotulo":"Sim, com certeza","valor":3},{"rotulo":"Sim, até certo ponto","valor":2},{"rotulo":"Sim, mas muito pouco","valor":1},{"rotulo":"Não, realmente não","valor":0}],"saude":[{"rotulo":"Excelente","valor":4},{"rotulo":"Muito boa","valor":3},{"rotulo":"Boa","valor":2},{"rotulo":"Razoável","valor":1},{"rotulo":"Ruim","valor":0}],"exposicao":[{"rotulo":"Sim, diariamente","valor":4},{"rotulo":"Sim, semanalmente","valor":3},{"rotulo":"Sim, mensalmente","valor":2},{"rotulo":"Sim, poucas vezes","valor":1},{"rotulo":"Não","valor":0}]},"itens":[{"id":"1A","texto":"Você atrasa a entrega do seu trabalho?","escala":"frequencia","valor_maximo":4,"antes":"Por favor, escolha a resposta que mais descreve seu ambiente psicossocial de trabalho."},{"id":"1B","texto":"O tempo para realizar as suas tarefas no trabalho é suficiente?","escala":"frequencia_invertida","valor_maximo":4},{"id":"2A","texto":"É necessário manter um ritmo acelerado no trabalho?","escala":"frequencia","valor_maximo":4},{"id":"2B","texto":"Você trabalha em ritmo acelerado ao longo de toda jornada?","escala":"frequencia","valor_maximo":4},{"id":"3A","texto":"Seu trabalho coloca você em situações emocionalmente desgastantes?","escala":"frequencia","valor_maximo":4},{"id":"3B","texto":"Você tem que lidar com os problemas pessoais de outras pessoas como parte do seu trabalho?","escala":"frequencia","valor_maximo":4},{"id":"4A","texto":"Você tem um alto grau de influência nas decisões sobre o seu trabalho?","escala":"frequencia","valor_maximo":4},{"id":"4B","texto":"Você pode interferir na quantidade de trabalho atribuída a você?","escala":"frequencia","valor_maximo":4},{"id":"5A","texto":"Você tem a possibilidade de aprender coisas novas através do seu trabalho?","escala":"grau","valor_maximo":4},{"id":"5B","texto":"O seu trabalho exige que você tome iniciativas?","escala":"grau","valor_maximo":4},{"id":"6A","texto":"O seu trabalho é significativo?","escala":"grau","valor_maximo":4},{"id":"6B","texto":"Você sente que o trabalho que você faz é importante?","escala":"grau","valor_maximo":4},{"id":"7A","texto":"Você sente que o seu local de trabalho é muito importante para você?","escala":"grau","valor_maximo":4},{"id":"7B","texto":"Você recomendaria a um amigo que se candidatasse a uma vaga no seu local de trabalho?","escala":"grau","valor_maximo":4},{"id":"8A","texto":"No seu local de trabalho, você é informado antecipadamente sobre decisões importantes, mudanças ou planos para o futuro?","escala":"grau","valor_maximo":4},{"id":"8B","texto":"Você recebe toda a informação necessária para fazer bem o seu trabalho?","escala":"grau","valor_maximo":4},{"id":"9A","texto":"O seu trabalho é reconhecido e valorizado pelos seus superiores?","escala":"grau","valor_maximo":4},{"id":"9B","texto":"Você é tratado de forma justa no seu local de trabalho?","escala":"grau","valor_maximo":4},{"id":"10A","texto":"O seu trabalho tem objetivos/metas claros(as)?","escala":"grau","valor_maximo":4},{"id":"10B","texto":"Você sabe exatamente o que se espera de você no trabalho?","escala":"grau","valor_maximo":4},{"id":"11A","texto":"Você diria que o seu superior imediato dá alta prioridade para a satisfação com trabalho?","escala":"grau","valor_maximo":4},{"id":"11B","texto":"Você diria que o seu superior imediato é bom no planejamento do trabalho?","escala":"grau","valor_maximo":4},{"id":"12A","texto":"Com que frequência o seu superior imediato está disposto a ouvir os seus problemas no trabalho?","escala":"frequencia","valor_maximo":4},{"id":"12B","texto":"Com que frequência você recebe ajuda e suporte do seu superior imediato?","escala":"frequencia","valor_maximo":4},{"id":"13","texto":"Qual o seu nível de satisfação com o seu trabalho como um todo, considerando todos os aspectos?","escala":"satisfacao","valor_maximo":3},{"id":"14A","texto":"Você sente que o seu trabalho consome tanto sua energia que ele tem um efeito negativo na sua vida particular?","escala":"conflito","valor_maximo":3,"antes":"As próximas duas perguntas são sobre a forma como o seu trabalho afeta a sua vida particular e familiar."},{"id":"14B","texto":"Você sente que o seu trabalho ocupa tanto tempo que ele tem um efeito negativo na sua vida particular?","escala":"conflito","valor_maximo":3},{"id":"15A","texto":"Você pode confiar nas informações que vêm dos seus superiores?","escala":"grau","valor_maximo":4,"antes":"As próximas quatro perguntas não são sobre o seu próprio trabalho, mas sobre a empresa em que você trabalha."},{"id":"15B","texto":"Os seus superiores confiam que os funcionários farão bem seu trabalho?","escala":"grau","valor_maximo":4},{"id":"16A","texto":"Os conflitos são resolvidos de forma justa?","escala":"grau","valor_maximo":4},{"id":"16B","texto":"O trabalho é distribuído de forma justa?","escala":"grau","valor_maximo":4},{"id":"17","texto":"Em geral, você diria que a sua saúde é:","escala":"saude","valor_maximo":4,"antes":"As próximas cinco perguntas são sobre a sua própria saúde e bem-estar. Por favor, tente não distinguir entre sintomas que são causados pelo trabalho e sintomas que se devem a outras causas. Descreva como você está no geral. As perguntas são sobre a sua saúde e bem-estar nas últimas quatro semanas:"},{"id":"18A","texto":"Com que frequência você tem se sentido fisicamente esgotado?","escala":"frequencia","valor_maximo":4},{"id":"18B","texto":"Com que frequência você tem se sentido emocionalmente esgotado?","escala":"frequencia","valor_maximo":4},{"id":"19A","texto":"Com que frequência você tem se sentido estressado?","escala":"frequencia","valor_maximo":4},{"id":"19B","texto":"Com que frequência você tem se sentido irritado?","escala":"frequencia","valor_maximo":4},{"id":"20","texto":"Você foi exposto a atenção sexual indesejada no seu local de trabalho durante os últimos 12 meses?","escala":"exposicao","valor_maximo":4,"comp":["Colegas","Gerente, supervisor","Subordinados","Clientes, fregueses, pacientes"]},{"id":"21","texto":"Você foi exposto a ameaças de violência no seu local de trabalho nos últimos 12 meses?","escala":"exposicao","valor_maximo":4,"comp":["Colegas","Gerente, supervisor","Subordinados","Clientes, fregueses, pacientes"]},{"id":"22","texto":"Você foi exposto a violência física em seu local de trabalho durante os últimos 12 meses?","escala":"exposicao","valor_maximo":4,"comp":["Colegas","Gerente, supervisor","Subordinados","Clientes, fregueses, pacientes"]},{"id":"23","texto":"Você foi exposto a “bullying” no seu local de trabalho nos últimos 12 meses?","escala":"exposicao","valor_maximo":4,"antes":"“Bullying” significa que uma pessoa é repetidamente exposta a tratamento desagradável ou degradante, do qual a vítima tem dificuldade para se defender.","comp":["Colegas","Gerente, supervisor","Subordinados","Clientes, fregueses, pacientes"]}],"dims":[{"id":"D01","nome":"Demandas quantitativas","itens":["1A","1B"],"dir":"risco"},{"id":"D02","nome":"Ritmo de trabalho","itens":["2A","2B"],"dir":"risco"},{"id":"D03","nome":"Demandas emocionais","itens":["3A","3B"],"dir":"risco"},{"id":"D04","nome":"Influência no trabalho","itens":["4A","4B"],"dir":"protecao"},{"id":"D05","nome":"Possibilidades de desenvolvimento","itens":["5A","5B"],"dir":"protecao"},{"id":"D06","nome":"Significado do trabalho","itens":["6A","6B"],"dir":"protecao"},{"id":"D07","nome":"Compromisso com o local de trabalho","itens":["7A","7B"],"dir":"protecao"},{"id":"D08","nome":"Previsibilidade","itens":["8A","8B"],"dir":"protecao"},{"id":"D09","nome":"Reconhecimento","itens":["9A","9B"],"dir":"protecao"},{"id":"D10","nome":"Clareza de papel","itens":["10A","10B"],"dir":"protecao"},{"id":"D11","nome":"Qualidade da liderança","itens":["11A","11B"],"dir":"protecao"},{"id":"D12","nome":"Suporte social do superior","itens":["12A","12B"],"dir":"protecao"},{"id":"D13","nome":"Satisfação no trabalho","itens":["13"],"dir":"protecao"},{"id":"D14","nome":"Conflito trabalho-família","itens":["14A","14B"],"dir":"risco"},{"id":"D15","nome":"Confiança na gestão","itens":["15A","15B"],"dir":"protecao"},{"id":"D16","nome":"Justiça","itens":["16A","16B"],"dir":"protecao"},{"id":"D17","nome":"Saúde geral","itens":["17"],"dir":"protecao"},{"id":"D18","nome":"Burnout","itens":["18A","18B"],"dir":"risco"},{"id":"D19","nome":"Estresse","itens":["19A","19B"],"dir":"risco"},{"id":"D20","nome":"Atenção sexual indesejada","itens":["20"],"dir":"exposicao"},{"id":"D21","nome":"Ameaças de violência","itens":["21"],"dir":"exposicao"},{"id":"D22","nome":"Violência física","itens":["22"],"dir":"exposicao"},{"id":"D23","nome":"Bullying","itens":["23"],"dir":"exposicao"}],"abertas":[{"id":"AB1","texto":"O que mais dificulta o seu trabalho hoje?"},{"id":"AB2","texto":"O que mais contribui para o seu bem-estar no trabalho?"},{"id":"AB3","texto":"Se você pudesse mudar uma coisa na organização do seu trabalho, o que mudaria?"},{"id":"OBS","texto":"Nesta página você pode escrever mais sobre as suas condições de trabalho, estresse, saúde, etc."}],"abertas_antes":"As próximas perguntas são abertas e opcionais. Escreva com suas palavras. Para proteger o anonimato, não escreva nomes de pessoas.","regras":["A participação é voluntária. Ninguém deve se sentir pressionado a participar.","O participante é anônimo. Os resultados são calculados para os grupos e as respostas de cada participante não poderão ser identificadas.","Todos os funcionários que contribuírem para a pesquisa poderão ver os resultados globais.","O local de trabalho e seus departamentos que estão sendo estudados, e não cada um dos funcionários."]},"data":[{"id":1,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":3,"1B":1,"2A":1,"2B":2,"3A":2,"3B":3,"4A":1,"4B":1,"5A":3,"5B":3,"6A":4,"6B":4,"7A":3,"7B":2,"8A":4,"8B":1,"9A":2,"9B":1,"10A":3,"10B":3,"11A":2,"11B":2,"12A":3,"12B":3,"13":3,"14A":1,"14B":0,"15A":3,"15B":1,"16A":2,"16B":1,"17":2,"18A":1,"18B":2,"19A":4,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":2,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":2,"1B":1,"2A":3,"2B":1,"3A":3,"3B":1,"4A":3,"4B":2,"5A":3,"5B":2,"6A":4,"6B":3,"7A":4,"7B":3,"8A":2,"8B":1,"9A":3,"9B":3,"10A":4,"10B":2,"11A":3,"11B":3,"12A":3,"12B":3,"13":2,"14A":1,"14B":1,"15A":2,"15B":3,"16A":3,"16B":3,"17":3,"18A":2,"18B":2,"19A":2,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":3,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":3,"1B":1,"2A":4,"2B":4,"3A":2,"3B":2,"4A":2,"4B":1,"5A":2,"5B":3,"6A":4,"6B":4,"7A":3,"7B":4,"8A":1,"8B":2,"9A":3,"9B":2,"10A":1,"10B":2,"11A":2,"11B":3,"12A":4,"12B":2,"13":2,"14A":2,"14B":1,"15A":0,"15B":3,"16A":4,"16B":3,"17":2,"18A":1,"18B":2,"19A":4,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":4,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":2,"1B":3,"2A":3,"2B":2,"3A":0,"3B":1,"4A":2,"4B":2,"5A":3,"5B":2,"6A":4,"6B":3,"7A":2,"7B":3,"8A":2,"8B":2,"9A":2,"9B":2,"10A":1,"10B":4,"11A":3,"11B":2,"12A":2,"12B":1,"13":2,"14A":1,"14B":3,"15A":3,"15B":2,"16A":0,"16B":3,"17":3,"18A":0,"18B":2,"19A":0,"19B":4,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":5,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":2,"1B":0,"2A":1,"2B":3,"3A":3,"3B":1,"4A":1,"4B":3,"5A":3,"5B":2,"6A":2,"6B":2,"7A":2,"7B":2,"8A":3,"8B":2,"9A":4,"9B":2,"10A":2,"10B":2,"11A":2,"11B":1,"12A":1,"12B":3,"13":3,"14A":2,"14B":2,"15A":3,"15B":2,"16A":2,"16B":2,"17":1,"18A":0,"18B":0,"19A":2,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":6,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":0,"1B":2,"2A":2,"2B":3,"3A":2,"3B":2,"4A":3,"4B":0,"5A":3,"5B":2,"6A":2,"6B":3,"7A":3,"7B":3,"8A":2,"8B":0,"9A":2,"9B":0,"10A":2,"10B":3,"11A":2,"11B":2,"12A":3,"12B":3,"13":1,"14A":1,"14B":1,"15A":4,"15B":3,"16A":2,"16B":2,"17":3,"18A":2,"18B":2,"19A":2,"19B":1,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":7,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":2,"1B":1,"2A":2,"2B":2,"3A":1,"3B":1,"4A":1,"4B":1,"5A":3,"5B":0,"6A":3,"6B":2,"7A":2,"7B":3,"8A":3,"8B":2,"9A":2,"9B":2,"10A":2,"10B":3,"11A":2,"11B":1,"12A":1,"12B":1,"13":1,"14A":2,"14B":1,"15A":2,"15B":4,"16A":1,"16B":3,"17":3,"18A":0,"18B":0,"19A":1,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":8,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":2,"1B":0,"2A":1,"2B":1,"3A":2,"3B":3,"4A":4,"4B":2,"5A":1,"5B":2,"6A":2,"6B":4,"7A":3,"7B":2,"8A":2,"8B":2,"9A":1,"9B":2,"10A":2,"10B":2,"11A":2,"11B":2,"12A":3,"12B":2,"13":1,"14A":2,"14B":1,"15A":3,"15B":1,"16A":2,"16B":3,"17":1,"18A":3,"18B":1,"19A":2,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":9,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":2,"1B":1,"2A":2,"2B":3,"3A":3,"3B":0,"4A":3,"4B":4,"5A":3,"5B":2,"6A":2,"6B":3,"7A":2,"7B":2,"8A":1,"8B":1,"9A":3,"9B":2,"10A":1,"10B":3,"11A":1,"11B":2,"12A":2,"12B":2,"13":1,"14A":1,"14B":3,"15A":2,"15B":2,"16A":3,"16B":3,"17":3,"18A":3,"18B":0,"19A":1,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":10,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":2,"1B":2,"2A":2,"2B":1,"3A":1,"3B":3,"4A":3,"4B":3,"5A":3,"5B":3,"6A":3,"6B":4,"7A":2,"7B":2,"8A":1,"8B":2,"9A":2,"9B":2,"10A":3,"10B":4,"11A":2,"11B":1,"12A":3,"12B":1,"13":2,"14A":1,"14B":1,"15A":1,"15B":3,"16A":2,"16B":1,"17":4,"18A":2,"18B":4,"19A":2,"19B":1,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":11,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":2,"1B":1,"2A":1,"2B":3,"3A":2,"3B":2,"4A":1,"4B":0,"5A":3,"5B":2,"6A":2,"6B":3,"7A":1,"7B":3,"8A":2,"8B":2,"9A":2,"9B":2,"10A":1,"10B":2,"11A":2,"11B":2,"12A":3,"12B":3,"13":3,"14A":0,"14B":1,"15A":2,"15B":4,"16A":3,"16B":1,"17":3,"18A":1,"18B":3,"19A":1,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":12,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":2,"1B":1,"2A":2,"2B":3,"3A":1,"3B":2,"4A":3,"4B":1,"5A":2,"5B":1,"6A":2,"6B":2,"7A":2,"7B":2,"8A":3,"8B":1,"9A":2,"9B":4,"10A":2,"10B":1,"11A":3,"11B":1,"12A":4,"12B":1,"13":1,"14A":0,"14B":1,"15A":2,"15B":2,"16A":2,"16B":1,"17":3,"18A":3,"18B":2,"19A":1,"19B":1,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":13,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":1,"1B":2,"2A":3,"2B":2,"3A":1,"3B":0,"4A":2,"4B":2,"5A":1,"5B":1,"6A":3,"6B":4,"7A":3,"7B":3,"8A":1,"8B":2,"9A":2,"9B":4,"10A":1,"10B":2,"11A":3,"11B":2,"12A":4,"12B":2,"13":2,"14A":1,"14B":0,"15A":2,"15B":4,"16A":3,"16B":3,"17":3,"18A":2,"18B":3,"19A":2,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":14,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":1,"1B":1,"2A":2,"2B":4,"3A":2,"3B":2,"4A":2,"4B":2,"5A":3,"5B":4,"6A":2,"6B":4,"7A":3,"7B":2,"8A":4,"8B":1,"9A":4,"9B":3,"10A":2,"10B":3,"11A":3,"11B":2,"12A":0,"12B":2,"13":2,"14A":0,"14B":2,"15A":2,"15B":2,"16A":2,"16B":1,"17":2,"18A":2,"18B":2,"19A":1,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":15,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":2,"1B":1,"2A":4,"2B":2,"3A":2,"3B":1,"4A":4,"4B":3,"5A":3,"5B":1,"6A":3,"6B":4,"7A":2,"7B":2,"8A":1,"8B":1,"9A":2,"9B":2,"10A":2,"10B":4,"11A":4,"11B":1,"12A":3,"12B":2,"13":2,"14A":2,"14B":1,"15A":2,"15B":2,"16A":2,"16B":3,"17":3,"18A":1,"18B":1,"19A":1,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":16,"setor":"Administrativo","turno":"Diurno","lideranca":"Sim","sexo":"Feminino","ans":{"1A":2,"1B":1,"2A":2,"2B":2,"3A":1,"3B":2,"4A":3,"4B":1,"5A":1,"5B":0,"6A":2,"6B":4,"7A":3,"7B":1,"8A":1,"8B":2,"9A":4,"9B":3,"10A":3,"10B":3,"11A":1,"11B":2,"12A":2,"12B":2,"13":2,"14A":1,"14B":1,"15A":4,"15B":3,"16A":2,"16B":2,"17":1,"18A":2,"18B":2,"19A":1,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":17,"setor":"Administrativo","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":3,"1B":1,"2A":2,"2B":1,"3A":1,"3B":2,"4A":4,"4B":1,"5A":2,"5B":3,"6A":2,"6B":4,"7A":2,"7B":3,"8A":2,"8B":3,"9A":3,"9B":1,"10A":3,"10B":2,"11A":3,"11B":4,"12A":3,"12B":2,"13":3,"14A":1,"14B":0,"15A":2,"15B":4,"16A":2,"16B":2,"17":2,"18A":0,"18B":1,"19A":2,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":18,"setor":"Administrativo","turno":"Diurno","lideranca":"Sim","sexo":"Masculino","ans":{"1A":1,"1B":1,"2A":2,"2B":4,"3A":0,"3B":1,"4A":2,"4B":3,"5A":4,"5B":2,"6A":2,"6B":3,"7A":2,"7B":1,"8A":2,"8B":1,"9A":3,"9B":1,"10A":3,"10B":1,"11A":3,"11B":1,"12A":4,"12B":2,"13":1,"14A":1,"14B":1,"15A":2,"15B":2,"16A":2,"16B":2,"17":0,"18A":1,"18B":2,"19A":2,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":19,"setor":"Operação","turno":"Noturno","lideranca":"Não","sexo":"Masculino","ans":{"1A":3,"1B":3,"2A":2,"2B":3,"3A":2,"3B":1,"4A":2,"4B":1,"5A":2,"5B":2,"6A":3,"6B":2,"7A":3,"7B":3,"8A":2,"8B":3,"9A":2,"9B":1,"10A":1,"10B":2,"11A":1,"11B":2,"12A":3,"12B":1,"13":1,"14A":2,"14B":2,"15A":2,"15B":2,"16A":2,"16B":3,"17":2,"18A":2,"18B":3,"19A":2,"19B":2,"20":0,"21":0,"22":0,"23":2},"de_quem":{"23":["Subordinados"]}},{"id":20,"setor":"Operação","turno":"Noturno","lideranca":"Não","sexo":"Feminino","ans":{"1A":3,"1B":2,"2A":3,"2B":3,"3A":3,"3B":1,"4A":2,"4B":2,"5A":1,"5B":1,"6A":4,"6B":3,"7A":3,"7B":3,"8A":2,"8B":2,"9A":2,"9B":2,"10A":2,"10B":2,"11A":3,"11B":1,"12A":3,"12B":3,"13":1,"14A":1,"14B":2,"15A":2,"15B":3,"16A":3,"16B":2,"17":1,"18A":3,"18B":3,"19A":0,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":21,"setor":"Operação","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":3,"1B":3,"2A":2,"2B":2,"3A":2,"3B":0,"4A":2,"4B":2,"5A":3,"5B":1,"6A":2,"6B":3,"7A":4,"7B":4,"8A":3,"8B":1,"9A":1,"9B":0,"10A":4,"10B":4,"11A":3,"11B":1,"12A":3,"12B":1,"13":2,"14A":2,"14B":2,"15A":3,"15B":3,"16A":2,"16B":1,"17":3,"18A":2,"18B":2,"19A":2,"19B":3,"20":0,"21":0,"22":0,"23":1},"de_quem":{"23":["Clientes, fregueses, pacientes"]}},{"id":22,"setor":"Operação","turno":"Noturno","lideranca":"Não","sexo":"Masculino","ans":{"1A":3,"1B":3,"2A":4,"2B":3,"3A":2,"3B":1,"4A":2,"4B":0,"5A":2,"5B":2,"6A":4,"6B":4,"7A":1,"7B":3,"8A":1,"8B":1,"9A":1,"9B":1,"10A":3,"10B":2,"11A":3,"11B":2,"12A":2,"12B":2,"13":2,"14A":2,"14B":1,"15A":2,"15B":2,"16A":2,"16B":3,"17":3,"18A":2,"18B":4,"19A":2,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":23,"setor":"Operação","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":4,"1B":2,"2A":4,"2B":3,"3A":2,"3B":1,"4A":0,"4B":1,"5A":2,"5B":2,"6A":3,"6B":3,"7A":3,"7B":2,"8A":2,"8B":1,"9A":1,"9B":1,"10A":4,"10B":4,"11A":2,"11B":3,"12A":2,"12B":1,"13":3,"14A":3,"14B":3,"15A":2,"15B":1,"16A":3,"16B":1,"17":3,"18A":1,"18B":2,"19A":2,"19B":3,"20":0,"21":0,"22":0,"23":2},"de_quem":{"23":["Colegas"]}},{"id":24,"setor":"Operação","turno":"Noturno","lideranca":"Não","sexo":"Feminino","ans":{"1A":2,"1B":2,"2A":2,"2B":3,"3A":2,"3B":2,"4A":1,"4B":1,"5A":2,"5B":0,"6A":3,"6B":2,"7A":2,"7B":3,"8A":1,"8B":4,"9A":3,"9B":1,"10A":2,"10B":3,"11A":2,"11B":1,"12A":3,"12B":1,"13":2,"14A":1,"14B":3,"15A":4,"15B":2,"16A":2,"16B":1,"17":2,"18A":3,"18B":2,"19A":2,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":25,"setor":"Operação","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":3,"1B":4,"2A":4,"2B":3,"3A":3,"3B":3,"4A":0,"4B":1,"5A":3,"5B":1,"6A":4,"6B":3,"7A":3,"7B":2,"8A":1,"8B":2,"9A":2,"9B":3,"10A":2,"10B":3,"11A":3,"11B":2,"12A":3,"12B":3,"13":1,"14A":1,"14B":1,"15A":4,"15B":3,"16A":2,"16B":1,"17":3,"18A":2,"18B":2,"19A":2,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":26,"setor":"Operação","turno":"Noturno","lideranca":"Não","sexo":"Masculino","ans":{"1A":3,"1B":2,"2A":4,"2B":2,"3A":2,"3B":2,"4A":2,"4B":0,"5A":3,"5B":2,"6A":3,"6B":2,"7A":2,"7B":2,"8A":4,"8B":1,"9A":1,"9B":1,"10A":4,"10B":1,"11A":2,"11B":3,"12A":2,"12B":1,"13":3,"14A":1,"14B":1,"15A":3,"15B":3,"16A":1,"16B":1,"17":2,"18A":2,"18B":1,"19A":2,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":27,"setor":"Operação","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":3,"1B":3,"2A":3,"2B":2,"3A":3,"3B":3,"4A":3,"4B":2,"5A":3,"5B":2,"6A":2,"6B":3,"7A":2,"7B":2,"8A":3,"8B":2,"9A":2,"9B":3,"10A":4,"10B":3,"11A":3,"11B":3,"12A":0,"12B":0,"13":2,"14A":2,"14B":2,"15A":2,"15B":4,"16A":2,"16B":2,"17":2,"18A":2,"18B":3,"19A":2,"19B":4,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":28,"setor":"Operação","turno":"Noturno","lideranca":"Não","sexo":"Feminino","ans":{"1A":1,"1B":3,"2A":2,"2B":3,"3A":1,"3B":0,"4A":1,"4B":2,"5A":3,"5B":1,"6A":3,"6B":4,"7A":3,"7B":3,"8A":0,"8B":3,"9A":1,"9B":3,"10A":2,"10B":2,"11A":0,"11B":2,"12A":2,"12B":2,"13":2,"14A":2,"14B":1,"15A":2,"15B":2,"16A":0,"16B":2,"17":3,"18A":2,"18B":1,"19A":2,"19B":1,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":29,"setor":"Operação","turno":"Noturno","lideranca":"Não","sexo":"Feminino","ans":{"1A":2,"1B":1,"2A":2,"2B":3,"3A":0,"3B":2,"4A":0,"4B":0,"5A":3,"5B":3,"6A":3,"6B":3,"7A":3,"7B":2,"8A":2,"8B":2,"9A":1,"9B":2,"10A":4,"10B":3,"11A":0,"11B":2,"12A":3,"12B":2,"13":1,"14A":0,"14B":1,"15A":2,"15B":4,"16A":3,"16B":1,"17":3,"18A":3,"18B":3,"19A":4,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":30,"setor":"Operação","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":4,"1B":1,"2A":4,"2B":4,"3A":2,"3B":1,"4A":1,"4B":1,"5A":1,"5B":2,"6A":3,"6B":1,"7A":2,"7B":3,"8A":1,"8B":1,"9A":1,"9B":2,"10A":2,"10B":2,"11A":1,"11B":2,"12A":2,"12B":2,"13":2,"14A":3,"14B":1,"15A":2,"15B":2,"16A":0,"16B":0,"17":2,"18A":3,"18B":3,"19A":4,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":31,"setor":"Operação","turno":"Noturno","lideranca":"Não","sexo":"Masculino","ans":{"1A":1,"1B":3,"2A":3,"2B":3,"3A":3,"3B":1,"4A":1,"4B":2,"5A":1,"5B":2,"6A":3,"6B":3,"7A":3,"7B":3,"8A":1,"8B":2,"9A":0,"9B":1,"10A":2,"10B":4,"11A":0,"11B":3,"12A":2,"12B":1,"13":1,"14A":2,"14B":1,"15A":2,"15B":3,"16A":2,"16B":1,"17":2,"18A":3,"18B":1,"19A":2,"19B":2,"20":0,"21":0,"22":0,"23":1},"de_quem":{"23":["Subordinados"]}},{"id":32,"setor":"Operação","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":3,"1B":4,"2A":4,"2B":4,"3A":1,"3B":2,"4A":1,"4B":2,"5A":1,"5B":2,"6A":3,"6B":4,"7A":2,"7B":3,"8A":2,"8B":1,"9A":2,"9B":2,"10A":2,"10B":3,"11A":0,"11B":1,"12A":1,"12B":1,"13":2,"14A":2,"14B":2,"15A":3,"15B":2,"16A":2,"16B":0,"17":2,"18A":2,"18B":3,"19A":2,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":33,"setor":"Operação","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":1,"1B":1,"2A":2,"2B":4,"3A":3,"3B":1,"4A":0,"4B":0,"5A":1,"5B":2,"6A":3,"6B":4,"7A":3,"7B":2,"8A":2,"8B":2,"9A":2,"9B":2,"10A":3,"10B":4,"11A":2,"11B":2,"12A":2,"12B":2,"13":2,"14A":1,"14B":3,"15A":2,"15B":2,"16A":2,"16B":0,"17":2,"18A":1,"18B":2,"19A":1,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":34,"setor":"Operação","turno":"Noturno","lideranca":"Não","sexo":"Masculino","ans":{"1A":2,"1B":0,"2A":3,"2B":3,"3A":1,"3B":1,"4A":0,"4B":1,"5A":1,"5B":3,"6A":2,"6B":3,"7A":3,"7B":3,"8A":2,"8B":3,"9A":2,"9B":2,"10A":3,"10B":3,"11A":2,"11B":1,"12A":0,"12B":2,"13":1,"14A":2,"14B":3,"15A":1,"15B":3,"16A":2,"16B":0,"17":2,"18A":1,"18B":3,"19A":2,"19B":4,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":35,"setor":"Operação","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":2,"1B":1,"2A":4,"2B":2,"3A":2,"3B":2,"4A":1,"4B":1,"5A":2,"5B":2,"6A":1,"6B":2,"7A":3,"7B":3,"8A":2,"8B":1,"9A":1,"9B":1,"10A":4,"10B":2,"11A":3,"11B":2,"12A":2,"12B":2,"13":2,"14A":3,"14B":2,"15A":2,"15B":2,"16A":2,"16B":1,"17":2,"18A":2,"18B":3,"19A":3,"19B":1,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":36,"setor":"Operação","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":1,"1B":2,"2A":3,"2B":3,"3A":3,"3B":3,"4A":1,"4B":2,"5A":2,"5B":2,"6A":4,"6B":3,"7A":3,"7B":4,"8A":2,"8B":3,"9A":1,"9B":2,"10A":3,"10B":3,"11A":3,"11B":2,"12A":2,"12B":2,"13":2,"14A":2,"14B":2,"15A":2,"15B":3,"16A":1,"16B":0,"17":3,"18A":2,"18B":3,"19A":1,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":37,"setor":"Operação","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":2,"1B":2,"2A":4,"2B":3,"3A":2,"3B":2,"4A":0,"4B":2,"5A":1,"5B":3,"6A":4,"6B":3,"7A":3,"7B":3,"8A":0,"8B":2,"9A":2,"9B":0,"10A":2,"10B":4,"11A":2,"11B":0,"12A":2,"12B":2,"13":2,"14A":1,"14B":2,"15A":2,"15B":3,"16A":1,"16B":1,"17":2,"18A":2,"18B":3,"19A":2,"19B":1,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":38,"setor":"Operação","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":2,"1B":4,"2A":3,"2B":4,"3A":0,"3B":1,"4A":1,"4B":1,"5A":2,"5B":2,"6A":3,"6B":3,"7A":2,"7B":3,"8A":2,"8B":3,"9A":2,"9B":1,"10A":3,"10B":2,"11A":2,"11B":1,"12A":3,"12B":2,"13":2,"14A":2,"14B":1,"15A":3,"15B":3,"16A":2,"16B":1,"17":0,"18A":2,"18B":3,"19A":1,"19B":4,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":39,"setor":"Operação","turno":"Noturno","lideranca":"Não","sexo":"Masculino","ans":{"1A":3,"1B":2,"2A":2,"2B":3,"3A":3,"3B":3,"4A":1,"4B":0,"5A":1,"5B":1,"6A":3,"6B":3,"7A":2,"7B":2,"8A":2,"8B":2,"9A":1,"9B":1,"10A":2,"10B":2,"11A":2,"11B":1,"12A":0,"12B":2,"13":2,"14A":1,"14B":2,"15A":0,"15B":1,"16A":3,"16B":3,"17":4,"18A":2,"18B":3,"19A":3,"19B":1,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":40,"setor":"Operação","turno":"Diurno","lideranca":"Sim","sexo":"Masculino","ans":{"1A":2,"1B":2,"2A":3,"2B":2,"3A":0,"3B":1,"4A":1,"4B":2,"5A":2,"5B":2,"6A":2,"6B":2,"7A":2,"7B":3,"8A":3,"8B":0,"9A":2,"9B":0,"10A":4,"10B":2,"11A":2,"11B":2,"12A":2,"12B":2,"13":1,"14A":3,"14B":2,"15A":2,"15B":3,"16A":2,"16B":2,"17":1,"18A":3,"18B":2,"19A":3,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":41,"setor":"Operação","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":2,"1B":3,"2A":3,"2B":3,"3A":1,"3B":1,"4A":1,"4B":2,"5A":1,"5B":1,"6A":3,"6B":3,"7A":4,"7B":2,"8A":2,"8B":2,"9A":3,"9B":2,"10A":3,"10B":2,"11A":1,"11B":3,"12A":3,"12B":3,"13":1,"14A":2,"14B":1,"15A":3,"15B":0,"16A":1,"16B":1,"17":4,"18A":3,"18B":4,"19A":2,"19B":4,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":42,"setor":"Operação","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":2,"1B":2,"2A":4,"2B":3,"3A":1,"3B":3,"4A":2,"4B":1,"5A":1,"5B":1,"6A":3,"6B":4,"7A":4,"7B":4,"8A":2,"8B":3,"9A":1,"9B":3,"10A":3,"10B":2,"11A":1,"11B":2,"12A":2,"12B":2,"13":1,"14A":2,"14B":2,"15A":1,"15B":1,"16A":3,"16B":2,"17":2,"18A":2,"18B":2,"19A":2,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":43,"setor":"Operação","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":3,"1B":1,"2A":2,"2B":0,"3A":2,"3B":2,"4A":0,"4B":2,"5A":2,"5B":4,"6A":3,"6B":4,"7A":3,"7B":3,"8A":2,"8B":2,"9A":2,"9B":3,"10A":2,"10B":2,"11A":2,"11B":3,"12A":2,"12B":0,"13":2,"14A":2,"14B":3,"15A":3,"15B":4,"16A":1,"16B":2,"17":3,"18A":1,"18B":2,"19A":4,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":44,"setor":"Operação","turno":"Noturno","lideranca":"Sim","sexo":"Masculino","ans":{"1A":2,"1B":4,"2A":3,"2B":4,"3A":2,"3B":2,"4A":0,"4B":1,"5A":0,"5B":2,"6A":4,"6B":4,"7A":4,"7B":4,"8A":1,"8B":2,"9A":0,"9B":0,"10A":4,"10B":3,"11A":2,"11B":2,"12A":2,"12B":0,"13":2,"14A":1,"14B":2,"15A":2,"15B":3,"16A":2,"16B":3,"17":2,"18A":3,"18B":2,"19A":2,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":45,"setor":"Comercial","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":4,"1B":1,"2A":1,"2B":2,"3A":4,"3B":2,"4A":2,"4B":4,"5A":2,"5B":3,"6A":2,"6B":3,"7A":2,"7B":3,"8A":2,"8B":2,"9A":2,"9B":2,"10A":2,"10B":3,"11A":2,"11B":3,"12A":3,"12B":3,"13":2,"14A":2,"14B":2,"15A":4,"15B":2,"16A":2,"16B":0,"17":4,"18A":3,"18B":2,"19A":3,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":46,"setor":"Comercial","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":1,"1B":2,"2A":2,"2B":2,"3A":3,"3B":3,"4A":2,"4B":4,"5A":1,"5B":3,"6A":2,"6B":3,"7A":2,"7B":2,"8A":4,"8B":2,"9A":2,"9B":3,"10A":3,"10B":1,"11A":2,"11B":2,"12A":2,"12B":2,"13":1,"14A":1,"14B":3,"15A":2,"15B":4,"16A":2,"16B":2,"17":1,"18A":3,"18B":2,"19A":1,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":47,"setor":"Comercial","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":2,"1B":3,"2A":2,"2B":2,"3A":2,"3B":4,"4A":3,"4B":2,"5A":3,"5B":1,"6A":3,"6B":3,"7A":3,"7B":3,"8A":3,"8B":2,"9A":3,"9B":2,"10A":2,"10B":3,"11A":2,"11B":2,"12A":3,"12B":2,"13":2,"14A":2,"14B":1,"15A":3,"15B":3,"16A":2,"16B":2,"17":2,"18A":2,"18B":1,"19A":2,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":48,"setor":"Comercial","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":1,"1B":2,"2A":1,"2B":1,"3A":2,"3B":4,"4A":0,"4B":3,"5A":2,"5B":4,"6A":3,"6B":4,"7A":2,"7B":1,"8A":2,"8B":2,"9A":2,"9B":1,"10A":3,"10B":2,"11A":1,"11B":1,"12A":4,"12B":2,"13":1,"14A":2,"14B":2,"15A":4,"15B":3,"16A":2,"16B":2,"17":2,"18A":1,"18B":1,"19A":2,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":49,"setor":"Comercial","turno":"Diurno","lideranca":"Sim","sexo":"Masculino","ans":{"1A":2,"1B":3,"2A":1,"2B":2,"3A":4,"3B":4,"4A":1,"4B":1,"5A":4,"5B":2,"6A":2,"6B":4,"7A":2,"7B":2,"8A":3,"8B":1,"9A":2,"9B":3,"10A":4,"10B":3,"11A":2,"11B":3,"12A":2,"12B":3,"13":1,"14A":2,"14B":2,"15A":3,"15B":1,"16A":2,"16B":3,"17":4,"18A":3,"18B":1,"19A":1,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":50,"setor":"Comercial","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":3,"1B":2,"2A":2,"2B":2,"3A":2,"3B":3,"4A":2,"4B":0,"5A":1,"5B":2,"6A":3,"6B":4,"7A":3,"7B":2,"8A":3,"8B":2,"9A":4,"9B":3,"10A":4,"10B":3,"11A":4,"11B":4,"12A":2,"12B":4,"13":3,"14A":2,"14B":2,"15A":2,"15B":0,"16A":1,"16B":1,"17":1,"18A":2,"18B":1,"19A":3,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":51,"setor":"Comercial","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":1,"1B":3,"2A":3,"2B":3,"3A":1,"3B":2,"4A":2,"4B":2,"5A":2,"5B":3,"6A":2,"6B":1,"7A":4,"7B":2,"8A":4,"8B":1,"9A":2,"9B":2,"10A":2,"10B":3,"11A":2,"11B":1,"12A":1,"12B":1,"13":2,"14A":2,"14B":2,"15A":2,"15B":4,"16A":3,"16B":2,"17":2,"18A":3,"18B":2,"19A":2,"19B":1,"20":0,"21":0,"22":0,"23":1},"de_quem":{"23":["Gerente, supervisor"]}},{"id":52,"setor":"Comercial","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":2,"1B":3,"2A":2,"2B":2,"3A":3,"3B":2,"4A":1,"4B":2,"5A":2,"5B":4,"6A":2,"6B":3,"7A":3,"7B":2,"8A":2,"8B":3,"9A":0,"9B":2,"10A":2,"10B":3,"11A":2,"11B":2,"12A":2,"12B":2,"13":2,"14A":2,"14B":2,"15A":3,"15B":2,"16A":3,"16B":1,"17":1,"18A":1,"18B":2,"19A":2,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":53,"setor":"Comercial","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":3,"1B":2,"2A":3,"2B":3,"3A":3,"3B":2,"4A":2,"4B":1,"5A":2,"5B":4,"6A":3,"6B":2,"7A":3,"7B":2,"8A":1,"8B":2,"9A":4,"9B":3,"10A":3,"10B":3,"11A":4,"11B":1,"12A":3,"12B":2,"13":2,"14A":2,"14B":1,"15A":0,"15B":3,"16A":2,"16B":1,"17":1,"18A":1,"18B":0,"19A":1,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":54,"setor":"Comercial","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":3,"1B":3,"2A":2,"2B":3,"3A":2,"3B":3,"4A":1,"4B":2,"5A":0,"5B":2,"6A":4,"6B":3,"7A":3,"7B":3,"8A":2,"8B":0,"9A":1,"9B":2,"10A":2,"10B":4,"11A":2,"11B":4,"12A":3,"12B":2,"13":1,"14A":1,"14B":1,"15A":3,"15B":4,"16A":1,"16B":3,"17":3,"18A":2,"18B":2,"19A":3,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":55,"setor":"Comercial","turno":"Diurno","lideranca":"Não","sexo":"Feminino","ans":{"1A":2,"1B":2,"2A":2,"2B":2,"3A":3,"3B":3,"4A":2,"4B":3,"5A":2,"5B":3,"6A":2,"6B":2,"7A":1,"7B":4,"8A":1,"8B":2,"9A":1,"9B":2,"10A":2,"10B":4,"11A":2,"11B":4,"12A":3,"12B":1,"13":2,"14A":2,"14B":2,"15A":2,"15B":3,"16A":3,"16B":2,"17":4,"18A":3,"18B":4,"19A":2,"19B":3,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":56,"setor":"Comercial","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":2,"1B":2,"2A":2,"2B":2,"3A":2,"3B":2,"4A":2,"4B":2,"5A":1,"5B":2,"6A":2,"6B":1,"7A":2,"7B":4,"8A":3,"8B":3,"9A":2,"9B":4,"10A":3,"10B":2,"11A":3,"11B":2,"12A":1,"12B":3,"13":3,"14A":2,"14B":1,"15A":2,"15B":3,"16A":1,"16B":2,"17":3,"18A":2,"18B":3,"19A":3,"19B":0,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":57,"setor":"Manutenção","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":3,"1B":3,"2A":2,"2B":3,"3A":2,"3B":2,"4A":1,"4B":2,"5A":3,"5B":1,"6A":4,"6B":2,"7A":2,"7B":2,"8A":2,"8B":2,"9A":4,"9B":2,"10A":3,"10B":3,"11A":2,"11B":1,"12A":4,"12B":2,"13":3,"14A":2,"14B":2,"15A":3,"15B":3,"16A":0,"16B":3,"17":2,"18A":3,"18B":1,"19A":1,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":58,"setor":"Manutenção","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":2,"1B":0,"2A":1,"2B":2,"3A":2,"3B":2,"4A":1,"4B":1,"5A":3,"5B":2,"6A":4,"6B":2,"7A":2,"7B":4,"8A":0,"8B":0,"9A":2,"9B":1,"10A":3,"10B":4,"11A":2,"11B":2,"12A":3,"12B":2,"13":1,"14A":1,"14B":1,"15A":3,"15B":2,"16A":2,"16B":2,"17":3,"18A":3,"18B":2,"19A":0,"19B":1,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":59,"setor":"Manutenção","turno":"Diurno","lideranca":"Não","sexo":"Prefiro não informar","ans":{"1A":2,"1B":2,"2A":2,"2B":1,"3A":0,"3B":1,"4A":4,"4B":1,"5A":2,"5B":3,"6A":4,"6B":3,"7A":3,"7B":4,"8A":2,"8B":2,"9A":2,"9B":2,"10A":3,"10B":1,"11A":2,"11B":4,"12A":2,"12B":1,"13":1,"14A":1,"14B":2,"15A":3,"15B":4,"16A":1,"16B":2,"17":3,"18A":2,"18B":3,"19A":1,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}},{"id":60,"setor":"Manutenção","turno":"Diurno","lideranca":"Não","sexo":"Masculino","ans":{"1A":2,"1B":2,"2A":2,"2B":2,"3A":3,"3B":2,"4A":3,"4B":2,"5A":2,"5B":3,"6A":4,"6B":4,"7A":3,"7B":2,"8A":1,"8B":2,"9A":3,"9B":2,"10A":3,"10B":3,"11A":3,"11B":1,"12A":2,"12B":3,"13":2,"14A":1,"14B":1,"15A":1,"15B":2,"16A":2,"16B":1,"17":3,"18A":1,"18B":3,"19A":1,"19B":2,"20":0,"21":0,"22":0,"23":0},"de_quem":{}}]};
+const INST = P.inst, DEMO = P.data;
+const ARTIFACT_URL = 'https://claude.ai/artifact/3U7L3QGNgfEK4HKzm86e2c';
+const STORE_KEY = 'rumo-insights-proto-v8';
+const PNI='Prefiro não informar', MIN=5, LO=33.33, HI=66.67, TODAY='2026-10-29';
+const ITEM=Object.fromEntries(INST.itens.map(i=>[i.id,i]));
+const DIM=Object.fromEntries(INST.dims.map(d=>[d.id,d]));
+const GROUPS=[{t:'Condições de trabalho',ids:['D01','D02','D03','D04','D05','D08','D10','D14']},{t:'Recursos e relações',ids:['D06','D07','D09','D11','D12','D15','D16']},{t:'Indicadores de saúde e satisfação',ids:['D13','D17','D18','D19']}];
+const OFF=['D20','D21','D22','D23'];
+const LABEL={ok:'Favorável',warn:'Atenção',bad:'Risco'};
+const fmt=(x,d=1)=>x==null?'—':x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=x=>fmt(x*100,0)+'%';
+const r2=x=>Math.round(x*100)/100;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const dt=s=>s?s.split('-').reverse().join('/'):'—';
+
+// ---------- dados iniciais: 3 empresas ----------
+const baseFields=(setores)=>[
+ {id:'setor',label:'Setor',kind:'base',required:true,on:true,options:setores},
+ {id:'turno',label:'Turno',kind:'base',on:true,options:[{l:'Diurno',q:50},{l:'Noturno',q:18}]},
+ {id:'lideranca',label:'Cargo de liderança',kind:'fixed',on:true,options:[{l:'Sim',q:9},{l:'Não',q:59}]},
+ {id:'sexo',label:'Sexo',kind:'fixed',on:true,options:[{l:'Feminino',q:32},{l:'Masculino',q:36}]},
+ {id:'faixa',label:'Faixa etária',kind:'fixed',on:false,options:[{l:'18–29',q:0},{l:'30–39',q:0},{l:'40–49',q:0},{l:'50–59',q:0},{l:'60 ou mais',q:0}]},
+ {id:'tempo',label:'Tempo de empresa',kind:'fixed',on:false,options:[{l:'Menos de 1 ano',q:0},{l:'1 a 3 anos',q:0},{l:'4 a 10 anos',q:0},{l:'Mais de 10 anos',q:0}]},
+ {id:'regime',label:'Regime de trabalho',kind:'fixed',on:false,options:[{l:'Presencial',q:0},{l:'Híbrido',q:0},{l:'Remoto',q:0}]}];
+const AREAS={resultados:'Resultados',inventario:'Inventário',plano:'Plano de ação',evidencias:'Evidências e atas',fiscal:'Pasta de fiscalização',ciclo:'Ciclo e links',acessos:'Acessos',autorizacoes:'Autorizações à Rumo'};
+const mkPerm=(o)=>Object.fromEntries(Object.keys(AREAS).map(k=>[k,o[k]||'nenhum']));
+const PERFIS={
+ 'RH · administradora da conta':mkPerm({resultados:'ver',inventario:'ver',plano:'editar',evidencias:'editar',fiscal:'editar',ciclo:'ver',acessos:'editar',autorizacoes:'editar'}),
+ 'SST':mkPerm({resultados:'ver',inventario:'ver',plano:'editar',evidencias:'editar',fiscal:'editar',ciclo:'ver'}),
+ 'Qualidade de vida':mkPerm({resultados:'ver',inventario:'ver',plano:'editar',evidencias:'editar'}),
+ 'Gestor (só plano de ação)':mkPerm({plano:'editar',evidencias:'ver'}),
+ 'Diretoria (só leitura)':mkPerm({resultados:'ver',inventario:'ver',plano:'ver',fiscal:'ver'})};
+const DEFAULT={team:[{id:'t1',nome:'Rosalina Moura',email:'rosalina@rumosaudavel.com.br',papel:'Administradora da plataforma',empresas:'Todas'},{id:'t2',nome:'Beatriz Alves',email:'beatriz@rumosaudavel.com.br',papel:'Consultora',empresas:'Indústria Exemplo, Rota Sul'},{id:'t3',nome:'Lucas Prado',email:'suporte@rumosaudavel.com.br',papel:'Suporte (sem dados de avaliação)',empresas:'Todas'}],companies:[
+ {id:'c1',demo:true,matriz:'5x5',modelo:'Consultoria Rumo Saudável',plano:'Completo',assinatura:'Ativa',grants:{plano:'2026-11-30',evidencias:'2026-11-30',fiscal:''},requests:[],info:{razao:'Indústria Exemplo Ltda.',fantasia:'Indústria Exemplo',cnpj:'12.345.678/0001-90',cnae:'2229-3/99 — Fabricação de artefatos de material plástico',grau:'3',cidade:'Campinas/SP',trabalhadores:'68',rtNome:'Rosalina Moura',rtReg:'CRP 06/000000 (exemplo)'},
+  cycle:{nome:'Ciclo 2026-1',inicio:'2026-10-01',fim:'2026-10-24',status:'Encerrado',proxima:'2028-10-01',codigo:'EXEMPLO26',codes:[]},
+  fields:baseFields([{l:'Administrativo',q:20},{l:'Operação',q:30},{l:'Comercial',q:14},{l:'Manutenção',q:4}]),
+  responses:[],
+  users:[{id:'u1',nome:'Marina Costa',email:'marina.rh@industriaexemplo.com.br',perfil:'RH · administradora da conta',perm:PERFIS['RH · administradora da conta']},{id:'u2',nome:'Paulo Reis',email:'paulo.sst@industriaexemplo.com.br',perfil:'SST',perm:PERFIS['SST']},{id:'u3',nome:'Juliana Melo',email:'juliana.qv@industriaexemplo.com.br',perfil:'Qualidade de vida',perm:PERFIS['Qualidade de vida']},{id:'u4',nome:'Carlos Lima',email:'carlos.lima@industriaexemplo.com.br',perfil:'Gestor (só plano de ação)',perm:PERFIS['Gestor (só plano de ação)']}],evreq:[],
+  report:{versao:'1',emitido:'2026-10-28',por:'Rosalina Moura'},
+  actions:[
+   {id:'a1',oque:'Redistribuir metas e rever o ritmo da linha de produção',setor:'Operação',perigo:'Excesso de demandas (sobrecarga)',tipo:'Organização do trabalho',resp:'Carlos Lima (gerente industrial)',inicio:'2026-11-03',prazo:'2026-12-15',status:'Em andamento',indicador:'Ritmo de trabalho: de 54% para menos de 25% em vermelho no próximo ciclo',concl:''},
+   {id:'a2',oque:'Pausas programadas no turno noturno',setor:'Operação',perigo:'Excesso de demandas (sobrecarga)',tipo:'Organização do trabalho',resp:'Joana Prado (supervisora noturna)',inicio:'2026-10-26',prazo:'2026-11-30',status:'Concluída',indicador:'Escala publicada e cumprida por 4 semanas',concl:'2026-10-28'},
+   {id:'a3',oque:'Programa de desenvolvimento de lideranças: gestão de pessoas e escuta',setor:'Empresa toda',perigo:'Falta de suporte da liderança',tipo:'Administrativa (capacitação)',resp:'Marina Costa (RH)',inicio:'2026-11-16',prazo:'2027-01-31',status:'Não iniciada',indicador:'100% das lideranças capacitadas',concl:''},
+   {id:'a4',oque:'Política de prevenção ao assédio e canal de denúncia',setor:'Empresa toda',perigo:'Assédio moral',tipo:'Administrativa (política e canal)',resp:'Marina Costa (RH) e Jurídico',inicio:'2026-10-13',prazo:'2026-11-15',status:'Concluída',indicador:'Política publicada e canal ativo',concl:'2026-10-22'},
+   {id:'a5',oque:'Rodízio de atendimento e apoio à equipe comercial',setor:'Comercial',perigo:'Trabalho emocionalmente exigente',tipo:'Organização do trabalho',resp:'Ana Souza (gerente comercial)',inicio:'2026-12-01',prazo:'2027-02-28',status:'Não iniciada',indicador:'Demandas emocionais: menos de 25% em vermelho',concl:''},
+   {id:'a6',oque:'Rever critérios de distribuição de tarefas e comunicá-los às equipes',setor:'Operação',perigo:'Baixa justiça organizacional',tipo:'Organização do trabalho',resp:'Carlos Lima (gerente industrial)',inicio:'2026-10-05',prazo:'2026-10-20',status:'Em andamento',indicador:'Critérios publicados e apresentados em reunião',concl:''}],
+  evidences:[
+   {id:'e1',data:'2026-09-25',tipo:'Comunicado',titulo:'Comunicado aos trabalhadores sobre a pesquisa',etapa:'Participação dos trabalhadores',acao:'',arquivo:'comunicado-pesquisa.pdf'},
+   {id:'e2',data:'2026-09-30',tipo:'Ata de reunião',titulo:'Reunião com a CIPA para apresentar a metodologia',etapa:'Participação dos trabalhadores',acao:'',arquivo:'ata-cipa-2026-09-30.pdf'},
+   {id:'e3',data:'2026-10-27',tipo:'Ata de reunião',titulo:'Devolutiva dos resultados à CIPA e às lideranças',etapa:'Participação dos trabalhadores',acao:'',arquivo:'ata-devolutiva-2026-10-27.pdf'},
+   {id:'e4',data:'2026-10-27',tipo:'Lista de presença',titulo:'Lista de presença da devolutiva',etapa:'Participação dos trabalhadores',acao:'',arquivo:'lista-presenca-devolutiva.pdf'},
+   {id:'e5',data:'2026-10-28',tipo:'Documento',titulo:'Escala de pausas do turno noturno',etapa:'Plano de ação',acao:'a2',arquivo:'escala-pausas-noturno.pdf'},
+   {id:'e6',data:'2026-10-28',tipo:'Relatório',titulo:'Relatório técnico de avaliação de riscos psicossociais, versão 1 (assinado)',etapa:'Documentos emitidos',acao:'',arquivo:'relatorio-tecnico-v1.pdf'}]},
+ {id:'c2',matriz:'5x5',modelo:'Assinante direto',plano:'Essencial',assinatura:'Ativa',grants:{plano:'',evidencias:'',fiscal:''},requests:[],info:{razao:'Clínica Bem Viver S.A.',fantasia:'Clínica Bem Viver',cnpj:'98.765.432/0001-10',cnae:'8630-5/03 — Atividade médica ambulatorial',grau:'3',cidade:'Campinas/SP',trabalhadores:'42',rtNome:'Rosalina Moura',rtReg:'CRP 06/000000 (exemplo)'},
+  cycle:null,fields:baseFields([{l:'Recepção',q:8},{l:'Enfermagem',q:22},{l:'Administrativo',q:12}]),responses:[],users:[],evreq:[],actions:[],evidences:[],report:null},
+ {id:'c3',matriz:'4x4',modelo:'Parceira: Psi Mente Consultoria',plano:'Parceiro',assinatura:'Ativa',grants:{plano:'',evidencias:'',fiscal:''},requests:[],info:{razao:'Transportes Rota Sul Ltda.',fantasia:'Rota Sul',cnpj:'45.678.901/0001-23',cnae:'4930-2/02 — Transporte rodoviário de carga',grau:'3',cidade:'Jundiaí/SP',trabalhadores:'55',rtNome:'Rosalina Moura',rtReg:'CRP 06/000000 (exemplo)'},
+  cycle:{nome:'Ciclo 2026-1',inicio:'2026-10-20',fim:'2026-11-10',status:'Coleta aberta',proxima:'',codigo:'ROTASUL26',codes:[]},fields:baseFields([{l:'Motoristas',q:38},{l:'Logística',q:12},{l:'Administrativo',q:5}]),responses:[],users:[{id:'u5',nome:'Rafael Dias',email:'rafael.sst@rotasul.com.br',perfil:'RH · administradora da conta',perm:PERFIS['RH · administradora da conta']}],evreq:[],actions:[],evidences:[],report:null}]};
+DEFAULT.companies[2].responses=DEMO.slice(0,3).map(r=>({setor:'Motoristas',turno:r.turno,lideranca:r.lideranca,sexo:r.sexo,id:'x'+r.id,ans:r.ans,de_quem:{}}));
+// ---------- histórico de ciclos (para comparação) ----------
+DEFAULT.companies.forEach(c=>{c.log=c.log||[];c.history=c.history||[]});
+DEFAULT.companies[0].history=[{nome:'Ciclo 2024-1',inicio:'2024-10-01',fim:'2024-10-18',n:61,dims:{D01:{mean:46.0,bad:.10},D02:{mean:55.0,bad:.21},D03:{mean:47.0,bad:.17},D04:{mean:45.5,bad:.26},D05:{mean:51.4,bad:.15},D06:{mean:74.2,bad:.00},D07:{mean:65.0,bad:.03},D08:{mean:41.0,bad:.23},D09:{mean:43.5,bad:.31},D10:{mean:65.2,bad:.02},D11:{mean:46.0,bad:.20},D12:{mean:48.0,bad:.26},D13:{mean:59.5,bad:.36},D14:{mean:48.0,bad:.05},D15:{mean:60.6,bad:.07},D16:{mean:41.0,bad:.28},D17:{mean:63.0,bad:.11},D18:{mean:45.0,bad:.05},D19:{mean:52.0,bad:.13},D20:{bad:.00},D21:{bad:.02},D22:{bad:.00},D23:{bad:.07}}}];
+// ---------- relatório técnico: versões e revisão ----------
+const SEC_IA=(t,txt)=>({t,fonte:'ia',txt});
+DEFAULT.companies[0].report={versao:'1',emitido:'2026-10-28',por:'Rosalina Moura',reg:'CRP 06/000000 (exemplo)',status:'Assinado',secoes:[
+ {t:'Conclusão geral',fonte:'aprovado',txt:'A avaliação identificou risco alto em ritmo de trabalho e sobrecarga na Operação, com agravante de estresse e esgotamento. Os demais fatores ficaram em atenção. Há relatos de bullying que exigem medida imediata, independentemente das médias.'},
+ {t:'Metodologia aplicada',fonte:'aprovado',txt:'COPSOQ II-Br curto, 40 itens e 23 dimensões, aplicado de forma anônima entre 01 e 24/10/2026. Pontuação de 0 a 100 com tercis do Manual COPSOQ. Nenhum resultado apresentado para grupos com menos de 5 pessoas.'},
+ {t:'Resultados por setor',fonte:'aprovado',txt:'Operação concentra os piores resultados em ritmo e sobrecarga. Administrativo apresenta atenção em previsibilidade e reconhecimento. Comercial apresenta atenção em demandas emocionais.'},
+ {t:'Recomendações',fonte:'aprovado',txt:'Priorizar as ações sobre organização do trabalho na Operação, com prazo de 90 dias, e manter a política de prevenção ao assédio com canal ativo e apuração independente.'}]};
+DEFAULT.companies[2].report={versao:'1',emitido:'',por:'',reg:'',status:'Aguardando revisão da Rumo',secoes:[
+ SEC_IA('Conclusão geral','Os resultados preliminares indicam atenção em jornada e previsibilidade entre os motoristas, com indício de sobrecarga no turno noturno. A coleta segue aberta: estes números podem mudar.'),
+ SEC_IA('Metodologia aplicada','COPSOQ II-Br curto, 40 itens e 23 dimensões, aplicado de forma anônima a partir de 20/10/2026. Pontuação de 0 a 100 com tercis do Manual COPSOQ.'),
+ SEC_IA('Resultados por setor','Ainda sem recorte por setor: nenhum setor alcançou 5 questionários finalizados. O resultado é apresentado apenas para a empresa toda.'),
+ SEC_IA('Recomendações','Sugestão preliminar: revisar escalas do turno noturno e comunicar mudanças de rota com antecedência. A redação final depende do fechamento da coleta.')]};
+DEFAULT.companies[0].log=[
+ {id:'l1',data:'2026-10-01',hora:'08:44',quem:'Rosalina Moura',papel:'Equipe Rumo Insights',area:'Ciclo',acao:'Abriu o ciclo de avaliação',alvo:'Ciclo 2026-1'},
+ {id:'l2',data:'2026-10-24',hora:'18:02',quem:'Rosalina Moura',papel:'Equipe Rumo Insights',area:'Ciclo',acao:'Encerrou a coleta',alvo:'Ciclo 2026-1 · 68 convites'},
+ {id:'l3',data:'2026-10-27',hora:'09:15',quem:'Marina Costa',papel:'Área do cliente',area:'Autorizações',acao:'Autorizou acesso da Rumo',alvo:'Plano de ação, até 30/11/2026'},
+ {id:'l4',data:'2026-10-27',hora:'09:16',quem:'Marina Costa',papel:'Área do cliente',area:'Autorizações',acao:'Autorizou acesso da Rumo',alvo:'Evidências e atas, até 30/11/2026'},
+ {id:'l5',data:'2026-10-28',hora:'11:40',quem:'Rosalina Moura',papel:'Equipe Rumo Insights',area:'Relatório',acao:'Assinou e emitiu o relatório técnico',alvo:'Versão 1'},
+ {id:'l6',data:'2026-10-28',hora:'14:22',quem:'Paulo Reis',papel:'Área do cliente',area:'Resultados',acao:'Exportou o inventário para o PGR',alvo:'Word e Excel'},
+ {id:'l7',data:'2026-10-29',hora:'10:08',quem:'Auditor(a) fiscal · matrícula 0000000 (exemplo)',papel:'Auditor-fiscal (somente leitura)',area:'Fiscalização',acao:'Abriu a pasta de fiscalização',alvo:'Código RS-7K4Q-2M9X'}];
+let S; try{S=JSON.parse(localStorage.getItem(STORE_KEY))||structuredClone(DEFAULT)}catch(e){S=structuredClone(DEFAULT)}
+const save=()=>{try{localStorage.setItem(STORE_KEY,JSON.stringify(S))}catch(e){}};
+// ---------- trilha de auditoria ----------
+const HORA=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function logEv(area,acao,alvo){const c=CO&&S.companies.find(x=>x.id===CO.id);if(!c)return;c.log=c.log||[];c.log.push({id:uid(),data:TODAY,hora:HORA(),quem:whoAmI(),papel:ROLE[SESSION.role],area,acao,alvo:alvo||''});save()}
+let SESSION=null; try{SESSION=JSON.parse(sessionStorage.getItem('rumo-sess-v7'))}catch(e){}
+const setSess=s=>{SESSION=s;try{s?sessionStorage.setItem('rumo-sess-v7',JSON.stringify(s)):sessionStorage.removeItem('rumo-sess-v7')}catch(e){}};
+
+// ---------- cálculo ----------
+function classify(dir,s){if(dir==='exposicao')return s>0?'bad':'ok';if(dir==='risco')return s<=LO?'ok':(s<=HI?'warn':'bad');return s>=HI?'ok':(s>LO?'warn':'bad')}
+function scoreResp(r){const o={};for(const d of INST.dims){const v=d.itens.map(i=>r.ans[i]).filter(x=>x!=null);if(v.length<Math.ceil(d.itens.length/2))continue;if(d.dir==='exposicao'){o[d.id]={s:v[0]>0?100:0,c:classify(d.dir,v[0])};continue}const s=r2(v.reduce((a,b)=>a+b,0)/v.length/ITEM[d.itens[0]].valor_maximo*100);o[d.id]={s,c:classify(d.dir,s)}}return o}
+DEMO.forEach(r=>r.sc=scoreResp(r));
+const rowsOf=co=>(co.demo?DEMO:[]).concat(co.responses.map(r=>r.sc?r:Object.assign(r,{sc:scoreResp(r)})));
+function aggregate(rows){const res={n:rows.length,dims:{}};for(const d of INST.dims){const v=rows.map(r=>r.sc[d.id]).filter(Boolean);const n=v.length;if(!n){res.dims[d.id]=null;continue}const c={ok:0,warn:0,bad:0};v.forEach(x=>c[x.c]++);const mean=d.dir==='exposicao'?null:r2(v.reduce((a,b)=>a+b.s,0)/n);res.dims[d.id]={n,mean,cls:d.dir==='exposicao'?(c.bad?'bad':'ok'):classify(d.dir,mean),p:{ok:c.ok/n,warn:c.warn/n,bad:c.bad/n},bad:c.bad}}res.exposed=rows.filter(r=>OFF.some(id=>r.sc[id]&&r.sc[id].c==='bad')).length;return res}
+const val=(r,f)=>r[f]||PNI;
+const HAZ=[{h:'Excesso de demandas (sobrecarga)',d:['D01','D02'],s:2},{h:'Trabalho emocionalmente exigente',d:['D03'],s:2},{h:'Baixo controle e baixa autonomia',d:['D04','D05'],s:2},{h:'Má gestão de mudanças e comunicação',d:['D08'],s:2},{h:'Baixa clareza de papel',d:['D10'],s:2},{h:'Baixas recompensas e reconhecimento',d:['D09'],s:2},{h:'Falta de suporte da liderança',d:['D11','D12'],s:2},{h:'Baixa justiça organizacional',d:['D15','D16'],s:2},{h:'Jornada que invade a vida pessoal',d:['D14'],s:2},{h:'Assédio moral',d:['D23'],s:4},{h:'Assédio sexual',d:['D20'],s:4,fl:'D20'},{h:'Eventos violentos',d:['D21','D22'],s:4,fl:'D22'}];
+const MX={
+ '4x4':{n:4,cuts:[.10,.25,.50],sOrg:2,sViol:4,level:x=>x<=3?'Baixo':x<=6?'Moderado':x<=9?'Alto':'Crítico',faixas:'1–3 Baixo · 4–6 Moderado · 8–9 Alto · 12–16 Crítico',pTxt:['menos de 10%','10% a 24%','25% a 49%','50% ou mais'],sTxt:['Leve','Moderada: desgaste e adoecimento tratável','Grave: afastamento prolongado','Gravíssima: incapacidade ou risco à vida']},
+ '5x5':{n:5,cuts:[.10,.20,.35,.50],sOrg:2,sViol:5,level:x=>x<=4?'Baixo':x<=9?'Moderado':x<=14?'Alto':'Crítico',faixas:'1–4 Baixo · 5–9 Moderado · 10–14 Alto · 15–25 Crítico',pTxt:['menos de 10%','10% a 19%','20% a 34%','35% a 49%','50% ou mais'],sTxt:['Mínima','Moderada: desgaste e sintomas leves','Significativa: adoecimento tratável','Grave: afastamento prolongado','Gravíssima: incapacidade ou risco à vida']}};
+const mxOf=co=>MX[co.matriz||'5x5'];
+const PRAZO={Baixo:'Monitorar',Moderado:'Até 180 dias',Alto:'Até 90 dias','Crítico':'Iniciar em até 30 dias'};
+const PRAZO_D={Baixo:365,Moderado:180,Alto:90,'Crítico':30};
+const QAV=[
+ {k:'abertas',t:'As respostas abertas do setor citam este fator?',o:['Sim, por 15% ou mais do setor','Sim, por menos de 15%','Não citado','Abertas não analisadas'],conf:0,ia:true},
+ {k:'aep',t:'Na observação do trabalho (AEP), o fator foi identificado?',o:['Identificado claramente','Identificado em parte','Não observado','Não avaliado'],conf:0,contra:2,obs:true},
+ {k:'rodas',t:'Nas rodas de conversa ou entrevistas, o fator foi relatado?',o:['Relatado por várias pessoas','Relatado por poucas pessoas','Não relatado','Não realizado'],conf:0,contra:2,obs:true},
+ {k:'ind',t:'Os indicadores da empresa (afastamentos por transtorno mental, queixas, denúncias, horas extras, rotatividade) mostram ocorrências ligadas ao fator no setor nos últimos 12 meses?',o:['Sim, há ocorrências ligadas ao fator','Não há ocorrências','Sem dados'],conf:0},
+ {k:'evento',t:'Houve um evento pontual, já resolvido na época da coleta, que explique o resultado?',o:['Sim, com evidência anexada','Não'],conf:-1}];
+function confirmAdj(a){
+  const names=['respostas abertas','AEP','rodas de conversa','indicadores'];
+  const c=[0,1,2,3].filter(i=>a[i]===QAV[i].conf);
+  const observed=a[1]!==3||a[2]!==3;
+  if(c.length>=2) return {adj:1,why:'confirmado por '+c.map(i=>names[i]).join(' e '),st:'Confirmado (+1)',closed:observed};
+  if(a[4]===0&&a[1]===2&&a[2]===2&&c.length===0) return {adj:-1,why:'evento pontual resolvido; fator não observado na AEP nem relatado nas rodas',st:'Contrariado (−1)',closed:true};
+  return {adj:0,why:c.length===1?'só 1 fonte confirma (são necessárias 2)':'outras fontes não alteram',st:'Mantido',closed:observed};
+}
+function inventory(co){const M=mxOf(co);const ALL=rowsOf(co);const out=[],blocked=[];for(const o of co.fields.find(f=>f.id==='setor').options){const rows=ALL.filter(r=>r.setor===o.l);if(rows.length<MIN){blocked.push(`${o.l} (${rows.length})`);continue}
+ const a=aggregate(rows);const agr=['D18','D19'].some(id=>a.dims[id].p.bad>=.25);
+ const L=HAZ.map(z=>{const pr=Math.max(...z.d.map(id=>a.dims[id].p.bad));const Pb=1+M.cuts.filter(c=>pr>=c).length;const AV=(co.adj||{})[o.l+'|'+z.h];const R=AV?confirmAdj(AV.a):null;const Pp=Math.max(1,Math.min(M.n,Pb+(R?R.adj:0)));const sb=z.s>=4?M.sViol:M.sOrg;const Ss=Math.min(M.n,sb+(agr?1:0));let lv=M.level(Pp*Ss),ex='';if(z.fl&&a.dims[z.fl].bad>0&&(lv==='Baixo'||lv==='Moderado')){lv='Alto';ex=' Mínimo Alto por relato de violência ou assédio sexual.'}return {z,Pb,R,AV,Pp,Ss,sb,lv,ex,pr,src:z.d.map(id=>`${DIM[id].nome} ${pct(a.dims[id].p.bad)}`).join('; ')}}).sort((x,y)=>y.Pp*y.Ss-x.Pp*x.Ss);
+ out.push({setor:o.l,n:rows.length,agr,L})}return {out,blocked}}
+
+// ---------- utilidades de tela ----------
+const IC={
+ res:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+ inv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4h6M9 4a2 2 0 0 0-2 2H5v15h14V6h-2a2 2 0 0 0-2-2M9 12h6M9 16h4"/></svg>',
+ pla:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l2 2 4-4M4 5h16v14H4zM4 9h16"/></svg>',
+ evi:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6"/></svg>',
+ fis:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg>',
+ emp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/></svg>',
+ link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+ usr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.9 2.7 2.7 3 5.2"/></svg>',
+ met:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>',
+ home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9H3zM9 20v-6h6v6"/></svg>',
+ rel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h8l4 4v16H6zM14 2v4h4M9 13l2 2 4-4"/></svg>',
+ aud:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ ins:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 4h8v3H8zM6 7h12v14H6zM9 12h6M9 16h6"/></svg>'};
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}
+const ROLE={cons:'Equipe Rumo Insights',rh:'Área do cliente',fiscal:'Auditor-fiscal (somente leitura)'};
+let page='resultados', CO=null; const F={}; let CMP='';
+const FISCAL_AREAS=['resultados','inventario','plano','evidencias','fiscal','metodo','instrumento','relatorio','auditoria'];
+function me(){return SESSION&&SESSION.role==='rh'&&CO?CO.users.find(u=>u.id===SESSION.uid):null}
+function perm(p){if(!SESSION)return 'nenhum';if(p==='metodo'||p==='instrumento')return 'ver';if(SESSION.role==='cons')return 'editar';if(SESSION.role==='fiscal')return FISCAL_AREAS.includes(p)?'ver':'nenhum';const u=me();if(!u)return 'nenhum';
+ if(p==='relatorio')return u.perm.resultados!=='nenhum'?'ver':'nenhum';
+ if(p==='auditoria')return u.perm.acessos!=='nenhum'?'ver':'nenhum';
+ return u.perm[p]||'nenhum'}
+const canEdit=()=>perm(page)==='editar';
+const canEditArea=a=>perm(a)==='editar';
+const PROTECTED={plano:'Plano de ação',evidencias:'Evidências e atas',fiscal:'Pasta de fiscalização'};
+const grantOk=(co,k)=>!!(co.grants&&co.grants[k]&&co.grants[k]>=TODAY);
+const allowed=p=>!(SESSION.role==='cons'&&PROTECTED[p]&&!grantOk(CO,p));
+const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;margin-left:auto;opacity:.7"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const isCons=()=>SESSION&&SESSION.role==='cons';
+function actStatus(a){ if(a.status==='Concluída'){ return S.companies.find(c=>c.id===CO.id).evidences.some(e=>e.acao===a.id)?'Concluída':'Pendente de comprovação' } if(a.prazo<TODAY) return 'Atrasada'; return a.status }
+const STC={'Não iniciada':'st-nao','Em andamento':'st-and','Concluída':'st-con','Pendente de comprovação':'st-pen','Atrasada':'st-atr'};
+
+// ---------- roteamento ----------
+function boot(){ const h=location.hash;
+  if(h.startsWith('#enviar-')) return renderUpload(h.slice(8));
+  if(h==='#responder'||h.startsWith('#responder-')) return renderResp(h.startsWith('#responder-')?h.slice(11):'');
+  if(!SESSION){ if(h==='#rumo') return renderRumoLogin(); if(h==='#fiscal') return renderFiscalLogin(); return renderLogin(); }
+  if(SESSION.role==='cons'&&!SESSION.co) return renderHome();
+  CO=S.companies.find(c=>c.id===SESSION.co); if(!CO){setSess(null);return boot()}
+  if(SESSION.role==='rh'&&!CO.users.some(u=>u.id===SESSION.uid)){setSess(null);return boot()}
+  if(SESSION.role==='cons'&&!S.team.some(m=>m.id===SESSION.tid)){SESSION.tid=S.team[0].id;setSess(SESSION)}
+  renderApp(); }
+const DOOR={cons:'#rumo',fiscal:'#fiscal',rh:''};
+function logout(){const d=DOOR[SESSION.role];setSess(null);if(location.hash===d)boot();else location.hash=d}
+const demoLinks=cur=>`<p class="hint" style="border-top:1px solid var(--line);padding-top:10px">Demonstração, outras portas de entrada: ${[['','Login do cliente (RH/SST)'],['#rumo','Login da equipe Rumo'],['#fiscal','Acesso do fiscal'],['#responder','Link do trabalhador']].filter(x=>x[0]!==cur).map(x=>`<a href="${x[0]||'#'}" style="color:var(--primary)">${x[1]}</a>`).join(' · ')}</p>`;
+window.addEventListener('hashchange',boot);
+
+function renderLogin(){
+  const users=S.companies.flatMap(c=>c.users.map(u=>({...u,co:c.id,cof:c.info.fantasia})));
+  document.getElementById('root').innerHTML=`<div class="login"><form class="card" id="lf">
+  <div class="logo" style="padding:0"><div class="logo-mark">R</div><div><b>Rumo Insights</b><span class="muted">Área do cliente</span></div></div>
+  <div><h2>Entrar na área da sua empresa</h2><p class="muted small">Para RH, SST, qualidade de vida e gestores das empresas clientes. Cada pessoa vê só a sua empresa e só as áreas liberadas para ela.</p></div>
+  <div><label class="lbl" for="lu">Demonstração: escolha o usuário</label><select id="lu">${users.map(u=>`<option value="${u.co}|${u.id}">${esc(u.nome)} · ${esc(u.perfil)} · ${esc(u.cof)}</option>`).join('')}</select></div>
+  <div><label class="lbl" for="le">E-mail</label><input type="email" id="le" value="${esc(users[0].email)}"></div>
+  <div><label class="lbl" for="lp">Senha</label><input type="password" id="lp" value="demonstracao123"></div>
+  <button class="btn" type="submit">Entrar</button>
+  <p class="hint">Esqueceu a senha? Na plataforma real, a recuperação é por e-mail. Primeiro acesso: pelo convite enviado pela sua empresa ou pela Rumo.</p>${demoLinks('')}</form></div>`;
+  const lu=document.getElementById('lu'); lu.onchange=()=>{const [c,u]=lu.value.split('|');document.getElementById('le').value=users.find(x=>x.id===u).email};
+  document.getElementById('lf').onsubmit=e=>{e.preventDefault();const [c,u]=lu.value.split('|');const usr=users.find(x=>x.id===u);page=Object.keys(AREAS).find(k=>usr.perm[k]!=='nenhum')||'metodo';setSess({role:'rh',co:c,uid:u});boot()};
+}
+function renderRumoLogin(){
+  document.getElementById('root').innerHTML=`<div class="login" style="background:var(--side)"><form class="card" id="lf">
+  <div class="logo" style="padding:0"><div class="logo-mark">R</div><div><b>Rumo Insights</b><span class="muted">Equipe Rumo · acesso restrito</span></div></div>
+  <div><h2>Entrar como equipe Rumo</h2><p class="muted small">Acesso da administração da plataforma, consultoras e suporte. Verificação em duas etapas obrigatória.</p></div>
+  <div><label class="lbl" for="lt">Demonstração: escolha o membro da equipe</label><select id="lt">${S.team.map(m=>`<option value="${m.id}">${esc(m.nome)} · ${esc(m.papel)}</option>`).join('')}</select></div>
+  <div><label class="lbl" for="lp">Senha</label><input type="password" id="lp" value="demonstracao123"></div>
+  <div><label class="lbl" for="l2">Código de verificação (app autenticador)</label><input type="text" id="l2" value="482 913" inputmode="numeric"></div>
+  <button class="btn" type="submit">Entrar</button>${demoLinks('#rumo')}</form></div>`;
+  document.getElementById('lf').onsubmit=e=>{e.preventDefault();setSess({role:'cons',co:null,tid:document.getElementById('lt').value});page='resultados';boot()};
+}
+function renderFiscalLogin(){
+  document.getElementById('root').innerHTML=`<div class="login"><form class="card" id="lf">
+  <div class="logo" style="padding:0"><div class="logo-mark">R</div><div><b>Rumo Insights</b><span class="muted">Acesso de fiscalização</span></div></div>
+  <div><h2>Acesso para auditor-fiscal do trabalho</h2><p class="muted small">Digite o código entregue pela empresa. O acesso é somente leitura, temporário e registrado.</p></div>
+  <div><label class="lbl" for="lc">Código de acesso</label><input type="text" id="lc" value="RS-7K4Q-2M9X" style="font-weight:800;letter-spacing:.06em"></div>
+  <div><label class="lbl" for="ln">Nome e matrícula do auditor</label><input type="text" id="ln" value="Auditor(a) fiscal · matrícula 0000000 (exemplo)"></div>
+  <button class="btn" type="submit">Abrir pasta de fiscalização</button>${demoLinks('#fiscal')}</form></div>`;
+  document.getElementById('lf').onsubmit=e=>{e.preventDefault();const nome=document.getElementById('ln').value.trim()||'Auditor(a) fiscal';const cod=document.getElementById('lc').value.trim();setSess({role:'fiscal',co:'c1',nome,codigo:cod});page='fiscal';boot();logEv('Fiscalização','Abriu a pasta de fiscalização','Código '+cod)};
+}
+
+function shell(nav,inner){
+  const comp=CO?`<div class="sec">${esc(CO.info.fantasia)}</div>`:'';
+  document.getElementById('root').innerHTML=`<div class="app"><aside class="side">
+   <div class="logo"><div class="logo-mark">R</div><div><b>Rumo Insights</b><span>Riscos psicossociais · NR-1</span></div></div>
+   <nav class="nav" aria-label="Menu">${comp}${nav.map(([k,l,ic])=>`<button data-p="${k}" ${page===k?'aria-current="page"':''}>${ic}${l}${CO&&SESSION.role==='cons'&&PROTECTED[k]&&!grantOk(CO,k)?LOCK:''}</button>`).join('')}</nav>
+   <div class="side-foot"><span class="role">${ROLE[SESSION.role]}</span><span>${SESSION.role==='cons'?esc((S.team.find(m=>m.id===SESSION.tid)||S.team[0]).nome+' · '+(S.team.find(m=>m.id===SESSION.tid)||S.team[0]).papel):SESSION.role==='rh'?esc((me()||{}).nome+' · '+(me()||{}).perfil):'Somente leitura · válido até 05/11/2026'}</span><button id="logout" type="button">Sair</button></div>
+  </aside><main class="main" id="main">${inner||''}</main></div>`;
+  document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{const p=b.dataset.p;if(p==='home'){setSess({...SESSION,co:null});page='resultados';boot()}else{page=p;renderApp()}window.scrollTo({top:0})});
+  document.getElementById('logout').onclick=logout;
+}
+
+// ---------- consultoria: lista de empresas ----------
+function renderHome(){
+  CO=null; page='home';
+  shell([['home','Empresas clientes',IC.home]]);
+  const cards=S.companies.map(c=>{const n=rowsOf(c).length;const pend=c.actions.filter(a=>{CO=c;const s=actStatus(a);return s==='Atrasada'||s==='Pendente de comprovação'}).length;CO=null;
+   const st=!c.cycle?'<span class="pill p-neutral">Sem ciclo</span>':c.cycle.status==='Encerrado'?'<span class="pill p-ok">Ciclo encerrado</span>':'<span class="pill p-warn">Coleta aberta</span>';
+   return `<button class="co-card" data-co="${c.id}" type="button"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><h3>${esc(c.info.fantasia)}</h3>${st}</div>
+    <span class="small muted">${esc(c.modelo)} · plano ${esc(c.plano)}</span>
+    <div class="co-meta"><div><b>${n}</b>respondentes</div><div><b>${c.info.trabalhadores}</b>trabalhadores</div><div><b>${c.actions.length}</b>ações no plano</div><div><b style="color:${pend?'var(--bad)':'inherit'}">${pend}</b>ações atrasadas ou sem evidência</div></div></button>`}).join('');
+  const tot=S.companies.reduce((s,c)=>s+rowsOf(c).length,0);
+  const tbl=`<div class="card" style="margin-top:16px"><div class="card-h"><h3>Contas e acesso da Rumo</h3><span class="small muted">avaliação e relatório: sempre · demais dados: só com autorização do cliente</span></div><div class="card-b"><div class="scroll"><table><thead><tr><th>Empresa</th><th>Modelo</th><th>Plano</th><th>Assinatura</th>${Object.values(PROTECTED).map(p=>`<th>${p}</th>`).join('')}</tr></thead><tbody>
+   ${S.companies.map(c=>`<tr><td><b>${esc(c.info.fantasia)}</b></td><td>${esc(c.modelo)}</td><td>${esc(c.plano)}</td><td><span class="pill p-ok">${esc(c.assinatura)}</span></td>${Object.keys(PROTECTED).map(k=>`<td>${grantOk(c,k)?`<span class="st st-con">Autorizado até ${dt(c.grants[k])}</span>`:(c.requests||[]).some(r=>r.area===k&&r.status==='Pendente')?'<span class="st st-pen">Pedido enviado</span>':'<span class="st st-nao">Protegido</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></div>`;
+  document.getElementById('main').innerHTML=`<div class="topbar"><div><div class="eyebrow">Rumo Insights · administração da plataforma</div><h1>Empresas na plataforma</h1></div><button class="btn" id="nova" type="button">Cadastrar empresa</button></div>
+   <div class="grid g4" style="margin-bottom:16px"><div class="card kpi"><div class="v">${S.companies.length}</div><div class="l">empresas</div></div><div class="card kpi"><div class="v">${S.companies.filter(c=>c.assinatura==='Ativa').length}</div><div class="l">assinaturas ativas</div></div><div class="card kpi"><div class="v">${tot}</div><div class="l">questionários finalizados</div></div><div class="card kpi"><div class="v">${S.companies.filter(c=>c.modelo.startsWith('Parceira')).length}</div><div class="l">contas de parceiros</div></div></div>
+   <p class="muted small" style="margin-bottom:16px">Cada empresa tem uma área separada. Dentro dela você sempre vê a avaliação e o relatório. Plano de ação, evidências e pasta de fiscalização são criptografados e só abrem com autorização do cliente, com prazo e registro de cada acesso.</p>
+   <div class="co-grid">${cards}</div>${tbl}
+   <div class="card" style="margin-top:16px"><div class="card-h"><h3>Equipe Rumo</h3><span class="small muted">cada pessoa com login próprio e verificação em duas etapas</span></div><div class="card-b"><div class="scroll"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Empresas</th></tr></thead><tbody>${S.team.map(m=>`<tr><td><b>${esc(m.nome)}</b></td><td>${esc(m.email)}</td><td>${esc(m.papel)}</td><td>${esc(m.empresas)}</td></tr>`).join('')}</tbody></table></div>
+   <form id="tf" class="form-grid" style="margin-top:14px"><div><label class="lbl" for="t-n">Nome</label><input type="text" id="t-n" required></div><div><label class="lbl" for="t-e">E-mail</label><input type="email" id="t-e" required></div><div><label class="lbl" for="t-p">Papel</label><select id="t-p"><option>Consultora</option><option>Administradora da plataforma</option><option>Suporte (sem dados de avaliação)</option><option>Comercial (só contas e planos)</option></select></div><div><label class="lbl" for="t-c">Empresas</label><input type="text" id="t-c" value="Todas"></div><div style="align-self:end"><button class="btn" type="submit">Adicionar à equipe</button></div></form></div></div>`;
+  document.getElementById('tf').onsubmit=e=>{e.preventDefault();S.team.push({id:'t'+uid(),nome:document.getElementById('t-n').value,email:document.getElementById('t-e').value,papel:document.getElementById('t-p').value,empresas:document.getElementById('t-c').value||'Todas'});save();renderHome();toast('Convite enviado (simulação)')};
+  document.querySelectorAll('[data-co]').forEach(b=>b.onclick=()=>{setSess({...SESSION,co:b.dataset.co});page='resultados';boot()});
+  document.getElementById('nova').onclick=()=>{const c=structuredClone(DEFAULT.companies[1]);c.id='c'+uid();c.modelo='Assinante direto';c.plano='Essencial';c.assinatura='Ativa';c.grants={plano:'',evidencias:'',fiscal:''};c.requests=[];c.info={razao:'Nova empresa (preencher)',fantasia:'Nova empresa',cnpj:'',cnae:'',grau:'',cidade:'',trabalhadores:'0',rtNome:'Rosalina Moura',rtReg:'CRP 06/000000 (exemplo)'};c.fields=baseFields([{l:'Setor A',q:0},{l:'Setor B',q:0}]);S.companies.push(c);save();setSess({...SESSION,co:c.id});page='empresa';boot();toast('Empresa criada: preencha o cadastro.')};
+}
+
+function renderApp(){
+  const r=SESSION.role;
+  const nav=[];
+  if(r==='cons') nav.push(['home','← Todas as empresas',IC.home]);
+  const all=[['resultados','Resultados',IC.res],['relatorio','Relatório técnico',IC.rel],['inventario','Inventário de riscos',IC.inv],['plano','Plano de ação',IC.pla],['evidencias','Evidências e atas',IC.evi],['fiscal','Pasta de fiscalização',IC.fis],['ciclo','Ciclo e links',IC.link]];
+  all.forEach(n=>{if(perm(n[0])!=='nenhum')nav.push(n)});
+  if(r==='cons') nav.push(['empresa','Empresa e campos',IC.emp]);
+  if(perm('acessos')!=='nenhum') nav.push(['acessos','Usuários e permissões',IC.usr]);
+  if(r==='rh'&&perm('autorizacoes')!=='nenhum') nav.push(['autorizacoes','Autorizações à Rumo',IC.fis]);
+  if(perm('auditoria')!=='nenhum') nav.push(['auditoria','Trilha de auditoria',IC.aud]);
+  nav.push(['instrumento','Instrumento',IC.ins]);
+  nav.push(['metodo','Metodologia',IC.met]);
+  if(!nav.some(n=>n[0]===page)) page=nav.find(n=>n[0]!=='home')[0];
+  shell(nav);
+  if(!allowed(page)) return pLocked(page);
+  if(perm(page)==='nenhum') page='metodo';
+  ({resultados:pResultados,relatorio:pRelatorio,inventario:pInventario,plano:pPlano,evidencias:pEvidencias,fiscal:pFiscal,ciclo:pCiclo,empresa:pEmpresa,acessos:pAcessos,metodo:pMetodo,autorizacoes:pAutorizacoes,auditoria:pAuditoria,instrumento:pInstrumento})[page]();
+}
+function ctx(n,extra=''){const c=CO.cycle;return `<div class="ctx"><span class="demo">Dados fictícios</span><span>Empresa <b>${esc(CO.info.razao)}</b></span>${c?`<span>${esc(c.nome)} · coleta <b>${dt(c.inicio)} a ${dt(c.fim)}</b></span>`:'<span><b>Nenhum ciclo aberto</b></span>'}${extra}<span>Respondentes <b>${n}</b></span><span>Processado em <b>${dt(TODAY)}</b></span></div>`}
+function header(eyebrow,title,right=''){return `<div class="topbar"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1></div>${right}</div>`}
+function readonlyNote(){return SESSION.role==='rh'&&perm(page)==='ver'?'<p class="small muted" style="margin:-6px 0 14px">Seu acesso a esta área é só para leitura.</p>':SESSION.role==='fiscal'?'<p class="small muted" style="margin:-6px 0 14px">Acesso de fiscalização: somente leitura.</p>':''}
+
+// ---------- Resultados ----------
+const activeFields=()=>CO.fields.filter(f=>f.on);
+function match(r){return Object.entries(F).every(([k,v])=>!v||val(r,k)===v)}
+function compareColumns(rows,fid){const g={};rows.forEach(r=>{(g[val(r,fid)]=g[val(r,fid)]||[]).push(r)});let vis=[],hid=[];for(const [k,v] of Object.entries(g))(k!==PNI&&v.length>=MIN?vis:hid).push({k,rows:v});vis.sort((a,b)=>b.rows.length-a.rows.length);const hr=hid.flatMap(h=>h.rows);let note='';
+ if(hr.length){if(hr.length>=MIN)vis.push({k:'Outros',rows:hr});else if(vis.length>1){const sm=vis.pop();vis.push({k:`Outros (inclui ${sm.k})`,rows:sm.rows.concat(hr)})}else return {cols:null,note:'Só um grupo teria 5 ou mais pessoas; o resultado dos demais poderia ser deduzido pela diferença com o total.'};note=`${hid.map(h=>h.k).join(', ')} somado(s) em “Outros” para impedir dedução por subtração.`}return {cols:vis,note}}
+function pResultados(){
+  const ALL=rowsOf(CO); Object.keys(F).forEach(k=>{if(!activeFields().some(f=>f.id===k))delete F[k]});
+  const rows=ALL.filter(match); const act=Object.entries(F).filter(([k,v])=>v);
+  const fl=act.map(([k,v])=>`${CO.fields.find(f=>f.id===k).label}: ${v}`).join(' · ')||'Empresa toda';
+  let h=header('Resultados da avaliação','Como está o ambiente de trabalho')+ctx(rows.length,`<span>Recorte <b>${esc(fl)}</b></span>`)+readonlyNote();
+  if(!CO.cycle){document.getElementById('main').innerHTML=h+`<div class="state"><b>Nenhum ciclo de avaliação ainda</b>Abra um ciclo em “Ciclo e links” para começar a coleta.</div>`;return}
+  const allAgg=aggregate(ALL);
+  if(ALL.length>=MIN){const off=OFF.filter(id=>allAgg.dims[id].bad>0); if(off.length) h+=`<div class="alert" role="status" style="margin-bottom:16px"><div class="ic">!</div><h3>Alertas gerais da avaliação</h3><p>${allAgg.exposed} de ${allAgg.n} pessoas relataram ao menos um comportamento ofensivo nos últimos 12 meses. Vale para a empresa toda e aparece em qualquer recorte, independentemente das médias.</p><ul>${off.map(id=>`<li><b>${DIM[id].nome}</b>: ${allAgg.dims[id].bad} pessoa(s), ${pct(allAgg.dims[id].p.bad)}</li>`).join('')}</ul></div>`}
+  h+=`<div class="card" style="margin-bottom:16px"><div class="card-b"><div class="filters">${activeFields().map(f=>{const used=act.length>=3&&!F[f.id];const opts=f.options.map(o=>{const n=ALL.filter(r=>Object.entries({...F,[f.id]:o.l}).every(([k,v])=>!v||val(r,k)===v)).length;const dis=n<MIN;return `<option value="${esc(o.l)}" ${F[f.id]===o.l?'selected':''} ${dis?'disabled':''}>${esc(o.l)}${dis?' — menos de 5 respondentes':''}</option>`}).join('');return `<div class="f"><label class="lbl" for="f-${f.id}">${esc(f.label)}</label><select id="f-${f.id}" data-k="${f.id}" ${used?'disabled':''}><option value="">Todos</option>${opts}</select></div>`}).join('')}
+   <div class="f"><label class="lbl" for="cmp">Comparar grupos por</label><select id="cmp"><option value="">Não comparar</option>${activeFields().filter(f=>!F[f.id]).map(f=>`<option value="${f.id}" ${CMP===f.id?'selected':''}>${esc(f.label)}</option>`).join('')}</select></div><button class="btn link" id="clr" type="button">Limpar</button></div>
+   <p class="applied">Até 3 filtros. Combinação = pessoas que atendem a todas as condições. Opções que deixariam o grupo com menos de 5 pessoas ficam desabilitadas.</p></div></div>`;
+  if(!rows.length) h+=`<div class="state"><b>Sem respostas para este recorte</b>Nenhum questionário finalizado atende a esses filtros.</div>`;
+  else if(rows.length<MIN) h+=`<div class="state"><b>Resultado bloqueado: menos de 5 respondentes</b>Para proteger o anonimato, nenhum resultado é mostrado até haver 5 questionários finalizados neste grupo.</div>`;
+  else{const a=aggregate(rows);const nd=INST.dims.filter(d=>d.dir!=='exposicao');const c={ok:0,warn:0,bad:0};nd.forEach(d=>c[a.dims[d.id].cls]++);const tot=+CO.info.trabalhadores||0;const ades=tot&&!act.length?Math.min(1,ALL.length/tot):null;
+   h+=`<div class="grid g4" style="margin-bottom:16px"><div class="card kpi"><div class="v">${rows.length}</div><div class="l">respondentes${ades!=null?` · adesão ${pct(ades)}`:''}</div>${ades!=null?`<div class="bar-s"><span style="width:${ades*100}%"></span></div>`:''}</div><div class="card kpi"><div class="v" style="color:var(--bad)">${c.bad}</div><div class="l">dimensões em risco</div></div><div class="card kpi"><div class="v" style="color:var(--warn)">${c.warn}</div><div class="l">dimensões em atenção</div></div><div class="card kpi"><div class="v" style="color:var(--ok)">${c.ok}</div><div class="l">dimensões favoráveis</div></div></div>`;
+   if(CMP){const {cols,note}=compareColumns(rows,CMP);if(!cols)h+=`<div class="state" style="margin-bottom:16px"><b>Comparação indisponível</b>${note}</div>`;else{const ag=[{k:'Geral',a}].concat(cols.map(x=>({k:x.k,a:aggregate(x.rows)})));
+    h+=`<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Comparação por ${esc(CO.fields.find(f=>f.id===CMP).label.toLowerCase())}</h3><span class="small muted">% de pessoas em risco · cor = classificação da média do grupo</span></div><div class="card-b">${note?`<p class="small muted" style="margin-bottom:10px">${note}</p>`:''}<div class="scroll"><table class="heat"><thead><tr><th>Dimensão</th>${ag.map(x=>`<th class="num">${esc(x.k)} (${x.a.n})</th>`).join('')}</tr></thead><tbody>${GROUPS.map(g=>`<tr class="sub"><th colspan="${ag.length+1}">${g.t}</th></tr>`+g.ids.map(id=>`<tr><td>${DIM[id].nome}</td>${ag.map(x=>{const d=x.a.dims[id];return `<td class="c c-${d.cls}">${pct(d.p.bad)}<small>${LABEL[d.cls]} · ${fmt(d.mean)}</small></td>`}).join('')}</tr>`).join('')).join('')}</tbody></table></div></div></div>`}}
+   h+=`<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Distribuição por dimensão</h3><div class="legend"><span><i class="b-ok"></i>Favorável</span><span><i class="b-warn"></i>Atenção</span><span><i class="b-bad"></i>Risco</span></div></div><div class="card-b"><p class="small muted">Como as pessoas se distribuem nas três faixas. Ordenado pela maior % em risco. À direita: % em risco e a classificação da média do grupo.</p>
+    <div class="dist">${GROUPS.map(g=>{const l=g.ids.map(id=>({d:DIM[id],x:a.dims[id]})).sort((p,q)=>q.x.p.bad-p.x.p.bad);return `<div class="grp">${g.t}</div>`+l.map(({d,x})=>`<div class="drow"><div class="nm">${d.nome}</div><div class="track" role="img" aria-label="${d.nome}: ${pct(x.p.ok)} favorável, ${pct(x.p.warn)} atenção, ${pct(x.p.bad)} risco">${['ok','warn','bad'].map(k=>x.p[k]>0?`<span class="b-${k}" style="width:${x.p[k]*100}%"></span>`:'').join('')}</div><div class="val"><b>${pct(x.p.bad)}</b> <span class="pill p-${x.cls}" style="margin-left:4px">${LABEL[x.cls]}</span></div></div>`).join('')}).join('')}</div>
+    <details style="margin-top:14px"><summary class="small" style="cursor:pointer;font-weight:700">Ver tabela com todos os valores</summary><div class="scroll" style="margin-top:8px"><table><thead><tr><th>Dimensão</th><th>Direção</th><th class="num">n</th><th class="num">Média 0–100</th><th class="num">Favorável</th><th class="num">Atenção</th><th class="num">Risco</th></tr></thead><tbody>${nd.map(d=>{const x=a.dims[d.id];return `<tr><td>${d.nome}</td><td>${d.dir==='risco'?'Risco':'Proteção'}</td><td class="num">${x.n}</td><td class="num">${fmt(x.mean,2)}</td><td class="num">${pct(x.p.ok)}</td><td class="num">${pct(x.p.warn)}</td><td class="num">${pct(x.p.bad)}</td></tr>`}).join('')}</tbody></table></div></details></div></div>
+    ${(CO.history&&CO.history.length&&!act.length)?(()=>{const prev=CO.history[CO.history.length-1];
+     const D=nd.map(d=>{const cur=a.dims[d.id],old=prev.dims[d.id];if(!cur||!old||cur.mean==null)return null;const dm=r2(cur.mean-old.mean);return {d,cur,old,dm,melhor:d.dir==='risco'?dm<0:dm>0}}).filter(Boolean);
+     const piorou=D.filter(x=>!x.melhor&&Math.abs(x.dm)>=1).length, melhorou=D.filter(x=>x.melhor&&Math.abs(x.dm)>=1).length;
+     const ord=D.slice().sort((x,y)=>Math.abs(y.dm)-Math.abs(x.dm));
+     return `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Comparação com o ciclo anterior</h3><span class="small muted">${esc(prev.nome)} (${prev.n} respondentes) → ${esc(CO.cycle.nome)} (${rows.length})</span></div><div class="card-b">
+      <div class="grid g3" style="margin-bottom:14px"><div class="card kpi"><div class="v" style="color:var(--ok)">${melhorou}</div><div class="l">dimensões melhoraram 1 ponto ou mais</div></div><div class="card kpi"><div class="v" style="color:var(--bad)">${piorou}</div><div class="l">pioraram 1 ponto ou mais</div></div><div class="card kpi"><div class="v">${D.length-melhorou-piorou}</div><div class="l">estáveis</div></div></div>
+      <div class="scroll"><table><thead><tr><th>Dimensão</th><th class="num">${esc(prev.nome)}</th><th class="num">Agora</th><th class="num">Variação</th><th>Leitura</th></tr></thead><tbody>
+      ${ord.map(x=>`<tr><td>${x.d.nome}<div class="small muted">${x.d.dir==='risco'?'Risco: menor é melhor':'Proteção: maior é melhor'}</div></td><td class="num">${fmt(x.old.mean,1)}</td><td class="num"><b>${fmt(x.cur.mean,1)}</b></td><td class="num" style="color:${Math.abs(x.dm)<1?'inherit':x.melhor?'var(--ok)':'var(--bad)'}"><b>${x.dm>0?'+':''}${fmt(x.dm,1)}</b></td><td><span class="st ${Math.abs(x.dm)<1?'st-nao':x.melhor?'st-con':'st-atr'}">${Math.abs(x.dm)<1?'Estável':x.melhor?'Melhorou':'Piorou'}</span> <span class="pill p-${x.cur.cls}" style="margin-left:4px">${LABEL[x.cur.cls]}</span></td></tr>`).join('')}</tbody></table></div>
+      <p class="hint" style="margin-top:8px">Comparação válida só para a empresa toda, com o mesmo instrumento e os mesmos pontos de corte. Variação menor que 1 ponto é tratada como estável. Grupos pequenos não são comparados entre ciclos, porque a diferença diria mais sobre quem respondeu do que sobre o trabalho.</p></div></div>`})():''}
+    <div class="card"><div class="card-h"><h3>Comportamentos ofensivos no recorte</h3><span class="small muted">pessoas com qualquer “Sim” em 12 meses</span></div><div class="card-b"><div class="scroll"><table><thead><tr><th>Item</th><th class="num">Pessoas</th><th class="num">%</th></tr></thead><tbody>${OFF.map(id=>{const x=a.dims[id];return `<tr><td>${DIM[id].nome}</td><td class="num">${x.bad}</td><td class="num">${pct(x.p.bad)}</td></tr>`}).join('')}</tbody></table></div></div></div>`}
+  document.getElementById('main').innerHTML=h;
+  document.querySelectorAll('.filters select[data-k]').forEach(s=>s.onchange=e=>{F[e.target.dataset.k]=e.target.value;if(CMP===e.target.dataset.k&&e.target.value)CMP='';pResultados()});
+  document.getElementById('cmp').onchange=e=>{CMP=e.target.value;pResultados()};
+  document.getElementById('clr').onclick=()=>{Object.keys(F).forEach(k=>delete F[k]);CMP='';pResultados()};
+}
+
+// ---------- Inventário ----------
+function pInventario(){
+  const ALL=rowsOf(CO); let h=header('Inventário de riscos psicossociais','Riscos por setor, com a conta de cada um',canEdit()?'<button class="btn secondary" type="button" id="xw">Exportar para o PGR (Word/Excel)</button>':'')+ctx(ALL.length)+readonlyNote();
+  const {out,blocked}=inventory(CO);
+  if(!out.length&&!blocked.length||!CO.cycle){document.getElementById('main').innerHTML=h+'<div class="state"><b>Inventário ainda não gerado</b>O inventário é montado quando o ciclo de avaliação tem respostas suficientes.</div>';return}
+  const M=mxOf(CO); const allR=out.flatMap(u=>u.L);
+  const cell=(p,s)=>{const lv=M.level(p*s);const n=allR.filter(l=>l.Pp===p&&l.Ss===s).length;return `<td class="mx-${lv}" title="P ${p} × S ${s} = ${p*s}, ${lv}">${n||''}<small>${p*s}</small></td>`};
+  h+=`<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Matriz ${M.n}×${M.n}: probabilidade × severidade</h3>
+   ${isCons()?`<div class="switcher"><label class="lbl" for="mxs" style="margin:0">Matriz do PGR desta empresa</label><select id="mxs"><option value="5x5" ${CO.matriz!=='4x4'?'selected':''}>5 × 5</option><option value="4x4" ${CO.matriz==='4x4'?'selected':''}>4 × 4</option></select></div>`:''}</div>
+   <div class="card-b"><div class="grid g2" style="align-items:start"><div class="scroll"><table class="mxg"><tbody>
+   ${Array.from({length:M.n},(_,i)=>M.n-i).map(s=>`<tr><th>S ${s}<br><span class="muted" style="font-weight:500">${M.sTxt[s-1]}</span></th>${Array.from({length:M.n},(_,j)=>cell(j+1,s)).join('')}</tr>`).join('')}
+   <tr class="colh"><th></th>${Array.from({length:M.n},(_,j)=>`<th>P ${j+1}<br><span class="muted" style="font-weight:500">${M.pTxt[j]}</span></th>`).join('')}</tr></tbody></table></div>
+   <div class="grid small muted" style="gap:8px"><p><b style="color:var(--fg)">Número grande:</b> quantos riscos do inventário caem naquela célula. <b style="color:var(--fg)">Número pequeno:</b> P × S.</p>
+    <p><b style="color:var(--fg)">Probabilidade:</b> % das pessoas do setor em vermelho na dimensão ligada ao perigo (faixas na linha de baixo).</p>
+    <p><b style="color:var(--fg)">Severidade:</b> base ${M.sOrg} para perigos da organização do trabalho e ${M.sViol} para assédio e violência; +1 se Burnout ou Estresse tiver 25% ou mais em vermelho no setor.</p>
+    <p><b style="color:var(--fg)">Níveis:</b> ${M.faixas}. Relato de violência física ou assédio sexual: no mínimo Alto.</p>
+    <p>Use a mesma matriz do PGR da empresa. A escolha fica registrada no laudo; metodologia a aprovar pela responsável técnica.</p></div></div></div></div>`;
+  for(const u of out){const cnt=u.L.filter(l=>l.lv==='Alto'||l.lv==='Crítico').length;
+   h+=`<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>${esc(u.setor)}</h3><span class="small muted">${u.n} respondentes${u.n<10?' · estimativa de baixa precisão: confirmação obrigatória':''} · ${cnt} risco(s) alto(s) ou crítico(s)${u.agr?' · agravante: Burnout ou Estresse com 25%+ em vermelho':''}</span></div><div class="card-b"><div class="scroll"><table><thead><tr><th>Perigo</th><th class="num">P</th><th class="num">S</th><th>Nível</th><th>Confirmação da probabilidade</th><th>Ações no plano</th><th>Memória de cálculo</th></tr></thead><tbody>
+   ${u.L.map(l=>{const ac=CO.actions.filter(a=>a.perigo===l.z.h&&(a.setor===u.setor||a.setor==='Empresa toda')).length;const need=(l.lv!=='Baixo'&&!ac);return `<tr><td><b>${l.z.h}</b></td><td class="num">${l.Pp}</td><td class="num">${l.Ss}</td><td class="lvl lv-${l.lv}">${l.lv}<div class="small muted" style="font-weight:500">${PRAZO[l.lv]}</div></td><td>${l.R?`<span class="st ${l.R.adj>0?'st-atr':l.R.adj<0?'st-con':'st-and'}">${l.R.st}</span>${l.R.closed?'':'<div class="small" style="color:var(--warn)">falta AEP ou rodas</div>'}`:`<span class="st ${u.n<10?'st-pen':'st-nao'}">${u.n<10?'Pendente: baixa precisão':'Não avaliada'}</span>`}${canEdit()?`<div><button class="btn link" data-av="${esc(u.setor)}|${esc(l.z.h)}" type="button">${l.R?'Rever':'Avaliar'}</button></div>`:''}</td><td>${ac?`<span class="st st-con">${ac} ação(ões)</span>`:need?'<span class="st st-atr">Sem ação</span>':'<span class="st st-nao">—</span>'}</td><td class="memo">Em vermelho: ${l.src} → P base ${l.Pb}${l.R&&l.R.adj?` ${l.R.adj>0?'+ 1':'− 1'} (${l.R.why})`:''} = ${l.Pp}.${l.AV?` Avaliado por ${esc(l.AV.por)} em ${dt(l.AV.data)}.`:''} Severidade base ${l.sb}${u.agr?' + 1':''} = ${l.Ss}. ${l.Pp} × ${l.Ss} = ${l.Pp*l.Ss}.${l.ex}</td></tr>`}).join('')}</tbody></table></div></div></div>`}
+  if(blocked.length) h+=`<div class="state"><b>Sem linha própria no inventário: ${esc(blocked.join(', '))}</b>Setores com menos de 5 respondentes entram só no resultado geral e devem ser avaliados por observação e conversa (AEP).</div>`;
+  document.getElementById('main').innerHTML=h; const x=document.getElementById('xw'); if(x) x.onclick=()=>{logEv('Inventário','Exportou o inventário para o PGR','Word e Excel');toast('Na plataforma real: inventário em Word e Excel, pronto para o PGR.')};
+  document.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{const [s,hz]=b.dataset.av.split('|');evalModal(s,hz)});
+  const ms=document.getElementById('mxs'); if(ms) ms.onchange=e=>{CO.matriz=e.target.value;save();logEv('Inventário','Alterou a matriz do PGR',e.target.value);pInventario();toast('Matriz alterada e registrada na auditoria')};
+}
+
+function evalModal(setor,hz){
+  const inv=inventory(CO); const u=inv.out.find(x=>x.setor===setor); const l=u.L.find(x=>x.z.h===hz); const key=setor+'|'+hz;
+  const prev=(CO.adj||{})[key]; const ans=prev?prev.a.slice():[l.pr>=.35?0:1,null,null,null,1];
+  const m=document.createElement('div');m.className='modal';
+  const draw=()=>{const R=ans.slice(0,4).every(x=>x!=null)?confirmAdj(ans):null;
+   m.innerHTML=`<form class="card" id="vf" style="width:min(720px,100%)"><div><div class="eyebrow">Questionário do avaliador · ${esc(setor)}</div><h2>${esc(hz)}</h2>
+    <p class="small muted" style="margin-top:4px">Probabilidade calculada pelo questionário: <b>P ${l.Pb}</b> (${esc(l.src)} em vermelho). Responda com base na AEP, nas rodas de conversa e nos indicadores. A regra abaixo define o ajuste; a IA só pré-preenche a primeira pergunta.</p></div>
+    ${QAV.map((q,i)=>`<fieldset class="qi" style="padding:10px 0"><legend style="font-size:14.5px">${i+1}. ${q.t} ${q.ia?'<span class="tag-ai">pré-preenchido pela IA</span>':''}</legend><div class="opts">${q.o.map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}" ${ans[i]===j?'checked':''}> ${o}</label>`).join('')}</div></fieldset>`).join('')}
+    <div><label class="lbl" for="v-obs">Observações do avaliador (vai para o laudo)</label><textarea id="v-obs" rows="2">${esc(prev?prev.obs:'')}</textarea></div>
+    <div class="intro">${R?`<b>Resultado: ${R.st}.</b> P ${l.Pb} ${R.adj>0?'+ 1':R.adj<0?'− 1':''} = <b>P ${Math.max(1,Math.min(mxOf(CO).n,l.Pb+R.adj))}</b>. Motivo: ${esc(R.why)}.${R.closed?'':' <span style="color:var(--warn)">Para concluir, responda a AEP ou as rodas de conversa.</span>'}`:'Responda as perguntas 1 a 4 para ver o resultado.'}
+     <div class="small muted" style="margin-top:6px">Regra: +1 quando 2 ou mais fontes confirmam (abertas 15%+, AEP clara, relato de várias pessoas, indicadores com ocorrências). −1 só com evento pontual resolvido e comprovado, fator não observado na AEP e não relatado nas rodas. Ajuste máximo de 1 nível.</div></div>
+    <div class="qnav"><button class="btn secondary" type="button" id="vx">Cancelar</button><button class="btn" type="submit" ${R?'':'disabled'}>Salvar avaliação</button></div></form>`;
+   m.querySelectorAll('input[type=radio]').forEach(r=>r.onchange=e=>{ans[+e.target.name.slice(1)]=+e.target.value;const o=document.getElementById('v-obs').value;draw();document.getElementById('v-obs').value=o});
+   document.getElementById('vx').onclick=()=>m.remove();
+   document.getElementById('vf').onsubmit=e=>{e.preventDefault();CO.adj=CO.adj||{};CO.adj[key]={a:ans.slice(),obs:document.getElementById('v-obs').value,por:whoAmI(),data:TODAY};save();logEv('Inventário','Avaliou a probabilidade de um perigo',setor+' · '+hz);m.remove();pInventario();toast('Avaliação salva e registrada na auditoria')};};
+  document.body.appendChild(m); draw();
+}
+
+// ---------- Plano de ação ----------
+let PF='Todas';
+function pPlano(){
+  const A=CO.actions.map(a=>({...a,st:actStatus(a)}));
+  const cnt=s=>A.filter(a=>a.st===s).length;
+  let h=header('Plano de ação','Ações, prazos e andamento',canEdit()?'<div class="switcher"><button class="btn accent" id="ia" type="button">Sugerir ações com IA</button><button class="btn secondary" id="nova" type="button">Escrever ação própria</button></div>':'')+ctx(rowsOf(CO).length)+readonlyNote();
+  if(!A.length){document.getElementById('main').innerHTML=h+'<div class="state"><b>Nenhuma ação cadastrada</b>As ações nascem dos riscos do inventário.</div>';bindPlano();return}
+  h+=`<div class="grid g4" style="margin-bottom:16px">${[['Total',A.length,''],['Concluídas com evidência',cnt('Concluída'),'var(--ok)'],['Em andamento ou não iniciadas',cnt('Em andamento')+cnt('Não iniciada'),''],['Atrasadas ou sem evidência',cnt('Atrasada')+cnt('Pendente de comprovação'),'var(--bad)']].map(([l,v,c])=>`<div class="card kpi"><div class="v" style="color:${c||'inherit'}">${v}</div><div class="l">${l}</div></div>`).join('')}</div>`;
+  // cronograma
+  const lo=A.reduce((m,a)=>a.inicio<m?a.inicio:m,'2099'),hi=A.reduce((m,a)=>a.prazo>m?a.prazo:m,'2000');
+  const t=d=>Date.parse(d+'T12:00:00Z'),span=t(hi)-t(lo)||1,X=d=>Math.max(0,Math.min(100,(t(d)-t(lo))/span*100));
+  const months=[];{let y=+lo.slice(0,4),m=+lo.slice(5,7);while(true){const s=`${y}-${String(m).padStart(2,'0')}-01`;if(s>hi)break;if(s>=lo)months.push(s);m++;if(m>12){m=1;y++}}}
+  const MN=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const colorOf=s=>s==='Concluída'?'var(--ok-bar)':s==='Atrasada'?'var(--bad-bar)':s==='Pendente de comprovação'?'var(--warn-bar)':s==='Em andamento'?'#4A86B8':'var(--line-2)';
+  h+=`<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Cronograma</h3><span class="small muted">linha laranja = hoje (${dt(TODAY)})</span></div><div class="card-b"><div class="scroll"><div class="gantt">
+    <div class="g-axis"><span></span><div class="m">${months.map(m=>`<span style="left:${X(m)}%">${MN[+m.slice(5,7)-1]}/${m.slice(2,4)}</span>`).join('')}</div></div>
+    ${A.slice().sort((a,b)=>a.inicio.localeCompare(b.inicio)).map(a=>`<div class="g-row"><span>${esc(a.oque.length>42?a.oque.slice(0,40)+'…':a.oque)}</span><div class="g-track" role="img" aria-label="${esc(a.oque)}: ${dt(a.inicio)} a ${dt(a.prazo)}, ${a.st}"><span class="g-bar" style="left:${X(a.inicio)}%;width:${Math.max(1.5,X(a.prazo)-X(a.inicio))}%;background:${colorOf(a.st)}"></span>${TODAY>=lo&&TODAY<=hi?`<span class="g-today" style="left:${X(TODAY)}%"></span>`:''}</div></div>`).join('')}
+  </div></div></div></div>`;
+  const filt=['Todas','Não iniciada','Em andamento','Atrasada','Pendente de comprovação','Concluída'];
+  h+=`<div class="card"><div class="card-h"><h3>Ações</h3><div class="switcher"><label class="lbl" for="pf" style="margin:0">Mostrar</label><select id="pf">${filt.map(f=>`<option ${PF===f?'selected':''}>${f}</option>`).join('')}</select></div></div><div class="card-b"><div class="scroll"><table>
+   <thead><tr><th>Ação</th><th>Risco ligado</th><th>Tipo de medida</th><th>Responsável</th><th>Prazo</th><th>Situação</th><th>Evidências</th></tr></thead><tbody>
+   ${A.filter(a=>PF==='Todas'||a.st===PF).map(a=>{const ev=CO.evidences.filter(e=>e.acao===a.id);return `<tr><td><b>${esc(a.oque)}</b><div class="small muted">Meta: ${esc(a.indicador)}</div>${a.origem?`<div class="small muted">${esc(a.origem)}</div>`:''}</td><td>${esc(a.perigo)}<div class="small muted">${esc(a.setor)}</div></td><td>${esc(a.tipo)}</td><td>${esc(a.resp)}</td><td class="num">${dt(a.prazo)}${a.concl?`<div class="small muted">concluída ${dt(a.concl)}</div>`:''}</td>
+   <td>${canEdit()?`<select data-st="${a.id}" aria-label="Situação">${['Não iniciada','Em andamento','Concluída'].map(s=>`<option ${a.status===s?'selected':''}>${s}</option>`).join('')}</select><div style="margin-top:4px"><span class="st ${STC[a.st]}">${a.st}</span></div>`:`<span class="st ${STC[a.st]}">${a.st}</span>`}</td>
+   <td>${ev.length?ev.map(e=>evLink(e,true)).join(''):'<span class="small muted">nenhuma</span>'}${canEdit()?`<div><button class="btn link" data-ev="${a.id}" type="button">Anexar</button> · <button class="btn link" data-rq="${a.id}" type="button">Pedir ao responsável</button></div>`:''}${(CO.evreq||[]).filter(r=>r.acao===a.id&&r.status==='Aguardando').length?'<div class="small muted">pedido enviado, aguardando</div>':''}</td></tr>`}).join('')}
+   </tbody></table></div><p class="hint" style="margin-top:8px">“Concluída” sem evidência anexada aparece como “Pendente de comprovação”. Prazo vencido sem conclusão aparece como “Atrasada”.</p></div></div>`;
+  document.getElementById('main').innerHTML=h; bindPlano();
+}
+function bindPlano(){
+  const pf=document.getElementById('pf'); if(pf) pf.onchange=e=>{PF=e.target.value;pPlano()};
+  document.querySelectorAll('[data-st]').forEach(s=>s.onchange=e=>{const a=CO.actions.find(x=>x.id===e.target.dataset.st);a.status=e.target.value;a.concl=a.status==='Concluída'?TODAY:'';save();logEv('Plano de ação','Alterou a situação de uma ação',a.oque+' → '+a.status);pPlano();toast('Situação atualizada e registrada na auditoria')});
+  document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>evidenceModal(b.dataset.ev));
+  document.querySelectorAll('[data-rq]').forEach(b=>b.onclick=()=>requestModal(b.dataset.rq));
+  const n=document.getElementById('nova'); if(n) n.onclick=actionModal;
+  const ia=document.getElementById('ia'); if(ia) ia.onclick=aiModal;
+}
+function actionModal(){
+  const per=HAZ.map(z=>z.h); const setores=['Empresa toda'].concat(CO.fields.find(f=>f.id==='setor').options.map(o=>o.l));
+  const m=document.createElement('div');m.className='modal';m.innerHTML=`<form class="card" id="af"><h2>Nova ação</h2>
+  <div><label class="lbl" for="a-o">O que será feito</label><input type="text" id="a-o" required></div>
+  <div class="form-grid"><div><label class="lbl" for="a-p">Risco (perigo)</label><select id="a-p">${per.map(p=>`<option>${p}</option>`).join('')}</select></div><div><label class="lbl" for="a-s">Setor</label><select id="a-s">${setores.map(s=>`<option>${esc(s)}</option>`).join('')}</select></div>
+  <div><label class="lbl" for="a-t">Tipo de medida</label><select id="a-t"><option>Organização do trabalho</option><option>Coletiva</option><option>Administrativa (capacitação)</option><option>Administrativa (política e canal)</option></select></div><div><label class="lbl" for="a-r">Responsável</label><input type="text" id="a-r" required></div>
+  <div><label class="lbl" for="a-i">Início</label><input type="text" id="a-i" placeholder="aaaa-mm-dd" value="${TODAY}"></div><div><label class="lbl" for="a-z">Prazo</label><input type="text" id="a-z" placeholder="aaaa-mm-dd" value="2027-01-31"></div></div>
+  <div><label class="lbl" for="a-m">Meta / indicador</label><input type="text" id="a-m"></div>
+  <div class="switcher"><button class="btn link" id="a-ai" type="button">✦ Completar prazo e meta com IA</button><span class="small muted" id="a-aim"></span></div>
+  <p class="hint">Na plataforma real, treinamento sozinho não é aceito como única ação de risco Alto ou Crítico.</p>
+  <div class="qnav"><button class="btn secondary" type="button" id="ax">Cancelar</button><button class="btn" type="submit">Salvar ação</button></div></form>`;
+  document.body.appendChild(m); document.getElementById('a-o').focus();
+  document.getElementById('ax').onclick=()=>m.remove();
+  document.getElementById('a-ai').onclick=()=>{const g=id=>document.getElementById(id).value;const r=riskFor(g('a-p'),g('a-s'));
+    document.getElementById('a-z').value=addDays(TODAY,PRAZO_D[r?r.lv:'Moderado']);
+    document.getElementById('a-m').value=metaFor(g('a-p'));
+    document.getElementById('a-aim').textContent=r?`Nível ${r.lv} em ${r.u}: prazo de ${PRAZO_D[r.lv]} dias. Revise antes de salvar.`:'Sem risco calculado para este setor: prazo padrão de 180 dias. Revise antes de salvar.'};
+  document.getElementById('af').onsubmit=e=>{e.preventDefault();const g=id=>document.getElementById(id).value.trim();
+    CO.actions.push({id:'a'+uid(),oque:g('a-o'),perigo:g('a-p'),setor:g('a-s'),tipo:g('a-t'),resp:g('a-r'),inicio:g('a-i')||TODAY,prazo:g('a-z')||TODAY,status:'Não iniciada',indicador:g('a-m')||'—',concl:'',origem:'Escrita por '+whoAmI()});save();m.remove();pPlano();toast('Ação incluída no plano')};
+}
+const LIB={
+ 'Excesso de demandas (sobrecarga)':[['Revisar metas e a distribuição de tarefas com a equipe, ajustando o volume ao efetivo','Organização do trabalho','Gerente do setor'],['Programar pausas e acompanhar horas extras por equipe','Organização do trabalho','Supervisão do setor']],
+ 'Trabalho emocionalmente exigente':[['Rodízio entre atendimento direto e tarefas de retaguarda','Organização do trabalho','Gerente do setor'],['Rodas de apoio quinzenais conduzidas por psicólogo','Coletiva','RH']],
+ 'Baixo controle e baixa autonomia':[['Envolver a equipe no planejamento do trabalho e na definição das metas','Organização do trabalho','Gerente do setor'],['Dar autonomia para organizar a sequência das tarefas do turno','Organização do trabalho','Supervisão do setor']],
+ 'Má gestão de mudanças e comunicação':[['Reunião mensal para comunicar mudanças com antecedência e ouvir a equipe','Organização do trabalho','Gerente do setor'],['Canal permanente para dúvidas sobre mudanças, com resposta em até 5 dias','Coletiva','RH']],
+ 'Baixa clareza de papel':[['Descrever atribuições e metas de cada função e apresentar à equipe','Organização do trabalho','Gerente do setor'],['Integração estruturada para quem muda de função','Administrativa (capacitação)','RH']],
+ 'Baixas recompensas e reconhecimento':[['Rotina de feedback e reconhecimento pelas lideranças','Organização do trabalho','Lideranças do setor'],['Revisar e divulgar critérios de promoção e premiação','Administrativa (política e canal)','RH']],
+ 'Falta de suporte da liderança':[['Reuniões individuais periódicas entre gestor e cada pessoa da equipe','Organização do trabalho','Lideranças do setor'],['Programa de desenvolvimento de lideranças com prática acompanhada','Administrativa (capacitação)','RH']],
+ 'Baixa justiça organizacional':[['Publicar critérios de distribuição de tarefas, escalas e folgas','Organização do trabalho','Gerente do setor'],['Procedimento de resolução de conflitos com instância neutra','Administrativa (política e canal)','RH']],
+ 'Jornada que invade a vida pessoal':[['Revisar escalas e limitar horas extras e contatos fora do horário','Organização do trabalho','Gerente do setor'],['Política de desconexão fora da jornada','Administrativa (política e canal)','RH']],
+ 'Assédio moral':[['Política de prevenção ao assédio e canal de denúncia com apuração independente','Administrativa (política e canal)','RH e Jurídico'],['Revisar práticas de cobrança de metas do setor com as lideranças','Organização do trabalho','Gerente do setor']],
+ 'Assédio sexual':[['Política, canal de denúncia sigiloso e protocolo de proteção a quem denuncia','Administrativa (política e canal)','RH e Jurídico'],['Treinamento obrigatório sobre assédio sexual para todas as lideranças','Administrativa (capacitação)','RH']],
+ 'Eventos violentos':[['Protocolo de prevenção e resposta a agressões de clientes ou terceiros','Organização do trabalho','SST'],['Apoio psicológico após incidentes e registro de cada ocorrência','Coletiva','SST']]};
+const addDays=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*864e5).toISOString().slice(0,10);
+function whoAmI(){return SESSION.role==='cons'?(S.team.find(m=>m.id===SESSION.tid)||S.team[0]).nome:SESSION.role==='fiscal'?(SESSION.nome||'Auditor(a) fiscal'):(me()||{}).nome||'usuário'}
+function riskFor(perigo,setor){const inv=inventory(CO);const all=inv.out.flatMap(u=>u.L.map(l=>({...l,u:u.setor})));const c=all.filter(l=>l.z.h===perigo&&(setor==='Empresa toda'||l.u===setor));return c.sort((a,b)=>b.Pp*b.Ss-a.Pp*a.Ss)[0]}
+function metaFor(perigo){const z=HAZ.find(x=>x.h===perigo);return z?`${z.d.map(id=>DIM[id].nome).join(' e ')}: menos de 25% das pessoas em vermelho no próximo ciclo`:'Definir indicador'}
+function aiModal(){
+  const inv=inventory(CO); const gaps=inv.out.flatMap(u=>u.L.filter(l=>l.lv!=='Baixo'&&!CO.actions.some(a=>a.perigo===l.z.h&&(a.setor===u.setor||a.setor==='Empresa toda'))).map(l=>({...l,u:u.setor})));
+  const m=document.createElement('div');m.className='modal';
+  const body=gaps.length?gaps.map((r,ri)=>`<div class="ai-risk"><div><b>${esc(r.u)} · ${esc(r.z.h)}</b> <span class="lvl lv-${r.lv}">${r.lv}</span><div class="small muted">Por quê: ${esc(r.src)} em vermelho → P ${r.Pp} × S ${r.Ss} = ${r.Pp*r.Ss}. Prazo sugerido pelo nível: ${PRAZO_D[r.lv]} dias.</div></div>
+    ${(LIB[r.z.h]||[]).map((s,si)=>`<div class="ai-sug"><input type="checkbox" id="s-${ri}-${si}" ${si===0?'checked':''} aria-label="Incluir sugestão"><div class="form-grid">
+      <div style="grid-column:1/-1"><label class="lbl" for="o-${ri}-${si}">Ação · ${esc(s[1])}</label><input type="text" id="o-${ri}-${si}" value="${esc(s[0])}"></div>
+      <div><label class="lbl" for="r-${ri}-${si}">Responsável</label><input type="text" id="r-${ri}-${si}" value="${esc(s[2])}"></div>
+      <div><label class="lbl" for="z-${ri}-${si}">Prazo</label><input type="text" id="z-${ri}-${si}" value="${addDays(TODAY,PRAZO_D[r.lv])}"></div>
+      <div style="grid-column:1/-1"><label class="lbl" for="m-${ri}-${si}">Meta</label><input type="text" id="m-${ri}-${si}" value="${esc(metaFor(r.z.h))}"></div></div></div>`).join('')}</div>`).join(''):'<div class="state"><b>Todos os riscos moderados ou maiores já têm ação</b>Quando um novo ciclo trouxer riscos sem ação, as sugestões aparecem aqui.</div>';
+  m.innerHTML=`<div class="card" style="width:min(820px,100%)"><div><span class="tag-ai">Sugestões da IA</span><h2 style="margin-top:6px">Ações para os riscos sem ação no plano</h2>
+   <p class="muted small" style="margin-top:4px">${gaps.length} risco(s) moderado(s) ou maior(es) sem ação. As sugestões priorizam mudanças na organização do trabalho, depois medidas coletivas, por último capacitação e política. Edite o que quiser e marque o que entra no plano. Na plataforma real, a IA também usa as sugestões das respostas abertas dos trabalhadores.</p></div>
+   <div class="grid">${body}</div>
+   <div class="qnav"><button class="btn secondary" type="button" id="ix">Cancelar</button>${gaps.length?'<button class="btn" type="button" id="ik">Incluir selecionadas no plano</button>':''}</div></div>`;
+  document.body.appendChild(m); document.getElementById('ix').onclick=()=>m.remove();
+  const ok=document.getElementById('ik'); if(ok) ok.onclick=()=>{let n=0;gaps.forEach((r,ri)=>(LIB[r.z.h]||[]).forEach((s,si)=>{if(!document.getElementById(`s-${ri}-${si}`).checked)return;const g=k=>document.getElementById(`${k}-${ri}-${si}`).value.trim();
+     CO.actions.push({id:'a'+uid(),oque:g('o'),perigo:r.z.h,setor:r.u,tipo:s[1],resp:g('r'),inicio:TODAY,prazo:g('z'),status:'Não iniciada',indicador:g('m'),concl:'',origem:'Sugerida pela IA, revisada por '+whoAmI()});n++}));
+     save();m.remove();pPlano();toast(n+' ação(ões) incluída(s) no plano')};
+}
+function evidenceModal(actionId){
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<form class="card" id="ef"><h2>Anexar evidência</h2>
+  <div class="form-grid"><div><label class="lbl" for="e-t">Tipo</label><select id="e-t">${['Ata de reunião','Lista de presença','Comunicado','Registro de treinamento','Política ou procedimento','Foto','Documento','Relatório'].map(x=>`<option>${x}</option>`).join('')}</select></div>
+  <div><label class="lbl" for="e-d">Data</label><input type="text" id="e-d" value="${TODAY}" placeholder="aaaa-mm-dd"></div></div>
+  <div><label class="lbl" for="e-ti">Descrição</label><input type="text" id="e-ti" required></div>
+  <div class="form-grid"><div><label class="lbl" for="e-e">Etapa</label><select id="e-e">${['Plano de ação','Participação dos trabalhadores','Documentos emitidos','Avaliação'].map(x=>`<option ${actionId&&x==='Plano de ação'?'selected':''}>${x}</option>`).join('')}</select></div>
+  <div><label class="lbl" for="e-a">Ação ligada</label><select id="e-a"><option value="">Nenhuma</option>${CO.actions.map(a=>`<option value="${a.id}" ${a.id===actionId?'selected':''}>${esc(a.oque)}</option>`).join('')}</select></div></div>
+  <div><label class="lbl" for="e-f">Arquivo</label><input type="file" id="e-f"><p class="hint">No protótipo, guardamos só o nome do arquivo.</p></div>
+  <div class="qnav"><button class="btn secondary" type="button" id="ex">Cancelar</button><button class="btn" type="submit">Anexar</button></div></form>`;
+  document.body.appendChild(m);
+  document.getElementById('ex').onclick=()=>m.remove();
+  document.getElementById('ef').onsubmit=e=>{e.preventDefault();const g=id=>document.getElementById(id).value.trim();const f=document.getElementById('e-f').files[0];
+    CO.evidences.push({id:'e'+uid(),data:g('e-d')||TODAY,tipo:g('e-t'),titulo:g('e-ti'),etapa:g('e-e'),acao:g('e-a'),arquivo:f?f.name:'(arquivo não anexado)'});save();logEv('Evidências','Anexou evidência',g('e-t')+' · '+g('e-ti'));m.remove();renderApp();toast('Evidência anexada')};
+}
+
+function requestModal(aid){
+  const a=CO.actions.find(x=>x.id===aid); const rid=uid()+uid(); const link=ARTIFACT_URL+'#enviar-'+rid;
+  CO.evreq=CO.evreq||[]; CO.evreq.push({id:rid,acao:aid,para:a.resp,criado:TODAY,validade:'2026-11-05',status:'Aguardando'}); save();
+  const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card"><h2>Pedir evidência ao responsável</h2>
+   <p class="muted">Para <b>${esc(a.resp)}</b>, sobre a ação “${esc(a.oque)}”. A pessoa não precisa de login: o link abre só uma página para enviar o documento desta ação, vale por 7 dias e funciona uma vez.</p>
+   <div class="linkbox"><code id="rl">${link}</code><button class="btn" id="rc" type="button">Copiar link</button><a class="btn secondary" href="#enviar-${rid}">Abrir como responsável</a></div>
+   <p class="hint">Na plataforma real, o link vai por e-mail ou WhatsApp, com lembrete automático se a evidência não chegar até o prazo.</p>
+   <div class="qnav"><span></span><button class="btn secondary" id="rx" type="button">Fechar</button></div></div>`;
+  document.body.appendChild(m); document.getElementById('rx').onclick=()=>{m.remove();pPlano()};
+  document.getElementById('rc').onclick=()=>navigator.clipboard.writeText(link).then(()=>toast('Link copiado'),()=>toast('Selecione o link e copie'));
+}
+function renderUpload(rid){
+  let co=null,rq=null; for(const c of S.companies){const r=(c.evreq||[]).find(x=>x.id===rid); if(r){co=c;rq=r;break}}
+  const top=co?`<div class="resp-top"><div class="in"><div><b>${esc(co.info.fantasia)}</b><br><span>Envio de evidência · plano de ação NR-1</span></div><span>Sem login · link de uso único</span></div></div>`:'';
+  let b;
+  if(!rq) b=`<div class="state"><b>Link inválido ou expirado</b>Peça um novo link a quem enviou este pedido.</div>`;
+  else if(rq.status!=='Aguardando') b=`<div class="card"><div class="card-b grid" style="text-align:center;padding:32px 20px"><h1>Evidência recebida</h1><p class="muted">Este link já foi usado. Obrigado.</p></div></div>`;
+  else { const a=co.actions.find(x=>x.id===rq.acao);
+    b=`<div><h1>Enviar evidência da ação</h1><p class="muted" style="margin-top:6px">Pedido de ${esc(co.info.fantasia)} para ${esc(rq.para)}. Válido até ${dt(rq.validade)}.</p></div>
+    <div class="card"><div class="card-b grid"><div class="eyebrow">Ação</div><h3>${esc(a.oque)}</h3><p class="small muted">Risco: ${esc(a.perigo)} · ${esc(a.setor)} · prazo ${dt(a.prazo)} · meta: ${esc(a.indicador)}</p></div></div>
+    <form class="card" id="uf2"><div class="card-b grid">
+     <div class="form-grid"><div><label class="lbl" for="w-t">Tipo de documento</label><select id="w-t">${['Ata de reunião','Lista de presença','Registro de treinamento','Política ou procedimento','Foto','Documento'].map(x=>`<option>${x}</option>`).join('')}</select></div><div><label class="lbl" for="w-d">Data do documento</label><input type="text" id="w-d" value="${TODAY}"></div></div>
+     <div><label class="lbl" for="w-ti">O que este documento comprova</label><input type="text" id="w-ti" required placeholder="Ex.: Escala de pausas publicada no mural"></div>
+     <div><label class="lbl" for="w-f">Arquivo ou foto</label><input type="file" id="w-f" accept="image/*,.pdf,.doc,.docx"><p class="hint">No celular, dá para tirar a foto na hora.</p></div>
+     <div><label class="switch"><input type="checkbox" id="w-c"> Marcar a ação como concluída</label></div>
+     <div class="qnav"><span class="err" id="w-e"></span><button class="btn accent" type="submit">Enviar evidência</button></div></div></form>`;
+  }
+  document.getElementById('root').innerHTML=`<div class="resp">${top}<div class="resp-body">${b}</div></div>`;
+  const f=document.getElementById('uf2'); if(f) f.onsubmit=e=>{e.preventDefault();const g=id=>document.getElementById(id).value.trim();const fl=document.getElementById('w-f').files[0];
+    co.evidences.push({id:'e'+uid(),data:g('w-d')||TODAY,tipo:g('w-t'),titulo:g('w-ti'),etapa:'Plano de ação',acao:rq.acao,arquivo:fl?fl.name:'(arquivo não anexado no protótipo)',por:rq.para});
+    if(document.getElementById('w-c').checked){const a=co.actions.find(x=>x.id===rq.acao);a.status='Concluída';a.concl=TODAY}
+    rq.status='Recebida';save();renderUpload(rid)};
+}
+
+// ---------- Evidências ----------
+function pEvidencias(){
+  const E=CO.evidences.slice().sort((a,b)=>b.data.localeCompare(a.data));
+  let h=header('Evidências e atas','Documentos que comprovam cada etapa',canEdit()?'<button class="btn" id="ne" type="button">Anexar evidência</button>':'')+ctx(rowsOf(CO).length)+readonlyNote();
+  if(!E.length) h+='<div class="state"><b>Nenhuma evidência ainda</b>Atas de reunião, listas de presença, comunicados e registros das ações ficam aqui.</div>';
+  else h+=`<div class="card"><div class="card-b"><div class="scroll"><table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Etapa</th><th>Ação ligada</th><th>Arquivo</th></tr></thead><tbody>
+   ${E.map(e=>{const a=CO.actions.find(x=>x.id===e.acao);return `<tr><td class="num">${dt(e.data)}</td><td>${esc(e.tipo)}</td><td><b>${esc(e.titulo)}</b></td><td>${esc(e.etapa)}</td><td class="small">${a?esc(a.oque):'—'}</td><td>${evLink(e,true)}</td></tr>`}).join('')}</tbody></table></div></div></div>`;
+  document.getElementById('main').innerHTML=h; const n=document.getElementById('ne'); if(n) n.onclick=()=>evidenceModal('');
+}
+
+// ---------- Links para evidências ----------
+const DOCIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6v18h12V7zM14 3v4h4"/></svg>';
+const evLink=(e,short)=>`<button class="evl" data-evid="${e.id}" type="button" title="Abrir evidência">${DOCIC}${short?esc(e.arquivo):`${esc(e.tipo)} · ${esc(e.titulo)} · ${dt(e.data)}`}</button>`;
+const evOf=a=>CO.evidences.filter(e=>e.acao===a.id);
+function evidenceView(id){
+  const e=CO.evidences.find(x=>x.id===id); if(!e) return; const a=CO.actions.find(x=>x.id===e.acao);
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="card" role="dialog" aria-label="Evidência"><div><div class="eyebrow">${esc(e.etapa)}</div><h2>${esc(e.titulo)}</h2></div>
+   <div class="co-meta"><div><b>${esc(e.tipo)}</b>tipo</div><div><b>${dt(e.data)}</b>data</div>${a?`<div style="grid-column:1/-1"><b>${esc(a.oque)}</b>ação ligada · ${esc(a.resp)} · prazo ${dt(a.prazo)}</div>`:''}</div>
+   <div class="doc-prev" aria-hidden="true"><b>${esc(e.arquivo)}</b><div class="ln" style="width:92%"></div><div class="ln" style="width:85%"></div><div class="ln" style="width:70%"></div><div class="ln" style="width:88%"></div><span class="muted small">Pré-visualização ilustrativa. Na plataforma real, o documento abre aqui.</span></div>
+   <p class="hint">Anexado em ${dt(e.data)} · registro na trilha de auditoria · arquivo criptografado</p>
+   <div class="qnav"><button class="btn secondary" id="vx" type="button">Fechar</button><button class="btn" id="vo" type="button">Abrir arquivo</button></div></div>`;
+  document.body.appendChild(m); document.getElementById('vx').onclick=()=>m.remove(); document.getElementById('vo').onclick=()=>toast('Na plataforma real: abre o arquivo original');
+  m.addEventListener('click',ev=>{if(ev.target===m)m.remove()});
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-evid]'); if(b) evidenceView(b.dataset.evid)});
+const actLine=a=>({html:`<b>${esc(a.oque)}</b> <span class="st ${STC[a.st]}">${a.st}</span> <span class="small muted">· ${esc(a.resp)} · prazo ${dt(a.prazo)}</span><div>${evOf(a).length?evOf(a).map(e=>evLink(e)).join(''):'<span class="small muted">sem evidência anexada</span>'}</div>`});
+
+// ---------- Pasta de fiscalização ----------
+function pFiscal(){
+  const ALL=rowsOf(CO); const A=CO.actions.map(a=>({...a,st:actStatus(a)})); const inv=inventory(CO);
+  const riscos=inv.out.flatMap(u=>u.L.map(l=>({u:u.setor,...l}))); const alto=riscos.filter(r=>r.lv==='Alto'||r.lv==='Crítico');
+  const semAcao=riscos.filter(r=>r.lv!=='Baixo'&&!CO.actions.some(a=>a.perigo===r.z.h&&(a.setor===r.u||a.setor==='Empresa toda')));
+  const part=CO.evidences.filter(e=>e.etapa==='Participação dos trabalhadores');
+  const efet=A.filter(a=>a.st==='Concluída'); const pend=A.filter(a=>a.st==='Pendente de comprovação'||a.st==='Atrasada');
+  const ok=(c)=>c?'ok':'pend';
+  const items=[
+   {t:'Identificação e responsável técnica',ok:!!CO.info.rtNome,li:[`${CO.info.razao} · CNPJ ${CO.info.cnpj}`,`CNAE ${CO.info.cnae} · grau de risco ${CO.info.grau}`,`Responsável técnica: ${CO.info.rtNome} (${CO.info.rtReg})`],go:'empresa'},
+   {t:'Metodologia e critérios documentados',ok:true,li:['COPSOQ II-Br curto (validação brasileira), 40 itens, 23 dimensões',`Tercis do Manual COPSOQ; matriz ${mxOf(CO).n}×${mxOf(CO).n} de probabilidade × severidade (${mxOf(CO).faixas}), com prazos por nível`,'Regra de anonimato: nenhum resultado com menos de 5 pessoas'],go:'metodo'},
+   {t:'Resultado da avaliação',ok:ALL.length>=MIN,li:[CO.cycle?`${CO.cycle.nome}: coleta de ${dt(CO.cycle.inicio)} a ${dt(CO.cycle.fim)}`:'Nenhum ciclo',`${ALL.length} questionários finalizados de ${CO.info.trabalhadores} trabalhadores`],go:'resultados'},
+   {t:'Inventário de riscos psicossociais',ok:riscos.length>0,li:[`${riscos.length} riscos avaliados em ${inv.out.length} setores; ${alto.length} alto(s) ou crítico(s)`,inv.blocked.length?`Avaliados só no geral (menos de 5): ${inv.blocked.join(', ')}`:'Todos os setores com linha própria'],go:'inventario'},
+   {t:'Plano de ação com responsáveis e prazos',ok:A.length>0&&!semAcao.length,li:[`${A.length} ações com responsável, prazo e meta`,semAcao.length?`${semAcao.length} risco(s) moderado(s) ou maior(es) ainda sem ação`:'Todos os riscos moderados ou maiores têm ação'].concat(A.filter(a=>a.st!=='Concluída').map(actLine)),go:'plano'},
+   {t:'Ações já efetivadas, com evidência',ok:!pend.length&&efet.length>0,li:[`${efet.length} ação(ões) concluída(s) com evidência; ${pend.length} pendente(s)`].concat(efet.map(actLine),pend.map(actLine)),go:'plano'},
+   {t:'Participação dos trabalhadores',ok:part.length>=2,li:part.length?part.map(e=>({html:evLink(e)})):['Nenhum registro de comunicação, consulta ou devolutiva'],go:'evidencias'},
+   {t:'Documentos emitidos',ok:!!(CO.report&&CO.report.status==='Assinado'),go:'relatorio',li:[CO.report?(CO.report.status==='Assinado'?`Relatório técnico versão ${CO.report.versao}, emitido em ${dt(CO.report.emitido)} e assinado por ${CO.report.por}`:`Relatório na versão ${CO.report.versao}: ${CO.report.status.toLowerCase()}. Sem assinatura, vale como rascunho.`):'Relatório ainda não emitido'].concat(CO.evidences.filter(e=>e.etapa==='Documentos emitidos').map(e=>({html:evLink(e)}))),go:'evidencias'},
+   {t:'Trilha de auditoria',ok:(CO.log||[]).length>0,li:[`${(CO.log||[]).length} registro(s) de acesso, autorização e alteração`,'Cada registro guarda data, hora, autor e papel, e não pode ser editado nem apagado'],go:'auditoria'},
+   {t:'Revisão programada',ok:!!(CO.cycle&&CO.cycle.proxima),li:[CO.cycle&&CO.cycle.proxima?`Próxima avaliação até ${dt(CO.cycle.proxima)} (no máximo 2 anos)`:'Data da próxima avaliação não definida','Revisão antecipada se houver mudança na organização, adoecimento relacionado ao trabalho, ação ineficaz ou pedido da CIPA']}];
+  const done=items.filter(i=>i.ok).length;
+  let h=header('Pasta de fiscalização','Tudo o que a fiscalização pode pedir, num só lugar');
+  h+=`<div class="banner"><div><b>${done} de ${items.length} itens completos</b><div class="small" style="color:var(--side-muted)">${esc(CO.info.razao)} · atualizado em ${dt(TODAY)}</div></div><div class="switcher">${canEdit()?'<button class="btn secondary" id="ac" type="button">Gerar acesso para o fiscal</button>':''}<button class="btn accent" id="dos" type="button">Baixar dossiê completo (PDF)</button></div></div>`;
+  h+=readonlyNote()+`<div class="check">${items.map((i,k)=>`<div class="ck ${ok(i.ok)}"><div class="n">${i.ok?'✓':'!'}</div><div><b>${k+1}. ${i.t}</b> <span class="pill ${i.ok?'p-ok':'p-warn'}" style="margin-left:6px">${i.ok?'Completo':'Pendente'}</span><ul>${i.li.map(x=>`<li>${typeof x==='string'?esc(x):x.html}</li>`).join('')}</ul></div>${i.go&&(i.go!=='empresa'||isCons())?`<button class="btn link go" data-go="${i.go}" type="button">Abrir</button>`:''}</div>`).join('')}</div>`;
+  document.getElementById('main').innerHTML=h;
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{page=b.dataset.go;renderApp();window.scrollTo({top:0})});
+  document.getElementById('dos').onclick=()=>{logEv('Fiscalização','Baixou o dossiê completo','PDF único');toast('Na plataforma real: PDF com relatório, inventário, plano, evidências e atas.')};
+  const ac=document.getElementById('ac'); if(ac) ac.onclick=()=>{const code='RS-'+uid().toUpperCase().slice(0,4)+'-'+uid().toUpperCase().slice(0,4);logEv('Fiscalização','Gerou acesso para o fiscal','Código '+code+', 7 dias');
+    const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card"><h2>Acesso para o auditor-fiscal</h2><p class="muted">Somente leitura, válido por 7 dias, restrito a esta empresa. Todo acesso fica registrado.</p><div class="linkbox"><code>${ARTIFACT_URL}</code></div><div class="linkbox"><code style="font-size:18px;font-weight:800;letter-spacing:.06em">${code}</code></div><p class="hint">Entregue o link e o código ao fiscal. Ele verá a pasta de fiscalização, os resultados agregados, o inventário, o plano e as evidências. Não verá respostas individuais.</p><div class="qnav"><span></span><button class="btn" id="mx" type="button">Fechar</button></div></div>`;
+    document.body.appendChild(m);document.getElementById('mx').onclick=()=>m.remove()};
+}
+
+// ---------- Área protegida (visão da Rumo) ----------
+function pLocked(p){
+  const req=(CO.requests||[]).find(r=>r.area===p&&r.status==='Pendente');
+  document.getElementById('main').innerHTML=header(PROTECTED[p],'Área protegida pelo cliente')+ctx(rowsOf(CO).length)+`<div class="state" style="padding:36px 20px">
+   <div class="logo-mark" style="margin:0 auto 12px;width:44px;height:44px;background:var(--surface-2);color:var(--fg)">${LOCK.replace('width:14px;height:14px;margin-left:auto','width:22px;height:22px')}</div>
+   <b>Estes dados são da ${esc(CO.info.fantasia)} e estão criptografados</b>A Rumo Insights só acessa ${PROTECTED[p].toLowerCase()} com autorização da empresa, por prazo definido e com registro de cada acesso.
+   <div style="margin-top:14px">${req?`<span class="st st-pen">Pedido enviado em ${dt(req.data)}: aguardando a empresa</span>`:'<button class="btn" id="rq" type="button">Pedir autorização à empresa</button>'}</div></div>`;
+  const b=document.getElementById('rq'); if(b) b.onclick=()=>{CO.requests.push({id:uid(),area:p,data:TODAY,status:'Pendente',motivo:'Revisão técnica e apoio ao plano de ação'});save();renderApp();toast('Pedido enviado ao RH da empresa')};
+}
+function pAutorizacoes(){
+  const R=(CO.requests||[]).slice().reverse();
+  let h=header('Privacidade','Autorizações de acesso à Rumo Insights')+`<p class="muted small" style="margin:-4px 0 16px;max-width:80ch">A Rumo Insights, responsável pela plataforma e pela metodologia, sempre vê a avaliação e o relatório. As áreas abaixo ficam criptografadas e só abrem para ela se você autorizar, pelo prazo que escolher. Você pode revogar a qualquer momento.</p>
+  <div class="card" style="margin-bottom:16px"><div class="card-b"><div class="scroll"><table><thead><tr><th>Área</th><th>Situação</th><th>Ação</th></tr></thead><tbody>
+  ${Object.entries(PROTECTED).map(([k,l])=>`<tr><td><b>${l}</b></td><td>${grantOk(CO,k)?`<span class="st st-con">Autorizado até ${dt(CO.grants[k])}</span>`:'<span class="st st-nao">Protegido</span>'}</td><td>${grantOk(CO,k)?`<button class="btn secondary" data-rv="${k}" type="button">Revogar</button>`:`<button class="btn" data-gr="${k}" type="button">Autorizar por 30 dias</button>`}</td></tr>`).join('')}</tbody></table></div></div></div>
+  <div class="card"><div class="card-h"><h3>Pedidos da Rumo Insights</h3></div><div class="card-b">${R.length?`<div class="scroll"><table><thead><tr><th>Data</th><th>Área</th><th>Motivo</th><th>Situação</th><th></th></tr></thead><tbody>${R.map(r=>`<tr><td class="num">${dt(r.data)}</td><td>${PROTECTED[r.area]}</td><td>${esc(r.motivo)}</td><td><span class="st ${r.status==='Pendente'?'st-pen':r.status==='Aprovado'?'st-con':'st-nao'}">${r.status}</span></td><td>${r.status==='Pendente'?`<button class="btn" data-ap="${r.id}" type="button">Aprovar</button> <button class="btn link" data-re="${r.id}" type="button">Recusar</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted small">Nenhum pedido.</p>'}</div></div>`;
+  document.getElementById('main').innerHTML=h;
+  const plus30=()=>{const d=new Date(Date.parse(TODAY+'T12:00:00Z')+30*864e5);return d.toISOString().slice(0,10)};
+  document.querySelectorAll('[data-gr]').forEach(b=>b.onclick=()=>{const k=b.dataset.gr;CO.grants[k]=plus30();save();logEv('Autorizações','Autorizou acesso da Rumo',PROTECTED[k]+', até '+dt(CO.grants[k]));pAutorizacoes();toast('Autorização concedida e registrada')});
+  document.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const k=b.dataset.rv;CO.grants[k]='';save();logEv('Autorizações','Revogou acesso da Rumo',PROTECTED[k]);pAutorizacoes();toast('Autorização revogada')});
+  document.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>{const r=CO.requests.find(x=>x.id===b.dataset.ap);r.status='Aprovado';CO.grants[r.area]=plus30();save();logEv('Autorizações','Aprovou pedido da Rumo',PROTECTED[r.area]+', até '+dt(CO.grants[r.area]));pAutorizacoes();toast('Pedido aprovado por 30 dias')});
+  document.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>{const r=CO.requests.find(x=>x.id===b.dataset.re);r.status='Recusado';save();logEv('Autorizações','Recusou pedido da Rumo',PROTECTED[r.area]);pAutorizacoes()});
+}
+
+// ---------- Ciclo e links ----------
+function pCiclo(){
+  const ALL=rowsOf(CO); const respUrl=CO.cycle?ARTIFACT_URL+'#responder-'+CO.cycle.codigo:''; const setor=CO.fields.find(f=>f.id==='setor');
+  let h=header('Ciclo de aplicação',CO.cycle?esc(CO.cycle.nome):'Nenhum ciclo',CO.cycle?`<span class="pill ${CO.cycle.status==='Encerrado'?'p-ok':'p-warn'}">${CO.cycle.status}</span>`:'');
+  if(!CO.cycle){document.getElementById('main').innerHTML=h+`<div class="state"><b>Nenhum ciclo aberto</b>${isCons()?'<div style="margin-top:10px"><button class="btn" id="oc" type="button">Abrir ciclo de avaliação</button></div>':'A consultoria abre o ciclo.'}</div>`;const oc=document.getElementById('oc');if(oc)oc.onclick=()=>{CO.cycle={nome:'Ciclo 2026-1',inicio:TODAY,fim:'2026-11-20',status:'Coleta aberta',proxima:'',codigo:(CO.info.fantasia.replace(/[^A-Za-z]/g,'').slice(0,7)||'PESQ').toUpperCase()+'26',codes:[]};save();logEv('Ciclo','Abriu o ciclo de avaliação',CO.cycle.nome+' · instrumento congelado na versão 1.0.0');pCiclo()};return}
+  h+=`<div class="grid g2" style="margin-bottom:16px"><div class="card"><div class="card-h"><h3>Acesso dos trabalhadores</h3><span class="small muted">tela própria · código da pesquisa · sem dados pessoais</span></div><div class="card-b grid">
+   <div><div class="lbl">Código da pesquisa (o mesmo para todos)</div><div class="linkbox"><code style="font-size:20px;font-weight:800;letter-spacing:.08em">${esc(CO.cycle.codigo)}</code></div></div>
+   <div><div class="lbl">Link direto (já com o código)</div><div class="linkbox"><code id="lk">${respUrl}</code><button class="btn" id="cp" type="button">Copiar link</button><a class="btn secondary" href="#responder-${esc(CO.cycle.codigo)}">Abrir como trabalhador</a></div></div>
+   <div id="qr" aria-label="QR code do link do questionário"></div>
+   <p class="hint">A tela de acesso pede só o código. Ninguém digita nome, e-mail ou CPF, para que a resposta continue anônima. Esta entrada não dá acesso a nenhum resultado.</p>
+   ${canEdit()?`<details><summary class="small" style="cursor:pointer;font-weight:700">Usar códigos individuais (um por pessoa, uso único)</summary><div class="grid" style="margin-top:10px"><p class="small muted">Útil para impedir que alguém responda duas vezes. O código não fica ligado à resposta: a plataforma só registra que ele foi usado.</p>
+     <div class="switcher"><button class="btn secondary" id="gc" type="button">Gerar 10 códigos individuais</button><span class="small muted">${(CO.cycle.codes||[]).length} gerados · ${(CO.cycle.codes||[]).filter(x=>x.used).length} usados</span></div>
+     ${(CO.cycle.codes||[]).length?`<div class="scroll"><table><thead><tr><th>Código</th><th>Situação</th></tr></thead><tbody>${CO.cycle.codes.map(x=>`<tr><td style="font-weight:800;letter-spacing:.06em">${x.c}</td><td>${x.used?'<span class="st st-con">Usado</span>':'<span class="st st-nao">Disponível</span>'}</td></tr>`).join('')}</tbody></table></div>`:''}</div></details>`:''}</div></div>
+   <div class="card"><div class="card-h"><h3>Link da área administrativa</h3><span class="small muted">Com login e senha</span></div><div class="card-b grid"><div class="linkbox"><code>${ARTIFACT_URL}</code></div><p class="hint">Consultoria e RH/SST da empresa entram por aqui, cada um com o seu login. O RH só vê esta empresa.</p></div></div></div>
+   <div class="card"><div class="card-h"><h3>Adesão por setor</h3><span class="small muted">questionários finalizados ÷ trabalhadores cadastrados</span></div><div class="card-b"><div class="scroll"><table><thead><tr><th>Setor</th><th class="num">Finalizados</th><th class="num">Trabalhadores</th><th class="num">Adesão</th></tr></thead><tbody>
+   ${setor.options.map(o=>{const n=ALL.filter(r=>r.setor===o.l).length;return `<tr><td>${esc(o.l)}</td><td class="num">${n}</td><td class="num">${o.q||'—'}</td><td class="num">${o.q?pct(Math.min(1,n/o.q)):'—'}</td></tr>`}).join('')}</tbody></table></div>
+   ${isCons()?`<p class="hint" style="margin-top:8px"><button class="btn link" id="rs" type="button">Reiniciar o protótipo (apaga as alterações feitas neste navegador)</button></p>`:''}</div></div>`;
+  document.getElementById('main').innerHTML=h;
+  try{new QRCode(document.getElementById('qr'),{text:respUrl,width:148,height:148,colorDark:'#0C3B46',colorLight:'#ffffff'})}catch(e){document.getElementById('qr').textContent='QR indisponível'}
+  const gc=document.getElementById('gc'); if(gc) gc.onclick=()=>{CO.cycle.codes=CO.cycle.codes||[];for(let i=0;i<10;i++){CO.cycle.codes.push({c:(CO.cycle.codigo.slice(0,2)+'-'+uid().slice(0,4)).toUpperCase(),used:false})}save();pCiclo();toast('10 códigos gerados: imprima e entregue um por pessoa')};
+  document.getElementById('cp').onclick=()=>{navigator.clipboard.writeText(respUrl).then(()=>toast('Link copiado'),()=>{const r=document.createRange();r.selectNodeContents(document.getElementById('lk'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Selecionado: use Ctrl+C')})};
+  const rs=document.getElementById('rs'); if(rs) rs.onclick=()=>{S=structuredClone(DEFAULT);save();CO=S.companies.find(c=>c.id===SESSION.co)||S.companies[0];pCiclo();toast('Protótipo reiniciado')};
+}
+
+// ---------- Empresa e campos (consultoria) ----------
+function pEmpresa(){
+  const c=CO.info; const inp=(k,l,hint='')=>`<div><label class="lbl" for="c-${k}">${l}</label><input type="text" id="c-${k}" data-c="${k}" value="${esc(c[k])}">${hint?`<p class="hint">${hint}</p>`:''}</div>`;
+  let h=header('Cadastro','Empresa e campos do questionário')+`<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Dados da empresa</h3><span class="small muted">Na plataforma real, o CNPJ preenche os demais campos pela Receita</span></div><div class="card-b"><div class="form-grid">${inp('cnpj','CNPJ')}${inp('razao','Razão social')}${inp('fantasia','Nome fantasia')}${inp('cnae','CNAE principal')}${inp('grau','Grau de risco (NR-4)','Calculado pelo CNAE; editável com justificativa')}${inp('cidade','Cidade/UF')}${inp('trabalhadores','Nº de trabalhadores','Usado para calcular a adesão')}</div></div></div>
+  <div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Responsável técnica</h3><span class="small muted">Sem ela, o relatório não pode ser emitido</span></div><div class="card-b"><div class="form-grid">${inp('rtNome','Nome')}${inp('rtReg','Conselho e nº de registro')}</div></div></div>
+  <div class="card"><div class="card-h"><h3>Campos que viram filtro</h3><span class="small muted">Ligados = perguntados ao trabalhador e usados nos recortes</span></div><div class="card-b grid"><p class="small muted">Setor é obrigatório. Opções com menos de 5 trabalhadores nunca poderão ser filtradas: junte com outra. Todo campo ganha a opção “Prefiro não informar”. Na plataforma real, os campos são congelados quando o ciclo abre.</p>
+  ${CO.fields.map((f,i)=>`<div class="field-card ${f.on?'':'off'}"><div class="field-head"><div><b>${esc(f.label)}</b> <span class="pill p-neutral">${f.kind==='fixed'?'opções padrão':f.kind==='custom'?'campo próprio':'opções da empresa'}</span>${f.required?' <span class="pill p-neutral">obrigatório</span>':''}</div>
+   <div style="display:flex;gap:10px;align-items:center">${f.required?'':`<label class="switch"><input type="checkbox" data-on="${i}" ${f.on?'checked':''}> ${f.on?'Ligado':'Desligado'}</label>`}${f.kind==='custom'?`<button class="btn link" data-del="${i}" type="button">Remover</button>`:''}</div></div>
+   ${f.on?`<div class="scroll"><table class="opt-table"><thead><tr><th>Opção</th><th class="num">Trabalhadores</th><th></th></tr></thead><tbody>${f.options.map((o,j)=>`<tr><td>${f.kind==='fixed'?esc(o.l):`<input type="text" aria-label="Opção" data-ol="${i}.${j}" value="${esc(o.l)}">`}</td><td class="num" style="width:150px"><input type="number" min="0" aria-label="Trabalhadores" data-oq="${i}.${j}" value="${o.q}"></td><td>${o.q>0&&o.q<MIN?'<span class="warnline">menos de 5: não poderá ser filtrada</span>':''}${f.kind!=='fixed'&&f.options.length>2?` <button class="btn link" data-od="${i}.${j}" type="button">Remover</button>`:''}</td></tr>`).join('')}</tbody></table></div>${f.kind!=='fixed'?`<div><button class="btn secondary" data-oa="${i}" type="button">Adicionar opção</button></div>`:''}`:''}</div>`).join('')}
+  <div class="field-card"><b>Criar campo próprio</b><div class="form-grid"><div><label class="lbl" for="nf-l">Nome do campo</label><input type="text" id="nf-l" placeholder="Ex.: Unidade, Função, Equipe"></div><div><label class="lbl" for="nf-o">Opções, separadas por vírgula</label><input type="text" id="nf-o" placeholder="Ex.: Matriz, Filial Sul, Filial Norte"></div></div><div><button class="btn" id="nf" type="button">Adicionar campo</button> <span class="err" id="nf-e"></span></div></div></div></div>`;
+  document.getElementById('main').innerHTML=h; const m=document.getElementById('main');
+  m.querySelectorAll('[data-c]').forEach(x=>x.oninput=e=>{CO.info[e.target.dataset.c]=e.target.value;save()});
+  m.querySelectorAll('[data-on]').forEach(x=>x.onchange=e=>{CO.fields[e.target.dataset.on].on=e.target.checked;save();pEmpresa()});
+  m.querySelectorAll('[data-del]').forEach(x=>x.onclick=e=>{CO.fields.splice(+e.target.dataset.del,1);save();pEmpresa()});
+  m.querySelectorAll('[data-ol]').forEach(x=>x.onchange=e=>{const [i,j]=e.target.dataset.ol.split('.');CO.fields[i].options[j].l=e.target.value.trim()||CO.fields[i].options[j].l;save()});
+  m.querySelectorAll('[data-oq]').forEach(x=>x.onchange=e=>{const [i,j]=e.target.dataset.oq.split('.');CO.fields[i].options[j].q=Math.max(0,+e.target.value||0);save();pEmpresa()});
+  m.querySelectorAll('[data-od]').forEach(x=>x.onclick=e=>{const [i,j]=e.target.dataset.od.split('.');CO.fields[i].options.splice(j,1);save();pEmpresa()});
+  m.querySelectorAll('[data-oa]').forEach(x=>x.onclick=e=>{CO.fields[e.target.dataset.oa].options.push({l:'Nova opção',q:0});save();pEmpresa()});
+  document.getElementById('nf').onclick=()=>{const l=document.getElementById('nf-l').value.trim();const o=document.getElementById('nf-o').value.split(',').map(s=>s.trim()).filter(Boolean);if(!l||o.length<2){document.getElementById('nf-e').textContent='Informe o nome e pelo menos 2 opções.';return}CO.fields.push({id:'c_'+uid(),label:l,kind:'custom',on:true,options:o.map(x=>({l:x,q:0}))});save();pEmpresa();toast('Campo criado: já aparece no questionário e nos filtros.')};
+}
+
+// ---------- Acessos (consultoria) ----------
+function pAcessos(){
+  const ed=canEdit(); const keys=Object.keys(AREAS);
+  let h=header('Usuários e permissões',`Quem da ${esc(CO.info.fantasia)} entra e o que cada pessoa pode ver ou editar`)+readonlyNote()+
+  `<p class="muted small" style="margin:-4px 0 16px;max-width:85ch">Quantas pessoas forem necessárias, de RH, SST, qualidade de vida, gestão ou diretoria. Cada uma tem login próprio. “Ver” mostra a área; “Editar” permite atualizar ações e anexar evidências. Ninguém da empresa vê respostas individuais.</p>
+  <div class="card" style="margin-bottom:16px"><div class="card-b"><div class="scroll"><table><thead><tr><th>Pessoa</th>${keys.map(k=>`<th>${AREAS[k]}</th>`).join('')}${ed?'<th></th>':''}</tr></thead><tbody>
+  ${CO.users.length?CO.users.map(u=>`<tr><td><b>${esc(u.nome)}</b><div class="small muted">${esc(u.email)}</div><div class="small muted">${esc(u.perfil)}</div></td>${keys.map(k=>`<td>${ed?`<select data-u="${u.id}" data-k="${k}" aria-label="${esc(u.nome)}: ${AREAS[k]}">${['nenhum','ver','editar'].map(v=>`<option value="${v}" ${u.perm[k]===v?'selected':''}>${v==='nenhum'?'Sem acesso':v==='ver'?'Ver':'Editar'}</option>`).join('')}</select>`:`<span class="st ${u.perm[k]==='editar'?'st-con':u.perm[k]==='ver'?'st-and':'st-nao'}">${u.perm[k]==='nenhum'?'Sem acesso':u.perm[k]==='ver'?'Ver':'Editar'}</span>`}</td>`).join('')}${ed?`<td>${SESSION.role==='rh'&&u.id===SESSION.uid?'':`<button class="btn link" data-rm="${u.id}" type="button">Remover</button>`}</td>`:''}</tr>`).join(''):`<tr><td colspan="${keys.length+2}" class="muted">Nenhum usuário ainda.</td></tr>`}</tbody></table></div></div></div>
+  ${ed?`<div class="card"><div class="card-h"><h3>Convidar pessoa</h3><span class="small muted">recebe um e-mail para criar a senha; o perfil já sugere as permissões</span></div><div class="card-b"><form id="uf" class="form-grid">
+   <div><label class="lbl" for="u-n">Nome</label><input type="text" id="u-n" required></div><div><label class="lbl" for="u-e">E-mail</label><input type="email" id="u-e" required></div>
+   <div><label class="lbl" for="u-p">Perfil</label><select id="u-p">${Object.keys(PERFIS).map(p=>`<option>${p}</option>`).join('')}</select></div><div style="align-self:end"><button class="btn" type="submit">Enviar convite</button></div></form></div></div>`:''}`;
+  document.getElementById('main').innerHTML=h;
+  document.querySelectorAll('select[data-u]').forEach(x=>x.onchange=e=>{const u=CO.users.find(y=>y.id===e.target.dataset.u);u.perm[e.target.dataset.k]=e.target.value;save();logEv('Acessos','Alterou permissão',u.nome+' · '+AREAS[e.target.dataset.k]+': '+e.target.value);toast('Permissão atualizada e registrada na auditoria')});
+  document.querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{CO.users=CO.users.filter(u=>u.id!==x.dataset.rm);save();pAcessos();toast('Acesso removido')});
+  const f=document.getElementById('uf'); if(f) f.onsubmit=e=>{e.preventDefault();const p=document.getElementById('u-p').value;CO.users.push({id:'u'+uid(),nome:document.getElementById('u-n').value,email:document.getElementById('u-e').value,perfil:p,perm:{...PERFIS[p]}});save();pAcessos();toast('Convite enviado (simulação)')};
+}
+
+// ---------- Relatório técnico: revisão e assinatura ----------
+const FONTE={ia:['tag-ai','Gerado por IA'],editado:['st st-and','Editado pela responsável'],aprovado:['st st-con','Aprovado']};
+function pRelatorio(){
+  const R=CO.report; const ed=canEdit(); const ALL=rowsOf(CO);
+  let h=header('Relatório técnico','Rascunho, revisão e assinatura')+ctx(ALL.length)+readonlyNote();
+  if(!R){h+=`<div class="state"><b>Relatório ainda não gerado</b>O rascunho é escrito pela IA a partir dos resultados já calculados e só vale depois da sua revisão.${ed?'<div style="margin-top:12px"><button class="btn accent" id="gr" type="button">✦ Gerar rascunho com IA</button></div>':''}</div>`;
+   document.getElementById('main').innerHTML=h;const g=document.getElementById('gr');
+   if(g)g.onclick=()=>{CO.report={versao:'1',emitido:'',por:'',reg:'',status:'Aguardando revisão da Rumo',secoes:[
+     {t:'Conclusão geral',fonte:'ia',txt:'Rascunho gerado a partir dos resultados desta coleta. Revise cada parágrafo antes de aprovar.'},
+     {t:'Metodologia aplicada',fonte:'ia',txt:'COPSOQ II-Br curto, 40 itens e 23 dimensões, aplicado de forma anônima. Pontuação de 0 a 100 com tercis do Manual COPSOQ. Nenhum resultado para grupos com menos de 5 pessoas.'},
+     {t:'Resultados por setor',fonte:'ia',txt:'Rascunho a partir do inventário por setor.'},
+     {t:'Recomendações',fonte:'ia',txt:'Rascunho a partir dos riscos sem ação no plano.'}]};
+    save();logEv('Relatório','Gerou rascunho com IA','Versão 1');pRelatorio();toast('Rascunho gerado: revise e aprove cada seção')};
+   return}
+  const total=R.secoes.length, apr=R.secoes.filter(s=>s.fonte==='aprovado').length, assinado=R.status==='Assinado';
+  h+=`<div class="banner"><div><b>${esc(R.status)}</b><div class="small" style="color:var(--side-muted)">Versão ${esc(R.versao)} · ${apr} de ${total} seções aprovadas${assinado?` · assinado por ${esc(R.por)} em ${dt(R.emitido)}`:''}</div></div>
+   <div class="switcher">${ed&&!assinado?`<button class="btn ${apr<total?'secondary':'accent'}" id="sg" type="button" ${apr<total?'disabled':''}>Assinar e emitir</button>`:''}<button class="btn secondary" id="pdf" type="button">Baixar PDF</button></div></div>`;
+  if(!assinado) h+=`<p class="small muted" style="margin:-6px 0 14px">Enquanto não houver assinatura, o relatório fica marcado como rascunho em todas as telas e no PDF. O cliente vê o estado, não o texto não aprovado.</p>`;
+  h+=`<div class="grid">${R.secoes.map((s,i)=>{const[cls,lab]=FONTE[s.fonte];return `<div class="card"><div class="card-h"><h3>${esc(s.t)}</h3><span class="${cls}">${lab}</span></div><div class="card-b grid">
+   ${ed&&!assinado?`<textarea rows="4" data-sx="${i}" aria-label="${esc(s.t)}">${esc(s.txt)}</textarea>
+    <div class="switcher"><button class="btn secondary" data-sv="${i}" type="button">Salvar texto</button>${s.fonte!=='aprovado'?`<button class="btn" data-sa="${i}" type="button">Aprovar seção</button>`:'<span class="small muted">Aprovada. Editar novamente volta ao estado “Editado”.</span>'}</div>`
+    :`<p class="small">${esc(s.txt)}</p>`}</div></div>`}).join('')}</div>`;
+  h+=`<div class="card" style="margin-top:16px"><div class="card-h"><h3>Versões</h3><span class="small muted">cada emissão fica guardada</span></div><div class="card-b"><div class="scroll"><table><thead><tr><th>Versão</th><th>Situação</th><th>Emitida</th><th>Assinada por</th></tr></thead><tbody>
+   <tr><td><b>${esc(R.versao)}</b></td><td><span class="st ${assinado?'st-con':'st-pen'}">${esc(R.status)}</span></td><td class="num">${R.emitido?dt(R.emitido):'—'}</td><td>${R.por?esc(R.por)+(R.reg?' · '+esc(R.reg):''):'—'}</td></tr>
+   </tbody></table></div><p class="hint" style="margin-top:8px">Relatório assinado não é apagado nem reescrito: uma correção gera a versão seguinte, e as duas ficam disponíveis ao fiscal.</p></div></div>`;
+  document.getElementById('main').innerHTML=h;
+  document.getElementById('pdf').onclick=()=>toast(assinado?'Na plataforma real: PDF assinado, com texto selecionável.':'Na plataforma real: PDF marcado como rascunho em todas as páginas.');
+  document.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sv;const t=document.querySelector(`[data-sx="${i}"]`).value;CO.report.secoes[i].txt=t;CO.report.secoes[i].fonte='editado';save();logEv('Relatório','Editou seção do relatório',CO.report.secoes[i].t);pRelatorio();toast('Texto salvo como editado')});
+  document.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sa;const t=document.querySelector(`[data-sx="${i}"]`).value;CO.report.secoes[i].txt=t;CO.report.secoes[i].fonte='aprovado';save();logEv('Relatório','Aprovou seção do relatório',CO.report.secoes[i].t);pRelatorio();toast('Seção aprovada')});
+  const sg=document.getElementById('sg'); if(sg) sg.onclick=()=>{CO.report.status='Assinado';CO.report.emitido=TODAY;CO.report.por=CO.info.rtNome;CO.report.reg=CO.info.rtReg;save();logEv('Relatório','Assinou e emitiu o relatório técnico','Versão '+CO.report.versao);pRelatorio();toast('Relatório assinado e emitido')};
+}
+
+// ---------- Trilha de auditoria ----------
+let AF='Todas';
+function pAuditoria(){
+  const L=(CO.log||[]).slice().sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
+  const areas=['Todas'].concat([...new Set(L.map(x=>x.area))]);
+  if(!areas.includes(AF))AF='Todas';
+  const rows=L.filter(x=>AF==='Todas'||x.area===AF);
+  let h=header('Trilha de auditoria','Quem acessou, autorizou e alterou',`<button class="btn secondary" id="xa" type="button">Exportar (CSV)</button>`)+ctx(rowsOf(CO).length)+readonlyNote();
+  h+=`<p class="muted small" style="margin:-6px 0 16px;max-width:85ch">Registro de cada ação que muda dados ou concede acesso: autorizações, acessos de fiscalização, alterações no plano, aprovações e assinatura do relatório. O registro não pode ser editado nem apagado por ninguém, nem pela Rumo.</p>`;
+  h+=`<div class="card"><div class="card-h"><h3>${rows.length} registro(s)</h3><div class="switcher"><label class="lbl" for="af" style="margin:0">Área</label><select id="af">${areas.map(x=>`<option ${AF===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div></div><div class="card-b">`;
+  h+=rows.length?`<div class="scroll"><table><thead><tr><th>Data</th><th>Hora</th><th>Quem</th><th>Papel</th><th>Área</th><th>Ação</th><th>Detalhe</th></tr></thead><tbody>
+   ${rows.map(x=>`<tr><td class="num">${dt(x.data)}</td><td class="num">${esc(x.hora)}</td><td><b>${esc(x.quem)}</b></td><td class="small">${esc(x.papel)}</td><td>${esc(x.area)}</td><td>${esc(x.acao)}</td><td class="small muted">${esc(x.alvo)}</td></tr>`).join('')}</tbody></table></div>`
+   :'<div class="state"><b>Nenhum registro nesta área</b>As ações desta empresa aparecem aqui conforme acontecem.</div>';
+  h+='</div></div>';
+  document.getElementById('main').innerHTML=h;
+  document.getElementById('af').onchange=e=>{AF=e.target.value;pAuditoria()};
+  document.getElementById('xa').onclick=()=>toast('Na plataforma real: CSV com todos os registros do período.');
+}
+
+// ---------- Instrumento ----------
+function pInstrumento(){
+  const travado=!!CO.cycle;
+  let h=header('Instrumento','O questionário é um arquivo, não um cadastro',`<button class="btn secondary" id="dj" type="button">Baixar arquivo de definição</button>`);
+  h+=`<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>COPSOQ II-Br — versão curta</h3><span class="pill ${travado?'p-ok':'p-neutral'}">${travado?'Travado neste ciclo':'Editável: nenhum ciclo aberto'}</span></div><div class="card-b grid">
+   <div class="co-meta"><div><b>1.0.0</b>versão do arquivo</div><div><b>${INST.itens.length}</b>itens</div><div><b>${INST.dims.length}</b>dimensões</div><div><b>${Object.keys(INST.escalas).length}</b>escalas</div></div>
+   <p class="small muted">Perguntas, opções, pontuações, dimensões e pontos de corte vivem em um único arquivo. Ninguém cadastra pergunta por pergunta, e nenhuma tela repete pontuação ou corte. Quando o ciclo abre, o arquivo é congelado: as respostas daquele ciclo ficam ligadas à versão que estava no ar.</p>
+   <p class="small muted">Incluir outro instrumento, como o HSE, é acrescentar outro arquivo no mesmo formato, com seus próprios casos de teste. O motor de cálculo não muda.</p></div></div>`;
+  h+=`<div class="grid g2" style="margin-bottom:16px"><div class="card"><div class="card-h"><h3>Escalas e pontuação</h3><span class="small muted">o valor já está na direção final</span></div><div class="card-b"><div class="scroll"><table><thead><tr><th>Escala</th><th>Opções e valores</th></tr></thead><tbody>
+   ${Object.entries(INST.escalas).map(([k,v])=>`<tr><td><b>${esc(k)}</b><div class="small muted">máx. ${Math.max(...v.map(o=>o.valor))}</div></td><td class="small">${v.slice().sort((a,b)=>b.valor-a.valor).map(o=>`${esc(o.rotulo)} = ${o.valor}`).join(' · ')}</td></tr>`).join('')}</tbody></table></div>
+   <p class="hint" style="margin-top:8px">A escala <b>frequencia_invertida</b> existe para o item 1B, cujo sentido é oposto. O valor já vem invertido no arquivo: o cálculo não inverte de novo.</p></div></div>
+   <div class="card"><div class="card-h"><h3>Pontos de corte</h3><span class="small muted">tercis do Manual COPSOQ</span></div><div class="card-b"><div class="scroll"><table><thead><tr><th>Direção</th><th>Favorável</th><th>Atenção</th><th>Risco</th></tr></thead><tbody>
+   <tr><td>Risco</td><td class="c c-ok">até ${fmt(LO,2)}</td><td class="c c-warn">${fmt(LO,2)} a ${fmt(HI,2)}</td><td class="c c-bad">acima de ${fmt(HI,2)}</td></tr>
+   <tr><td>Proteção</td><td class="c c-ok">${fmt(HI,2)} ou mais</td><td class="c c-warn">${fmt(LO,2)} a ${fmt(HI,2)}</td><td class="c c-bad">até ${fmt(LO,2)}</td></tr>
+   <tr><td>Exposição</td><td class="c c-ok">“Não”</td><td>—</td><td class="c c-bad">qualquer “Sim”</td></tr></tbody></table></div>
+   <p class="hint" style="margin-top:8px">Pontuação = média dos itens respondidos ÷ valor máximo da escala × 100, arredondada a 2 casas antes de classificar. A dimensão só é calculada com pelo menos metade dos itens respondidos.</p></div></div></div>`;
+  h+=`<div class="card"><div class="card-h"><h3>Dimensões e itens</h3><span class="small muted">${INST.dims.length} dimensões · ${INST.itens.length} itens</span></div><div class="card-b"><div class="scroll"><table><thead><tr><th>Dimensão</th><th>Direção</th><th>Itens</th><th>Pergunta</th></tr></thead><tbody>
+   ${INST.dims.map(d=>`<tr><td><b>${esc(d.nome)}</b><div class="small muted">${d.id}</div></td><td>${d.dir==='risco'?'Risco':d.dir==='protecao'?'Proteção':'Exposição'}</td><td class="small">${d.itens.join(', ')}</td><td class="small muted">${esc(ITEM[d.itens[0]].texto)}</td></tr>`).join('')}</tbody></table></div>
+   <p class="hint" style="margin-top:8px">Os quatro itens de exposição (${OFF.map(id=>DIM[id].nome).join(', ')}) são sempre apresentados um a um. A validação brasileira encontrou consistência baixa nesse bloco, então eles nunca viram um índice único.</p></div></div>`;
+  h+=`<div class="card" style="margin-top:16px"><div class="card-h"><h3>Perguntas abertas</h3><span class="small muted">fora da pontuação</span></div><div class="card-b"><ul style="margin:0;padding-left:18px" class="small">${INST.abertas.map(a=>`<li>${esc(a.texto)}</li>`).join('')}</ul>
+   <p class="hint" style="margin-top:8px">Analisadas à parte e cruzadas com o resultado quantitativo. O texto vai para a análise sem nome, setor ou qualquer identificador.</p></div></div>`;
+  document.getElementById('main').innerHTML=h;
+  document.getElementById('dj').onclick=async()=>{
+    const def={instrumento:{id:'copsoq-ii-br-curto',nome:'COPSOQ II-Br — versão curta',versao_arquivo:'1.0.0',cortes:{atencao:LO,risco:HI},escala_resultado:{minimo:0,maximo:100}},escalas:INST.escalas,itens:INST.itens,dimensoes:INST.dims,perguntas_abertas:INST.abertas,consentimento:INST.regras};
+    const txt=JSON.stringify(def,null,2);
+    try{const d=window.claude&&claude.use?await claude.use('downloads'):null;
+      if(d){await d.save({filename:'copsoq_ii_br.json',data:txt});toast('Arquivo de definição salvo');return}
+      const b=new Blob([txt],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='copsoq_ii_br.json';a.click();URL.revokeObjectURL(u);toast('Arquivo de definição baixado');
+    }catch(e){if(e&&e.code==='declined')return;try{await navigator.clipboard.writeText(txt);toast('Download indisponível: arquivo copiado para a área de transferência')}catch(_){toast('Download indisponível neste navegador')}}};
+}
+
+function pMetodo(){
+  document.getElementById('main').innerHTML=header('Metodologia','Como o resultado é calculado')+`<div class="grid g2">
+   <div class="card"><div class="card-b grid"><h3>Instrumento</h3><p class="small muted">COPSOQ II-Br curto (Gonçalves, UFSCar, 2019): 40 itens, 23 dimensões. Itens e opções exatamente como na versão validada. Mais 3 perguntas abertas extras, fora da pontuação.</p></div></div>
+   <div class="card"><div class="card-b grid"><h3>Pontuação</h3><p class="small muted">Média dos itens ÷ valor máximo × 100, arredondada a 2 casas. Tercis do Manual COPSOQ: cortes 33,33 e 66,67. Em dimensões de risco, quanto maior, pior; nas de proteção, quanto maior, melhor. Qualquer “Sim” em comportamento ofensivo é alerta.</p></div></div>
+   <div class="card"><div class="card-b grid"><h3>Anonimato</h3><p class="small muted">Só questionários finalizados contam. Nenhum resultado com menos de 5 pessoas. Na comparação, grupos pequenos e “prefiro não informar” são somados em “Outros” com o menor grupo visível, para ninguém deduzir um grupo pequeno pela diferença com o total.</p></div></div>
+   <div class="card"><div class="card-b grid"><h3>Risco NR-1 · matriz ${mxOf(CO).n}×${mxOf(CO).n}</h3><p class="small muted">Probabilidade pelo % em vermelho: ${mxOf(CO).pTxt.map((x,i)=>`${x} = ${i+1}`).join('; ')}. Severidade base ${mxOf(CO).sOrg} para organização do trabalho e ${mxOf(CO).sViol} para assédio e violência; +1 se Burnout ou Estresse tiver 25% ou mais em vermelho. Nível = P × S: ${mxOf(CO).faixas}.</p></div></div></div>`;
+}
+
+// ---------- Questionário (link do trabalhador) ----------
+const PAGES=[['1A','1B','2A','2B','3A','3B'],['4A','4B','5A','5B','6A','6B','7A','7B'],['8A','8B','9A','9B','10A','10B'],['11A','11B','12A','12B','13'],['14A','14B','15A','15B','16A','16B'],['17','18A','18B','19A','19B'],['20','21','22','23'],['ABERTAS']];
+const q={step:-2,ans:{},comp:{},perfil:{},txt:{}};
+let RSESS=null; try{RSESS=JSON.parse(sessionStorage.getItem('rumo-resp'))}catch(e){}
+function findCode(code){code=(code||'').trim().toUpperCase();for(const c of S.companies){if(!c.cycle)continue;if(c.cycle.codigo===code)return {co:c.id,code,ind:false};const ic=(c.cycle.codes||[]).find(x=>x.c===code);if(ic)return {co:c.id,code,ind:true,used:ic.used}}return null}
+function renderRespGate(pre){
+  document.getElementById('root').innerHTML=`<div class="login"><form class="card" id="rg">
+   <div class="logo" style="padding:0"><div class="logo-mark">R</div><div><b>Rumo Insights</b><span class="muted">Pesquisa sobre o ambiente de trabalho</span></div></div>
+   <div><h2>Acesso à pesquisa</h2><p class="muted small">Digite o código que a sua empresa divulgou. Não pedimos nome, e-mail, CPF nem matrícula: a sua resposta é anônima.</p></div>
+   <div><label class="lbl" for="rc">Código da pesquisa</label><input type="text" id="rc" value="${esc(pre||'')}" autocapitalize="characters" autocomplete="off" style="font-weight:800;letter-spacing:.08em;font-size:18px" placeholder="Ex.: EXEMPLO26"></div>
+   <p class="err" id="re" role="alert"></p>
+   <button class="btn accent" type="submit">Entrar na pesquisa</button>
+   <p class="hint">Demonstração: códigos válidos EXEMPLO26 (Indústria Exemplo) e ROTASUL26 (Rota Sul).</p>${demoLinks('#responder')}</form></div>`;
+  document.getElementById('rg').onsubmit=e=>{e.preventDefault();const f=findCode(document.getElementById('rc').value);const er=document.getElementById('re');
+    if(!f){er.textContent='Código não encontrado. Confira com a sua empresa.';return}
+    const co=S.companies.find(c=>c.id===f.co);
+    if(co.cycle.status==='Encerrado'&&!co.demo){er.textContent='Esta pesquisa já foi encerrada.';return}
+    if(f.ind&&f.used){er.textContent='Este código individual já foi usado.';return}
+    RSESS=f;try{sessionStorage.setItem('rumo-resp',JSON.stringify(f))}catch(_){}Object.assign(q,{step:-2,ans:{},comp:{},perfil:{},txt:{}});renderResp()};
+}
+function renderResp(pre){
+  if(pre){const f=findCode(pre); if(!RSESS||!f||RSESS.code!==f.code){RSESS=null;return renderRespGate(pre)}}
+  if(!RSESS) return renderRespGate('');
+  const RC=S.companies.find(c=>c.id===RSESS.co); if(!RC){RSESS=null;return renderRespGate('')} const c=RC.info; const fields=RC.fields.filter(f=>f.on); const total=PAGES.length+1;
+  const top=`<div class="resp-top"><div class="in"><div><b>${esc(c.fantasia)}</b><br><span>Pesquisa sobre o ambiente de trabalho${RC.cycle?' · '+esc(RC.cycle.nome):''}</span></div><span>Anônima · cerca de 10 minutos</span></div></div>`;
+  const prog=q.step>=-1&&q.step<PAGES.length?`<div class="prog"><div class="small muted">${q.step<0?'Sobre você':`Etapa ${q.step+1} de ${PAGES.length}`}</div><div class="t"><span style="width:${(q.step+2)/total*100}%"></span></div></div>`:'';
+  let b='';
+  if(q.step===-2){b=`<div><h1>Sua opinião sobre o trabalho</h1><p class="muted" style="margin-top:6px">Esta pesquisa avalia as condições de trabalho, não as pessoas. Ela faz parte do programa de prevenção da ${esc(c.fantasia)}, conforme a NR-1.</p></div>
+   <div class="card"><div class="card-b grid"><h3>Antes de começar</h3><ul style="margin:0;padding-left:18px">${INST.regras.map(r=>`<li>${r}</li>`).join('')}</ul><div class="intro"><b>Como o seu anonimato é garantido:</b> não pedimos nome, e-mail nem telefone, e os resultados só aparecem para grupos de 5 pessoas ou mais.</div><p class="small muted">Responsável técnica: ${esc(c.rtNome)} · ${esc(c.rtReg)}</p></div></div>
+   <div class="opts" style="grid-template-columns:1fr"><label><input type="checkbox" id="lg"> Li as informações acima e concordo em participar (LGPD)</label></div><div class="qnav"><span class="err" id="er" role="alert"></span><button class="btn accent" id="nx" type="button">Começar</button></div>`}
+  else if(q.step===-1){b=`<div><h2>Sobre você</h2><p class="muted small" style="margin-top:4px">Usado só para resultados por grupo. Você pode escolher “Prefiro não informar”.</p></div>${fields.map(f=>`<fieldset class="qi"><legend>${esc(f.label)}</legend><div class="opts">${f.options.map(o=>o.l).concat([PNI]).map(o=>`<label><input type="radio" name="p-${f.id}" value="${esc(o)}" ${q.perfil[f.id]===o?'checked':''}> ${esc(o)}</label>`).join('')}</div></fieldset>`).join('')}<div class="qnav"><button class="btn secondary" id="bk" type="button">Voltar</button><span class="err" id="er" role="alert"></span><button class="btn accent" id="nx" type="button">Continuar</button></div>`}
+  else if(q.step>=PAGES.length){b=`<div class="card"><div class="card-b grid" style="text-align:center;padding:36px 24px"><div class="logo-mark" style="margin:0 auto;width:48px;height:48px;font-size:22px">✓</div><h1>Obrigado por participar</h1><p class="muted">Suas respostas foram enviadas de forma anônima. Os resultados por grupo serão apresentados pela empresa quando a pesquisa terminar.</p></div></div><div class="qnav"><button class="btn secondary" id="ag" type="button">Responder de novo (demonstração)</button><a class="btn link" href="#">Ir para a área administrativa (demonstração)</a></div>`}
+  else{const pg=PAGES[q.step];
+   if(pg[0]==='ABERTAS') b=`<div class="intro">${INST.abertas_antes}</div>`+INST.abertas.map(a=>`<div class="qi"><label class="lbl" style="font-size:15px;color:var(--fg)" for="t-${a.id}">${a.texto}</label><textarea id="t-${a.id}" rows="3" maxlength="600">${esc(q.txt[a.id]||'')}</textarea></div>`).join('');
+   else b=pg.map(id=>{const it=ITEM[id];const sc=INST.escalas[it.escala];let x=(it.antes?`<div class="intro">${it.antes}</div>`:'')+`<fieldset class="qi"><legend><span class="code">${id}</span>${it.texto}</legend><div class="opts">${sc.map(o=>`<label><input type="radio" name="i-${id}" value="${o.valor}" ${q.ans[id]===o.valor?'checked':''}> ${o.rotulo}</label>`).join('')}</div>`;if(it.comp&&q.ans[id]>0)x+=`<p class="small muted">Se sim, de quem? (pode marcar mais de uma)</p><div class="opts">${it.comp.map(cc=>`<label><input type="checkbox" data-cp="${id}" value="${cc}" ${(q.comp[id]||[]).includes(cc)?'checked':''}> ${cc}</label>`).join('')}</div>`;return x+'</fieldset>'}).join('');
+   b+=`<div class="qnav"><button class="btn secondary" id="bk" type="button">Voltar</button>${pg[0]!=='ABERTAS'?'<button class="btn link" id="au" type="button">Preencher esta etapa (demonstração)</button>':''}<button class="btn accent" id="nx" type="button">${q.step===PAGES.length-1?'Enviar respostas':'Continuar'}</button></div><p class="err" id="er" role="alert"></p>`}
+  document.getElementById('root').innerHTML=`<div class="resp">${top}<div class="resp-body">${prog}${b}</div></div>`;
+  const $=id=>document.getElementById(id);const go=()=>{renderResp();window.scrollTo({top:0})};
+  document.querySelectorAll('input[name^="i-"]').forEach(i=>i.onchange=e=>{const id=e.target.name.slice(2);q.ans[id]=+e.target.value;if(ITEM[id].comp)renderResp()});
+  document.querySelectorAll('input[name^="p-"]').forEach(i=>i.onchange=e=>{q.perfil[e.target.name.slice(2)]=e.target.value});
+  document.querySelectorAll('input[data-cp]').forEach(i=>i.onchange=e=>{const id=e.target.dataset.cp;const s=new Set(q.comp[id]||[]);e.target.checked?s.add(e.target.value):s.delete(e.target.value);q.comp[id]=[...s]});
+  document.querySelectorAll('textarea').forEach(t=>t.oninput=e=>{q.txt[e.target.id.slice(2)]=e.target.value});
+  if($('bk'))$('bk').onclick=()=>{q.step--;go()};
+  if($('ag'))$('ag').onclick=()=>{Object.assign(q,{step:-2,ans:{},comp:{},perfil:{},txt:{}});renderRespGate('');window.scrollTo({top:0})};
+  if($('au'))$('au').onclick=()=>{PAGES[q.step].forEach(id=>{const sc=INST.escalas[ITEM[id].escala];q.ans[id]=ITEM[id].comp?(Math.random()<.85?0:1):sc[Math.floor(Math.random()*sc.length)].valor});renderResp()};
+  if($('nx'))$('nx').onclick=()=>{
+   if(q.step===-2&&!$('lg').checked){$('er').textContent='Marque a concordância para participar.';return}
+   if(q.step===-1){const miss=fields.filter(f=>!q.perfil[f.id]);if(miss.length){$('er').textContent='Responda: '+miss.map(f=>f.label).join(', ')+'.';return}}
+   if(q.step>=0&&PAGES[q.step][0]!=='ABERTAS'){const miss=PAGES[q.step].filter(id=>q.ans[id]==null);if(miss.length){$('er').textContent='Falta responder: '+miss.join(', ')+'.';return}}
+   q.step++;
+   if(q.step>=PAGES.length){const r={id:'n'+uid(),ans:{...q.ans},de_quem:{...q.comp}};fields.forEach(f=>{if(q.perfil[f.id]&&q.perfil[f.id]!==PNI)r[f.id]=q.perfil[f.id]});RC.responses.push(r);if(RSESS.ind){const ic=RC.cycle.codes.find(x=>x.c===RSESS.code);if(ic)ic.used=true}save();RSESS=null;try{sessionStorage.removeItem('rumo-resp')}catch(_){}}
+   go()};
+}
+boot();
+</script>
