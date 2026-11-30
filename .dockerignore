@@ -1,0 +1,6 @@
+.git
+docs
+.env*
+node_modules
+.next
+out
