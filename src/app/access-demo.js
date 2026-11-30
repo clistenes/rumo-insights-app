@@ -1,0 +1,160 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import styles from './access-demo.module.css';
+
+const profiles = [
+  { name: 'Consultoria Horizonte', token: 'rumo-demo-parceira', mode: 'partner' },
+  { name: 'Administração Rumo', token: 'rumo-demo-admin', mode: 'rumo' },
+  { name: 'Administração Alfa', token: 'rumo-demo-alfa', mode: 'client' },
+  { name: 'Administração Beta', token: 'rumo-demo-beta', mode: 'client' },
+];
+
+export default function AccessDemo({ apiBaseURL }) {
+  const [profile, setProfile] = useState(profiles[0]);
+  return (
+    <section className={styles.section} aria-labelledby="access-title">
+      <h2 id="access-title">Empresas e carteira</h2>
+      <label>
+        Perfil fictício
+        <select value={profile.token} onChange={(event) => {
+          setProfile(profiles.find((item) => item.token === event.target.value));
+        }}>
+          {profiles.map((item) => <option key={item.token} value={item.token}>{item.name}</option>)}
+        </select>
+      </label>
+      <Workspace key={profile.token} profile={profile} apiBaseURL={apiBaseURL} />
+    </section>
+  );
+}
+
+function Workspace({ profile, apiBaseURL }) {
+  const [snapshot, setSnapshot] = useState(null);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(true);
+  const managesPortfolio = profile.mode === 'rumo';
+  const managesPeople = profile.mode === 'client';
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadWorkspace(apiBaseURL, profile, controller.signal).then(setSnapshot).catch((error) => {
+      if (!controller.signal.aborted) setMessage(error.message);
+    }).finally(() => {
+      if (!controller.signal.aborted) setBusy(false);
+    });
+    return () => controller.abort();
+  }, [apiBaseURL, profile]);
+
+  async function run(action, success = '') {
+    setBusy(true);
+    setMessage('');
+    try {
+      await action();
+      setSnapshot(await loadWorkspace(apiBaseURL, profile));
+      setMessage(success);
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submit(path, success) {
+    return (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const fields = Object.fromEntries(new FormData(form));
+      run(async () => {
+        await request(apiBaseURL, profile, path, { method: 'POST', body: fields });
+        form.reset();
+      }, success);
+    };
+  }
+
+  const { organizations, assignments, people } = snapshot ?? {};
+  const clientID = organizations?.[0]?.id;
+
+  return (
+    <>
+      <button type="button" disabled={busy} onClick={() => run(async () => {})}>Atualizar acesso</button>
+      <p role="status">{busy ? 'Consultando…' : message}</p>
+      {snapshot && (
+        <>
+          <h3>Organizações disponíveis ({organizations.length})</h3>
+          {organizations.length ? <ul>{organizations.map((item) => (
+            <li key={item.id}>{item.name}</li>
+          ))}</ul> : <p>Nenhuma organização disponível para este perfil.</p>}
+          {managesPortfolio && (
+            <>
+              <form onSubmit={submit('/organizations', 'Organização cadastrada.')}>
+                <label>Nome da organização <input name="name" required maxLength={200} /></label>
+                <label>Tipo
+                  <select name="kind"><option value="client">Cliente</option><option value="partner">Parceira</option></select>
+                </label>
+                <button disabled={busy}>Cadastrar organização</button>
+              </form>
+              <h3>Vínculos de carteira</h3>
+              {assignments.length ? <ul>{assignments.map((item) => (
+                <li key={item.id}>{item.partner} · {item.client}{' '}
+                  <button type="button" disabled={busy} onClick={() => {
+                    if (window.confirm(`Revogar o acesso de ${item.partner} a ${item.client}?`)) {
+                      run(() => request(apiBaseURL, profile, `/portfolio/${item.id}/revoke`, { method: 'POST' }), 'Vínculo revogado.');
+                    }
+                  }}>Revogar</button>
+                </li>
+              ))}</ul> : <p>Nenhum vínculo ativo.</p>}
+              <form onSubmit={submit('/portfolio', 'Vínculo cadastrado.')}>
+                <OrganizationSelect organizations={organizations} kind="partner" label="Parceira" />
+                <OrganizationSelect organizations={organizations} kind="client" label="Cliente" />
+                <button disabled={busy}>Vincular à carteira</button>
+              </form>
+            </>
+          )}
+          {managesPeople && clientID && (
+            <>
+              <h3>Pessoas</h3>
+              <ul>{people.map((item) => <li key={item.id}>{item.name}{item.email && ` · ${item.email}`}</li>)}</ul>
+              <form onSubmit={submit(`/organizations/${clientID}/people`, 'Contato cadastrado.')}>
+                <label>Nome do contato <input name="name" required maxLength={200} /></label>
+                <label>E-mail <input name="email" type="email" maxLength={254} /></label>
+                <button disabled={busy}>Cadastrar contato</button>
+              </form>
+            </>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function OrganizationSelect({ organizations, kind, label }) {
+  return (
+    <label>{label}
+      <select name={`${kind}Id`} required defaultValue="">
+        <option value="" disabled>Selecione</option>
+        {organizations.filter((item) => item.kind === kind).map((item) => (
+          <option key={item.id} value={item.id}>{item.name}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+async function loadWorkspace(base, profile, signal) {
+  const organizations = await request(base, profile, '/organizations', { signal });
+  const assignments = profile.mode === 'rumo' ? await request(base, profile, '/portfolio', { signal }) : [];
+  const people = profile.mode === 'client' && organizations.length
+    ? await request(base, profile, `/organizations/${organizations[0].id}/people`, { signal }) : [];
+  return { organizations, assignments, people };
+}
+
+async function request(base, profile, path, { method = 'GET', body, signal } = {}) {
+  const headers = { Authorization: `Bearer ${profile.token}` };
+  if (body) headers['Content-Type'] = 'application/json';
+  const response = await fetch(new URL(`/v1${path}`, base), {
+    method, headers, body: body && JSON.stringify(body), signal,
+  });
+  if (!response.ok) throw new Error((await response.text()).trim());
+  if (response.status === 204) return null;
+  return response.json();
+}

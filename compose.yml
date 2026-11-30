@@ -5,6 +5,7 @@ services:
     build: .
     init: true
     environment:
+      NEXT_PUBLIC_RUMO_DEMO: "true"
       NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080}
     ports:
       - "127.0.0.1:${RUMO_FRONTEND_PORT:-3000}:3000"

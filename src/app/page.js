@@ -3,6 +3,9 @@
 import { useState } from 'react';
 
 const apiBaseURL = process.env.NEXT_PUBLIC_API_BASE_URL;
+const AccessDemo = process.env.NEXT_PUBLIC_RUMO_DEMO === 'true'
+  ? require('./access-demo').default
+  : null;
 
 export default function HomePage() {
   const [status, setStatus] = useState('');
@@ -35,6 +38,7 @@ export default function HomePage() {
         <p>Configure a URL da API para verificar a conexão.</p>
       )}
       <p role="status">{status}</p>
+      {apiBaseURL && AccessDemo && <AccessDemo apiBaseURL={apiBaseURL} />}
     </main>
   );
 }

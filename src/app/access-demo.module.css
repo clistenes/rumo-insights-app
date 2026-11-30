@@ -1,0 +1,38 @@
+.section {
+  max-width: 45rem;
+  padding: 1.5rem;
+  margin: 1rem 0;
+  border: 1px solid #d1ddd5;
+  border-radius: .75rem;
+  color: #17352a;
+  background: #f7faf8;
+  font-family: system-ui, sans-serif;
+}
+
+.section label {
+  display: grid;
+  gap: .25rem;
+}
+
+.section form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .75rem;
+  margin: 1rem 0;
+}
+
+.section input,
+.section select,
+.section button {
+  font: inherit;
+  padding: .4rem .65rem;
+}
+
+.section > button {
+  margin-top: .65rem;
+}
+
+.section li + li {
+  margin-top: .35rem;
+}
