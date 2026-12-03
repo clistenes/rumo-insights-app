@@ -125,7 +125,8 @@ function Workspace({ profile, apiBaseURL }) {
             </>
           )}
           {['client','curator','reviewer','partner'].includes(profile.mode) && <LibraryPanel base={apiBaseURL} profile={profile} org={clientID}/>}
-          {(managesPeople || profile.monitoring) && clientID && <><MonitoringPanel base={apiBaseURL} profile={profile} org={clientID}/><ComparisonPanel base={apiBaseURL} profile={profile} org={clientID}/></>}
+          {(managesPeople || profile.monitoring) && clientID && <><MonitoringPanel base={apiBaseURL} profile={profile} org={clientID}/><ComparisonPanel base={apiBaseURL} profile={profile} org={clientID}/>
+            <details><summary>Pesquisas pulso · previsto</summary><p>Pesquisas curtas para acompanhar temas específicos e medidas de prevenção. A coleta está prevista para uma etapa futura.</p></details></>}
           {profile.mode === 'member' && clientID && <MemberPlans base={apiBaseURL} profile={profile} org={clientID} />}
           {profile.mode === 'member' && clientID && <MemberJourneys base={apiBaseURL} profile={profile} org={clientID} />}
           {(managesPeople || profile.mode === 'monitor' || profile.mode === 'reviewer') && clientID && (
