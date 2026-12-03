@@ -9,8 +9,8 @@ export default function DocumentPreview({ doc }) {
     {doc.kind==='plan' && <PlanPreview details={doc.details}/>}
     {doc.kind==='evidence' && <p>Extrato do plano · versão {doc.details.planVersion}<br/>{doc.details.measureTitle} · {doc.details.scope}
       <br/>Responsáveis · {doc.details.owners}<br/>Prazo · {doc.details.due.split('-').reverse().join('/')} · {doc.details.status}</p>}
-    {doc.kind==='inventory' && <p>Abrangência · {doc.details.scopes.join(', ')}</p>}
+    {doc.kind==='inventory' && <p>Abrangência · {(doc.details.scopes || []).join(', ')}</p>}
     {doc.kind==='aep' && <p>{doc.details.pathway==='pgr'?'Com PGR':'Dispensa registrada'}</p>}
-    {doc.formats.map((f) => <p key={f.format}>{f.name} · {f.size} bytes</p>)}
+    {(doc.formats || []).map((f) => <p key={f.format}>{f.name} · {f.size} bytes</p>)}
   </article>;
 }

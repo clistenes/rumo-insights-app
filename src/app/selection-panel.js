@@ -1,75 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { request } from './demo-request';
+import {useCallback} from 'react';
+import {request} from './demo-request';
 import InvitationPanel from './invitation-panel';
-import DocumentPreview from './document-preview';
+import DocumentSelection from './document-selection';
 
-export default function SelectionPanel({ base, profile, path, documents, refresh }) {
-  const [selection,setSelection]=useState(null);
-  const [choices,setChoices]=useState({});
-  const [message,setMessage]=useState('');
-  const [busy,setBusy]=useState(false);
-  const [reload,setReload]=useState(0);
-  const [preview,setPreview]=useState([]);
-  const dialog=useRef(null);
-  useEffect(() => {
-    const controller=new AbortController();
-    setSelection(null);
-    request(base,profile,path+'/selection',{signal:controller.signal}).then((v) => {
-      if (controller.signal.aborted) return;
-      setSelection(v);
-      setChoices(Object.fromEntries(v.documents.map((d) => [d.id,d.download?'download':'read'])));
-    }).catch((e) => {if (!controller.signal.aborted) setMessage(e.message);});
-    return () => controller.abort();
-  },[base,profile,path,refresh,reload]);
-
-  async function save() {
-    setBusy(true);setMessage('');
-    try {
-      const items=documents.filter((d) => choices[d.id]).map((d) => ({id:d.id,download:choices[d.id]==='download'}));
-      await request(base,profile,path+'/selection',{method:'POST',body:{revision:selection.revision,items}});
-      setReload((n) => n+1);setMessage('Seleção salva.');
-    } catch (e) {setMessage(e.message);if(e.status===409)setReload((n) => n+1);}
-    finally {setBusy(false);}
-  }
-  async function present() {
-    setBusy(true);setMessage('');
-    try {
-      const v=await request(base,profile,path+'/selection');
-      if (!v.documents.length) {setMessage('A seleção salva está vazia.');setReload((n) => n+1);return;}
-      setPreview(v.documents);dialog.current.showModal();
-    } catch(e){setMessage(e.message);}
-    finally{setBusy(false);}
-  }
-  async function exportZip() {
-    setBusy(true);setMessage('');
-    try{
-      const zip=await request(base,profile,path+'/selection/archive?revision='+selection.revision,{binary:true});
-      const href=URL.createObjectURL(zip);const a=document.createElement('a');a.href=href;
-      a.download='documentos-r'+selection.revision+'.zip';a.click();setTimeout(() => URL.revokeObjectURL(href),1000);
-    }catch(e){setMessage(e.message);if(e.status===409)setReload((n) => n+1);}
-    finally{setBusy(false);}
-  }
-  return <details><summary>Documentos compartilhados — acesso externo</summary>
-    <p role="status">{message}</p>
-    {selection && <>
-      <p>Selecione a versão e o acesso de cada documento. A apresentação e o ZIP usam a seleção salva.</p>
-      {documents.map((d) => <label key={d.id}>{d.title} · versão {d.version}
-        <span>Arquivos · {d.formats.map((f) => f.name).join(', ')}</span>
-        <select disabled={busy} value={choices[d.id]||''} onChange={(e) => setChoices({...choices,[d.id]:e.target.value})}>
-          <option value="">Fora da seleção</option><option value="read">Leitura da prévia</option>
-          <option value="download">Leitura e download</option>
-        </select>
-      </label>)}
-      <button disabled={busy} onClick={save}>Salvar seleção</button>
-      <button disabled={busy || !selection.documents.length} onClick={present}>Apresentar seleção salva</button>
-      <button disabled={busy || !selection.documents.some((d) => d.download)} onClick={exportZip}>Exportar originais em ZIP</button>
-      <InvitationPanel base={base} profile={profile} path={path} selection={selection}/>
-    </>}
-    <dialog ref={dialog} onClose={() => setPreview([])} aria-label="Apresentação de documentos" style={{maxWidth:'min(48rem,92vw)',maxHeight:'88vh',overflow:'auto'}}>
-      <button autoFocus onClick={() => dialog.current.close()}>Fechar apresentação</button>
-      {preview.map((doc) => <DocumentPreview key={doc.id} doc={doc}/>)}
-    </dialog>
-  </details>;
+export default function SelectionPanel({base,profile,path,documents,refresh}){
+  const access=useCallback((suffix,options)=>request(base,profile,path+'/selection'+suffix,options),[base,profile,path]);
+  return <DocumentSelection access={access} documents={documents} refresh={refresh} editable
+    invitation={selection=><InvitationPanel base={base} profile={profile} path={path} selection={selection}/>}/>;
 }

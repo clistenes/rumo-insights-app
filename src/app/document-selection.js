@@ -1,0 +1,91 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import DocumentPreview from './document-preview';
+
+export default function DocumentSelection({access,documents,refresh,editable,invitation,poll=false}) {
+  const [selection,setSelection]=useState(null);
+  const [choices,setChoices]=useState({});
+  const [message,setMessage]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [reload,setReload]=useState(0);
+  const [preview,setPreview]=useState([]);
+  const dialog=useRef(null);
+  useEffect(() => {
+    const controller=new AbortController();
+    setSelection(null);
+    access('',{signal:controller.signal}).then((v) => {
+      if (controller.signal.aborted) return;
+      setSelection(v);
+      setChoices(Object.fromEntries(v.documents.map((d) => [d.id,d.download?'download':'read'])));
+    }).catch((e) => {if (!controller.signal.aborted) setMessage(e.message);});
+    return () => controller.abort();
+  },[access,refresh,reload]);
+
+  const presenting=preview.length>0;
+  useEffect(()=>{
+    if(!poll || !presenting)return;
+    const c=new AbortController();let sequence=0;
+    async function check(){
+      const n=++sequence;
+      try{
+        const v=await access('',{signal:c.signal});
+        if(c.signal.aborted || n!==sequence)return;
+        if(!v.documents.length || v.revision!==selection?.revision){
+          dialog.current?.close();setReload(r=>r+1);
+        }else setPreview(v.documents);
+      }catch{if(!c.signal.aborted && n===sequence){dialog.current?.close();setReload(r=>r+1);}}
+    }
+    const timer=setInterval(check,15000);window.addEventListener('focus',check);
+    return ()=>{c.abort();clearInterval(timer);window.removeEventListener('focus',check);};
+  },[access,poll,presenting,selection?.revision]);
+
+  async function save() {
+    setBusy(true);setMessage('');
+    try {
+      const items=documents.filter((d) => choices[d.id]).map((d) => ({id:d.id,download:choices[d.id]==='download'}));
+      await access('',{method:'POST',body:{revision:selection.revision,items}});
+      setReload((n) => n+1);setMessage('Seleção salva.');
+    } catch (e) {setMessage(e.message);if(e.status===409)setReload((n) => n+1);}
+    finally {setBusy(false);}
+  }
+  async function present() {
+    setBusy(true);setMessage('');
+    try {
+      const v=await access('');
+      if (!v.documents.length) {setMessage('A seleção salva está vazia.');setReload((n) => n+1);return;}
+      setPreview(v.documents);dialog.current.showModal();
+    } catch(e){setMessage(e.message);}
+    finally{setBusy(false);}
+  }
+  async function exportZip() {
+    setBusy(true);setMessage('');
+    try{
+      const zip=await access('/archive?revision='+selection.revision,{binary:true});
+      const href=URL.createObjectURL(zip);const a=document.createElement('a');a.href=href;
+      a.download='documentos-r'+selection.revision+'.zip';a.click();setTimeout(() => URL.revokeObjectURL(href),1000);
+    }catch(e){setMessage(e.message);if(e.status===409)setReload((n) => n+1);}
+    finally{setBusy(false);}
+  }
+  return <details><summary>{invitation?'Documentos compartilhados — acesso externo':'Selecionar e apresentar documentos'}</summary>
+    <p role="status">{message}</p>
+    {selection && <>
+      <p>Selecione a versão e o acesso de cada documento. A apresentação e o ZIP usam a seleção salva.</p>
+      {editable && documents.map((d) => <label key={d.id}>{d.title} · versão {d.version}
+        <span>Arquivos · {(d.formats || []).map((f) => f.name).join(', ')}</span>
+        <select disabled={busy} value={choices[d.id]||''} onChange={(e) => setChoices({...choices,[d.id]:e.target.value})}>
+          <option value="">Fora da seleção</option><option value="read">Leitura da prévia</option>
+          <option value="download">Leitura e download</option>
+        </select>
+      </label>)}
+      {editable && <button disabled={busy} onClick={save}>Salvar seleção</button>}
+      <button disabled={busy || !selection.documents.length} onClick={present}>Apresentar seleção salva</button>
+      <button disabled={busy || !selection.documents.some((d) => d.download)} onClick={exportZip}>Exportar originais em ZIP</button>
+      {invitation?.(selection)}
+    </>}
+    <dialog ref={dialog} onClose={() => setPreview([])} aria-label="Apresentação de documentos" style={{maxWidth:'min(48rem,92vw)',maxHeight:'88vh',overflow:'auto'}}>
+      <button autoFocus onClick={() => dialog.current.close()}>Fechar apresentação</button>
+      {preview.map((doc) => <DocumentPreview key={doc.id} doc={doc}/>)}
+    </dialog>
+  </details>;
+}
