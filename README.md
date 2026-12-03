@@ -68,3 +68,5 @@ Em um ciclo oficial encerrado, abra **Apuração e encaminhamentos → Escuta qu
 Em **Escuta qualitativa → Caderno de campo da equipe técnica**, use o mesmo código para uma pessoa em diferentes registros do ciclo. Registre entrevistas, observações, grupos e documentos com notas coletivas. O caderno apresenta o denominador de campo e os participantes distintos por tema.
 
 Em **Matriz e inventário**, expanda o perigo e abra **Caracterização no inventário**. O perfil técnico registra os sete campos da exposição e consulta as revisões anteriores. A cliente vê a caracterização vigente após a liberação de Matriz e inventário. O extrato técnico inclui os mesmos campos.
+
+Em um ciclo oficial da Alfa, abra a Jornada e escolha a atividade. **Permissões e designações** controla o modo do ciclo e as pessoas designadas para a atividade atual. Com a carga da etapa 4, alterne entre os perfis de Carlos e Joana para conferir os três modos e a retirada da designação.

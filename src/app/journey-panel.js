@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { request } from './demo-request';
 
 const statuses = { pending: 'Pendente', underway: 'Em andamento', completed: 'Realizada', inapplicable: 'Não se aplica' };
@@ -18,19 +18,26 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh }) {
   const [version, setVersion] = useState(0);
   const panel = useRef(null);
   const [notice, setNotice] = useState('');
-  const editable = profile.mode === 'client';
+  const admin = profile.mode === 'client';
+  const member = profile.mode === 'member';
+  const editable = admin || (member && (data?.editMode === 'all' || (data?.editMode === 'assigned' && data.assignedToMe.includes(active))));
   const summary = cycle.journey;
   const url = path + '/journey';
 
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
+    let sequence = 0;
+    function load() {
+    const current = ++sequence;
     request(base, profile, url, { signal: controller.signal }).then((next) => {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || current !== sequence) return;
       setData(next);
       setActive((previous) => previous || next.next?.id || next.stages[0].activities[0].id);
-    }).catch((err) => { if (!controller.signal.aborted) { setData(null); setError(err.message); } });
-    return () => controller.abort();
+    }).catch((err) => { if (!controller.signal.aborted && current === sequence) { setData(null); setError(err.message); } });
+    }
+    load(); const timer = setInterval(load, 15000);
+    return () => { controller.abort(); clearInterval(timer); };
   }, [open, base, profile, url, version]);
 
   const stage = data?.stages.find((s) => s.activities.some((a) => a.id === active));
@@ -52,20 +59,20 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh }) {
     button.focus(); target.scrollIntoView({ block: 'start' });
   }
   return <section>
-    {editable && summary && <p>Jornada · {summary.done} de {summary.total} atividades resolvidas.
+    {summary && <p>Jornada · {summary.done} de {summary.total} atividades resolvidas.
       {summary.next && <> Próxima atividade · {summary.next.name}{summary.next.due && ' · ' + dateLabel(summary.next.due)}</>}
     </p>}
     <button type="button" onClick={() => {
       setActive(summary?.next?.id || data?.next?.id || data?.stages[0].activities[0].id || ''); setOpen(true);
       if (open) panel.current?.scrollIntoView({ block: 'start' });
-    }}>{editable && summary ? 'Continuar Jornada' : 'Abrir Jornada'}</button>
+    }}>{summary ? 'Continuar Jornada' : 'Abrir Jornada'}</button>
     {open && <section ref={panel} aria-label="Jornada do ciclo">
       <h5>Jornada · {cycle.name}</h5>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {data && <>
         {data.startedAt ? <p>Iniciada em {new Date(data.startedAt).toLocaleDateString('pt-BR')} por {data.starter} · {data.done} de {data.total} atividades resolvidas.</p>
-          : editable && <button type="button" disabled={busy} onClick={start}>Iniciar Jornada neste ciclo</button>}
+          : admin && <button type="button" disabled={busy} onClick={start}>Iniciar Jornada neste ciclo</button>}
         <label>Etapa e atividade<select value={active} onChange={(e) => setActive(e.target.value)}>
           {data.stages.map((s) => <optgroup key={s.name} label={s.name}>
             {s.activities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
@@ -78,7 +85,10 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh }) {
             <p>Exemplo · {stage.example}</p><p>Erro a evitar · {stage.mistake}</p>
           </details>
           <h5>{task.name}</h5><p>{task.guide}</p><p>Exemplo de evidência · {task.evidence}</p>
-          {task.name === 'Levantar perigos evidentes' && <button type="button" id={'journey-preliminary-' + cycle.id} onClick={goToPreliminary}>Abrir levantamento preliminar</button>}
+          {!member && task.name === 'Levantar perigos evidentes' && <button type="button" id={'journey-preliminary-' + cycle.id} onClick={goToPreliminary}>Abrir levantamento preliminar</button>}
+          {data.assignments.filter((a) => a.activity === active).map((a) => <p key={a.account}>Pessoa designada · {a.name}</p>)}
+          {admin && <Assignments key={active + ':' + data.accessRevision} base={base} profile={profile} path={path} data={data} task={task}
+            changed={() => setVersion((n) => n + 1)} />}
           {editable && <ActivityForm key={task.id + '-' + (history[0]?.revision || 0)} task={task} current={history[0]}
             cache={'rumo.journey.' + profile.token + '.' + cycle.id + '.' + task.id} save={async (fields) => {
               await request(base, profile, url + '/activities', { method: 'POST', body: fields });
@@ -127,7 +137,7 @@ function ActivityForm({ task, current, cache, save, reload }) {
       <form onSubmit={async (e) => {
         e.preventDefault(); setBusy(true);
         try { await save({ ...fields, activity: task.id }); clear(); setMessage('Andamento salvo.'); }
-        catch (err) { setMessage(err.message); if (err.status === 409) reload(); }
+        catch (err) { setMessage(err.message); if ([403,404,409].includes(err.status)) reload(); }
         finally { setBusy(false); }
       }}>
         <label>Situação<select value={fields.status} onChange={(e) => update('status',e.target.value)}>
@@ -145,4 +155,64 @@ function ActivityForm({ task, current, cache, save, reload }) {
         <button type="button" disabled={busy} onClick={() => { if (window.confirm('Descartar as alterações desta atividade?')) clear(); }}>Descartar alterações</button>
       </form>}
   </div>;
+}
+
+function Assignments({ base, profile, path, data, task, changed }) {
+  const [open, setOpen] = useState(false);
+  const [people, setPeople] = useState(null);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    request(base, profile, path.split('/cycles/')[0] + '/journey-members', { signal: controller.signal })
+      .then((members) => { if (!controller.signal.aborted) setPeople(members); })
+      .catch((err) => { if (!controller.signal.aborted) setMessage(err.message); });
+    return () => controller.abort();
+  }, [open, base, profile, path]);
+  return <details onToggle={(e) => setOpen(e.currentTarget.open)}><summary>Permissões e designações</summary>
+    {message && <p role="status">{message}</p>}
+    {open && people && <form onSubmit={async (e) => {
+      e.preventDefault(); const fields = new FormData(e.currentTarget); setBusy(true);
+      try {
+        await request(base, profile, path + '/journey/access', { method: 'POST', body: {
+          mode: fields.get('mode'), activity: task.id, revision: data.accessRevision, accounts: fields.getAll('account'),
+        } });
+        changed();
+      } catch (err) { setMessage(err.message); if (err.status === 409) changed(); }
+      finally { setBusy(false); }
+    }}>
+      <label>Quem pode editar esta Jornada<select name="mode" defaultValue={data.editMode}>
+        <option value="admin">Somente administradores</option><option value="assigned">Administradores e designados por atividade</option>
+        <option value="all">Todos com acesso à Jornada da empresa</option>
+      </select></label>
+      <fieldset><legend>Pessoas designadas para {task.name}</legend>
+        {people.map((p) => <label key={p.id}><input type="checkbox" name="account" value={p.id}
+          defaultChecked={data.assignments.some((a) => a.activity === task.id && a.account === p.id)} />{p.name}</label>)}
+      </fieldset>
+      <button disabled={busy}>Salvar permissões e designações</button>
+    </form>}
+  </details>;
+}
+
+export function MemberJourneys({ base, profile, org }) {
+  const [cycles, setCycles] = useState([]);
+  const [message, setMessage] = useState('');
+  const refresh = useCallback(async (signal) => {
+    try {
+      const list = await request(base, profile, '/organizations/' + org + '/journeys', { signal });
+      if (!signal?.aborted) { setCycles(list); setMessage(''); }
+    } catch (err) { if (!signal?.aborted) { setCycles([]); setMessage(err.message); } }
+  }, [base, profile, org]);
+  useEffect(() => {
+    const controller = new AbortController(); refresh(controller.signal);
+    const timer = setInterval(() => refresh(controller.signal), 15000);
+    return () => { controller.abort(); clearInterval(timer); };
+  }, [refresh]);
+  return <section><h3>Jornadas da empresa</h3>
+    {message && <p role="status">{message}</p>}
+    {cycles.map((cycle) => <article key={cycle.id}><h4>{cycle.name}</h4>
+      <JourneyPanel base={base} profile={profile} cycle={cycle} path={'/organizations/' + org + '/cycles/' + cycle.id} refresh={refresh} />
+    </article>)}
+  </section>;
 }

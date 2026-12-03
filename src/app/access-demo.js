@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import styles from './access-demo.module.css';
+import { MemberJourneys } from './journey-panel';
 import CyclePanel from './cycle-panel';
 import { request } from './demo-request';
 
@@ -11,6 +12,8 @@ const profiles = [
   { name: 'Administração Alfa', token: 'rumo-demo-alfa', mode: 'client' },
   { name: 'Revisão técnica Alfa', token: 'rumo-demo-review-alfa', mode: 'reviewer' },
   { name: 'RH de acompanhamento Alfa', token: 'rumo-demo-rh-alfa', mode: 'monitor' },
+  { name: 'Carlos · Jornada Alfa', token: 'rumo-demo-carlos', mode: 'member' },
+  { name: 'Joana · Jornada Alfa', token: 'rumo-demo-joana', mode: 'member' },
   { name: 'Administração Beta', token: 'rumo-demo-beta', mode: 'client' },
 ];
 
@@ -115,6 +118,7 @@ function Workspace({ profile, apiBaseURL }) {
               </form>
             </>
           )}
+          {profile.mode === 'member' && clientID && <MemberJourneys base={apiBaseURL} profile={profile} org={clientID} />}
           {(managesPeople || profile.mode === 'monitor' || profile.mode === 'reviewer') && clientID && (
             <CyclePanel key={clientID} base={apiBaseURL} profile={profile} org={clientID} />
           )}
