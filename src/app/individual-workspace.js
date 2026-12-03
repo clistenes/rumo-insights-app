@@ -1,6 +1,6 @@
 'use client';
 
-import PreventiveMeasures from './preventive-measures';
+import {IndividualProject} from './individual-plans';
 import JourneyFiles from './journey-files';
 import AssignmentForm from './journey-assignment-form';
 import PreliminaryRecords from './preliminary-records';
@@ -37,7 +37,6 @@ function Cycles({base,path,team}){
 }
 function Cycle({base,path}){
   const [measures,setMeasures]=useState(false);
-  const access=useCallback((route,options)=>individualJSON(base,(route==='/preliminary'?path:path.replace('/dashboard/','/plans/'))+route,options),[base,path]);
   const preliminary=useCallback(options=>individualJSON(base,path+'/preliminary',options),[base,path]);
   const [version,setVersion]=useState(0);
   const {data,message}=useRecord(base,path,version);
@@ -52,8 +51,9 @@ function Cycle({base,path}){
   </section>}
     {data.preliminaryAvailable && <PreliminaryRecords access={preliminary} editable={data.canWrite} cycleId={data.id} poll/>}
     {plan && <details onToggle={e=>{if(e.target===e.currentTarget)setMeasures(e.currentTarget.open);}}>
-      <summary>Medidas preventivas do ciclo</summary>
-      {measures && <PreventiveMeasures access={access} showPreliminary={data.preliminaryAvailable} editable={data.canWrite} poll refresh={()=>setVersion(v=>v+1)}/>}
+      <summary>Medidas e execuções do plano</summary>
+      {measures && <IndividualProject base={base} path={path.replace('/dashboard/','/plans/')} sourcePath={data.preliminaryAvailable?path+'/preliminary':null}
+        editable={data.canWrite} onChange={()=>setVersion(v=>v+1)}/>}
     </details>}
     <h3>Visão geral</h3><p>Coleta · {states[data.status]}</p>
     {j && <p>Jornada · {j.done} de {j.total} atividades resolvidas.</p>}
