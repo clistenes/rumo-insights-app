@@ -70,3 +70,5 @@ Em **Escuta qualitativa → Caderno de campo da equipe técnica**, use o mesmo c
 Em **Matriz e inventário**, expanda o perigo e abra **Caracterização no inventário**. O perfil técnico registra os sete campos da exposição e consulta as revisões anteriores. A cliente vê a caracterização vigente após a liberação de Matriz e inventário. O extrato técnico inclui os mesmos campos.
 
 Em um ciclo oficial da Alfa, abra a Jornada e escolha a atividade. **Permissões e designações** controla o modo do ciclo e as pessoas designadas para a atividade atual. Com a carga da etapa 4, alterne entre os perfis de Carlos e Joana para conferir os três modos e a retirada da designação.
+
+No **Plano de ação e prevenção**, registre a decisão da empresa, programe execuções da mesma medida por setor, atribua uma ou mais pessoas e confira os totais no Painel e no extrato do Plano. A administração do projeto pode escolher o modo geral ou restrito. No modo geral, a pessoa confirma antes de alterar a execução de outro responsável. A evidência fica disponível na linha da execução conforme o acesso vigente.

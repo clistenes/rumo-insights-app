@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { PlanCounts } from './execution-plan';
 import PreventionPanel from './prevention-panel';
 import JourneyPanel from './journey-panel';
 import PreliminaryPanel from './preliminary-panel';
@@ -176,7 +177,8 @@ export default function CyclePanel({ base, profile, org }) {
             {cycle.eligible > 0 && ` (${(100 * cycle.completed / cycle.eligible).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%)`}
           </p>
           {cycle.mode === 'official' && profile.mode !== 'monitor' && <JourneyPanel base={base} cycle={cycle} profile={profile} path={`${path}/${cycle.id}`} refresh={refresh} />}
-          {manage && cycle.mode === 'official' && <PreventionPanel base={base} profile={profile} cycle={cycle} path={`${path}/${cycle.id}`} />}
+          {manage && cycle.plan && <PlanCounts counts={cycle.plan} />}
+          {manage && cycle.mode === 'official' && <PreventionPanel refresh={refresh} base={base} profile={profile} cycle={cycle} path={`${path}/${cycle.id}`} />}
           {cycle.mode === 'official' && profile.mode !== 'monitor' && <PreliminaryPanel base={base} profile={profile} cycleId={cycle.id} path={`${path}/${cycle.id}/preliminary`} />}
           {cycle.mode === 'official' && profile.mode !== 'monitor' && (cycle.status === 'closed'
             ? <AssessmentPanel base={base} profile={profile} path={`${path}/${cycle.id}/assessment`} />
