@@ -1,0 +1,5 @@
+.panel { padding-block: .5rem; }
+.panel h5 { font: inherit; font-weight: 650; margin-block: 1rem .4rem; }
+.panel details { margin-block: .6rem; }
+.card { margin-block: .75rem; padding: .8rem; border-inline-start: 3px solid #537566; background: #f7faf8; }
+.panel button { margin: .2rem; }

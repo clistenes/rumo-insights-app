@@ -1,0 +1,171 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { request } from './demo-request';
+import styles from './assessment-panel.module.css';
+
+const reports = { D20: 'Assédio sexual', D21: 'Ameaças de violência', D22: 'Violência física', D23: 'Assédio moral' };
+const products = { survey_results: 'Resultados do questionário', risk_matrix: 'Matriz e inventário' };
+const levels = ['Baixo', 'Moderado', 'Alto', 'Crítico'];
+
+export default function AssessmentPanel({ base, profile, path }) {
+  const [opened, setOpened] = useState(false);
+  return <details className={styles.panel} onToggle={(e) => setOpened(e.currentTarget.open)}>
+    <summary>Apuração e encaminhamentos</summary>
+    {opened && <Assessment base={base} profile={profile} path={path} />}
+  </details>;
+}
+
+function Assessment({ base, profile, path }) {
+  const [revision, setRevision] = useState(0);
+  const [data, setData] = useState(null);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const technical = profile.mode === 'reviewer';
+  useEffect(() => {
+    const controller = new AbortController();
+    let latest = 0;
+    async function refresh() {
+      const sequence = ++latest;
+      try {
+        const response = await request(base, profile, path, { signal: controller.signal });
+        if (!controller.signal.aborted && sequence === latest) setData(response);
+      } catch (err) {
+        if (!controller.signal.aborted && sequence === latest) {
+          setData(null);
+          setMessage(err.message);
+        }
+      }
+    }
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    return () => { controller.abort(); clearInterval(timer); };
+  }, [base, profile, path, revision]);
+
+  async function save(route, body) {
+    setBusy(true); setMessage('');
+    try {
+      await request(base, profile, path + route, { method: 'POST', body });
+      setMessage(route === '/reprocess' ? 'O novo cálculo confere com a apuração gravada.' : 'Alteração registrada.');
+    } catch (err) { setMessage(err.message); }
+    finally { setBusy(false); setRevision((v) => v + 1); }
+  }
+
+  async function download(route, name) {
+    try {
+      const blob = await request(base, profile, path + route, { binary: true });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a'); link.href = url; link.download = name; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) { setMessage(err.message); setRevision((v) => v + 1); }
+  }
+
+  return <div>
+    <p role="status">{message || (!data ? 'Consultando apuração…' : '')}</p>
+    {data?.notice && <p><strong>{data.notice}</strong></p>}
+    {data && !data.version && !data.notice && <p>Base quantitativa protegida por confidencialidade.</p>}
+    {data?.version && <>
+      <p>Método {data.version}</p>
+      {technical && <button type="button" disabled={busy} onClick={() => save('/reprocess')}>Conferir reprocessamento</button>}
+      {Object.entries(products).map(([kind, label]) => <p key={kind}>{label} · {data.release[kind] ? 'Liberado' : 'Aguardando liberação técnica'}{' '}
+        {technical && <button type="button" disabled={busy} onClick={() => save('/release', { kind, release: !data.release[kind] })}>
+          {data.release[kind] ? 'Retirar liberação' : 'Liberar'} · {label}</button>}
+      </p>)}
+      {data.participation && <p>Empresa toda · {data.participation.completed} concluídos · {data.participation.excluded} excluídos da pontuação · {data.participation.valid} válidos.
+        {data.participation.completed * 2 < data.participation.eligible && ' Adesão inferior a 50%. Interprete os resultados com cautela.'}</p>}
+      {data.actions?.length > 0 && <section><h5>Plano de ação obrigatório</h5>
+        {data.actions.map((action) => <div key={action.id} className={styles.card}>
+          <strong>{reports[action.type]} · {action.scope}</strong>
+          <p>Prioridade {action.priority} · Prazo {new Date(action.due).toLocaleDateString('pt-BR')} · {action.completed ? 'Concluída' : 'Pendente'}</p>
+          {action.protection && <p>{action.protection}</p>}
+          {action.origins && <ul>{Object.entries(action.origins).map(([origin, count]) => <li key={origin}>{origin} · {count}</li>)}</ul>}
+          {action.responsible && <p>Responsável: {action.responsible}. Medida: {action.measure}</p>}
+          {action.completed && <button onClick={() => download(`/actions/${action.id}/evidence`, action.evidence)}>Baixar evidência</button>}
+          {!technical && !action.completed && <ActionForm key={action.revision} action={action} alternatives={data.alternatives} busy={busy} save={save} />}
+        </div>)}
+      </section>}
+      {data.scopes?.map((scope) => <details key={scope.id || 'company'}>
+        <summary>{scope.name} · {scope.base} respostas válidas</summary>
+        {scope.reports?.map((r) => <div key={r.type}><strong>{reports[r.type]} · sob apuração</strong>
+          {r.protection && <p>{r.protection}</p>}{r.origins && <ul>{Object.entries(r.origins).map(([label, n]) => <li key={label}>{label} · {n}</li>)}</ul>}
+        </div>)}
+        {scope.indicators?.length > 0 && <Indicators rows={scope.indicators} />}
+        {scope.risks?.length > 0 && <section><h5>Matriz e inventário</h5>
+          <p>P é a probabilidade, S é a severidade. P igual a zero indica prevalência desfavorável zero na base válida.</p>
+          {scope.risks.map((risk) => {
+            const reviews = (data.reviews ?? []).filter((r) => r.sector === (scope.id || '') && r.hazard === risk.name);
+            return <details key={risk.name}><summary>{risk.name} · {reviews[0]?.level || risk.level}{risk.underReview && ' · Sob apuração'}</summary>
+              <p>Cálculo original: {risk.level} · P {risk.probability} × S {risk.severity} · prevalência {risk.prevalence}%</p>
+              {reviews.map((r) => <p key={r.revision}>Revisão {r.revision} · {r.author} · {new Date(r.at).toLocaleString('pt-BR')} · {r.level}
+                <br />{r.source} · {r.justification}<br />Evidência: {r.evidence}</p>)}
+              {technical && <ReviewForm key={reviews[0]?.revision || 0} scope={scope} risk={risk} last={reviews[0]} busy={busy} save={save} />}
+            </details>;
+          })}
+        </section>}
+      </details>)}
+      {['executivo', 'tecnico'].map((type) => <button type="button" key={type} onClick={() => download(`/export/${type}`, `extrato-${type}.html`)}>
+        Baixar extrato {type === 'tecnico' ? 'técnico' : 'executivo'}
+      </button>)}
+    </>}
+  </div>;
+}
+
+function Indicators({ rows }) {
+  const dimensions = rows.filter((r) => r.id.startsWith('V'));
+  const exposures = rows.filter((r) => r.direction === 'exposicao');
+  function row(r) {
+    return <li key={r.id}>{r.name} · {r.class} · base {r.base} · desfavorável {r.unfavorablePercent}%
+      {r.mean != null && <> · escore {r.mean}/100 · soma média {r.meanSum} · {r.direction === 'risco' ? 'risco' : 'proteção'}</>}</li>;
+  }
+  return <section><h5>Resultados do questionário</h5>
+    {[...new Set(dimensions.map((r) => r.domain))].map((domain) => <div key={domain}><strong>{domain}</strong>
+      <ul>{dimensions.filter((r) => r.domain === domain).map(row)}</ul></div>)}
+    {exposures.length > 0 && <div><strong>Comportamentos ofensivos</strong><ul>{exposures.map(row)}</ul></div>}
+    <details><summary>Subdimensões</summary><ul>{rows.filter((r) => r.id.startsWith('D')).map(row)}</ul></details>
+  </section>;
+}
+
+function ReviewForm({ scope, risk, last, busy, save }) {
+  return <form onSubmit={(event) => {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    save('/reviews', { ...fields, hazard: risk.name, sector: scope.id || '', revision: last?.revision || 0 });
+  }}>
+    <label>Nível revisado<select name="level" defaultValue={last?.level || risk.level}>{levels.map((v) => <option key={v}>{v}</option>)}</select></label>
+    <label>Fonte<select name="source">{['Observação direta', 'Entrevista', 'Análise documental', 'Outra fonte técnica'].map((v) => <option key={v}>{v}</option>)}</select></label>
+    <label>Justificativa<textarea name="justification" required maxLength={2000} /></label>
+    <label>Referência da evidência<input name="evidence" required maxLength={2000} /></label>
+    <button disabled={busy}>Registrar revisão técnica</button>
+  </form>;
+}
+
+function ActionForm({ action, alternatives, busy, save }) {
+  const [error, setError] = useState('');
+  return <form onSubmit={async (event) => {
+    event.preventDefault(); setError('');
+    const form = new FormData(event.currentTarget);
+    const file = form.get('file');
+    const complete = event.nativeEvent.submitter?.value === 'complete';
+    const body = { responsible: form.get('responsible'), measure: form.get('measure'), complete, revision: action.revision };
+    if (complete) {
+      if (!file?.size || file.size > 4 * 1024 * 1024) { setError('Anexe uma evidência de até 4 MiB para concluir.'); return; }
+      try {
+        const base64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(',')[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+        body.evidence = { name: file.name, data: base64 };
+      } catch { setError('Não foi possível ler a evidência.'); return; }
+    }
+    save(`/actions/${action.id}`, body);
+  }}>
+    <label>Responsável<input name="responsible" required maxLength={200} defaultValue={action.responsible} /></label>
+    <label>Medida adotada (selecione ou escreva outra)<input name="measure" list={`measures-${action.id}`} required maxLength={2000} defaultValue={action.measure} /></label>
+    <datalist id={`measures-${action.id}`}>{alternatives.map((a) => <option key={a} value={a} />)}</datalist>
+    <label>Evidência de conclusão<input name="file" type="file" /></label>
+    <button disabled={busy} value="save">Salvar medida</button><button disabled={busy} value="complete">Concluir com evidência</button>
+    {error && <p role="alert">{error}</p>}
+  </form>;
+}

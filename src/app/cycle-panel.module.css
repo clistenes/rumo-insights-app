@@ -1,0 +1,20 @@
+.panel {
+  border-top: 1px solid #bfcec4;
+  padding-top: .5rem;
+}
+.panel details { margin: 1rem 0; }
+.panel summary { cursor: pointer; }
+.panel textarea { font: inherit; padding: .5rem; }
+.cycle {
+  background: white;
+  border: 1px solid #cadacd;
+  padding: 1rem;
+  margin: .75rem 0;
+  border-radius: .5rem;
+  overflow-wrap: anywhere;
+}
+.cycle h4 { margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.invite { display: grid; gap: .5rem; margin-top: .75rem; }
+.invite input { min-width: 0; width: 100%; box-sizing: border-box; }
+.panel input, .panel textarea { max-width: 100%; box-sizing: border-box; }

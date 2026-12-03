@@ -39,3 +39,26 @@ Carregue os [dados da demonstração](../bd/README.md#dados-fictícios-da-etapa-
 2. Selecione **Administração Rumo** e revogue o vínculo entre a consultoria e Alfa. Abra novamente a visão da consultoria ou clique em **Atualizar acesso** em outra aba que já o exiba. A lista deixa de mostrar Alfa.
 3. Para restaurar o cenário de demonstração, volte a **Administração Rumo**, selecione Horizonte e Alfa e clique em **Vincular à carteira**.
 4. Selecione **Administração Alfa** ou **Administração Beta** para consultar e cadastrar contatos da respectiva empresa fictícia.
+
+## Conferir a coleta e a adesão
+
+Aplique as [cargas fictícias das etapas 1 e 2](../bd/README.md#dados-fictícios-da-etapa-2) e abra a página inicial de desenvolvimento.
+
+1. Escolha **Administração Alfa** e abra **Ciclos e adesão → Preparar novo ciclo**. Informe finalidade, elegíveis e prazo futuro. Para coletar por setor, distribua o total entre os setores. Para coletar na empresa toda, deixe as populações setoriais em branco.
+2. Clique em **Iniciar teste**. Use o convite apresentado e envie uma resposta fictícia. É possível ajustar as perguntas complementares e a mensagem final na configuração do rascunho. Iniciar outro teste gera uma cópia vazia com essa configuração e encerra o teste anterior.
+3. Clique em **Abrir coleta oficial** ou informe um horário em **Agendar abertura**. O convite antecipado começa a aceitar respostas quando o servidor abre o ciclo. Na abertura oficial, o contador começa em zero e o convite de teste deixa de aceitar respostas.
+4. Distribua o link coletivo ou o QR Code exibido. O link coletivo de um ciclo setorial permite escolher um setor da abrangência. Em **Convite com setor predefinido**, gere um link que já traz o setor. **Substituir convite** gera outro link coletivo. **Revogar convites** desativa todos os links daquele ciclo.
+5. No questionário, leia o termo, inicie e preencha os 40 itens. Ao concluir, **Iniciar para outra pessoa** abre uma sessão limpa no mesmo aparelho.
+6. Na administração da Alfa, abra **Acesso do RH de acompanhamento**, selecione a conta e conceda acesso. Em outra aba, escolha **RH de acompanhamento Alfa**. Confira concluídos, elegíveis e percentual. Após revogar, clique em **Atualizar adesão** nessa mesma aba. A consulta também se atualiza a cada 15 segundos.
+7. Suspenda, retome ou encerre a coleta e confira o comportamento do convite. O fim do prazo interrompe novos envios. Prorrogar um ciclo com prazo vencido restabelece a coleta que estava aberta. Uma coleta suspensa exige também a retomada.
+
+O convite aponta para a origem usada no navegador. No Compose padrão, `localhost` identifica o próprio PC. O roteiro em um segundo aparelho depende de um ambiente que exponha o frontend e a API a esse aparelho e autorize a origem correspondente.
+
+## Conferir a apuração
+
+Aplique a [carga da etapa 3](../bd/README.md#apuração-da-etapa-3). Na página inicial, selecione **Revisão técnica Alfa**, abra um ciclo oficial encerrado e expanda **Apuração e encaminhamentos**. Ciclos com o nome *Aceite de apuração* são criados pelo teste HTTP da API.
+
+1. Confira os resultados da empresa e os setores divulgáveis. A tela mostra as dimensões por domínio, as subdimensões e a mesma avaliação usada na matriz e no inventário. Quando a empresa possui menos de cinco válidas e há relato, a apuração apresenta somente o aviso geral.
+2. Libere **Resultados do questionário**. Em outra aba, use **Administração Alfa** para consultar o que foi liberado. Volte ao perfil técnico para liberar **Matriz e inventário**. Uma revisão de perigo exige fonte, justificativa e referência de evidência. A revisão preserva o cálculo original e exige nova liberação da matriz.
+3. Na administração da Alfa, confira o plano obrigatório e registre responsável e medida. Para concluir, selecione uma evidência de até 4 MiB e use **Concluir com evidência**. A empresa e a revisão técnica atribuída podem baixar o arquivo.
+4. Os botões **Baixar extrato executivo** e **Baixar extrato técnico** produzem arquivos HTML conforme a permissão e a liberação atuais. O navegador pode abri-los diretamente.

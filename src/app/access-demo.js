@@ -2,11 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import styles from './access-demo.module.css';
+import CyclePanel from './cycle-panel';
+import { request } from './demo-request';
 
 const profiles = [
   { name: 'Consultoria Horizonte', token: 'rumo-demo-parceira', mode: 'partner' },
   { name: 'Administração Rumo', token: 'rumo-demo-admin', mode: 'rumo' },
   { name: 'Administração Alfa', token: 'rumo-demo-alfa', mode: 'client' },
+  { name: 'Revisão técnica Alfa', token: 'rumo-demo-review-alfa', mode: 'reviewer' },
+  { name: 'RH de acompanhamento Alfa', token: 'rumo-demo-rh-alfa', mode: 'monitor' },
   { name: 'Administração Beta', token: 'rumo-demo-beta', mode: 'client' },
 ];
 
@@ -53,6 +57,7 @@ function Workspace({ profile, apiBaseURL }) {
       setSnapshot(await loadWorkspace(apiBaseURL, profile));
       setMessage(success);
     } catch (error) {
+      if ([401, 403, 404].includes(error.status)) setSnapshot(null);
       setMessage(error.message);
     } finally {
       setBusy(false);
@@ -110,6 +115,9 @@ function Workspace({ profile, apiBaseURL }) {
               </form>
             </>
           )}
+          {(managesPeople || profile.mode === 'monitor' || profile.mode === 'reviewer') && clientID && (
+            <CyclePanel key={clientID} base={apiBaseURL} profile={profile} org={clientID} />
+          )}
           {managesPeople && clientID && (
             <>
               <h3>Pessoas</h3>
@@ -146,15 +154,4 @@ async function loadWorkspace(base, profile, signal) {
   const people = profile.mode === 'client' && organizations.length
     ? await request(base, profile, `/organizations/${organizations[0].id}/people`, { signal }) : [];
   return { organizations, assignments, people };
-}
-
-async function request(base, profile, path, { method = 'GET', body, signal } = {}) {
-  const headers = { Authorization: `Bearer ${profile.token}` };
-  if (body) headers['Content-Type'] = 'application/json';
-  const response = await fetch(new URL(`/v1${path}`, base), {
-    method, headers, body: body && JSON.stringify(body), signal,
-  });
-  if (!response.ok) throw new Error((await response.text()).trim());
-  if (response.status === 204) return null;
-  return response.json();
 }
