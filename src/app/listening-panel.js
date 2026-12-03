@@ -46,7 +46,7 @@ function Listening({ base, profile, path, scopes }) {
     setBusy(true);
     try {
       await request(base, profile, path, { method: 'POST', body: {
-        sector: row.sector, theme: row.theme, revision: row.revision, action, ...fields,
+        basis: row.basis, fieldVersion: row.fieldVersion, sector: row.sector, theme: row.theme, revision: row.revision, action, ...fields,
       } });
       setMessage({ review: 'Revisão salva. A síntese aguarda liberação.', release: 'Síntese liberada para a cliente.', withhold: 'Liberação retirada.' }[action]);
     } catch (error) { setMessage(error.message); }
@@ -58,14 +58,14 @@ function Listening({ base, profile, path, scopes }) {
     {technical && <FieldworkPanel base={base} profile={profile} path={path} scopes={scopes} />}
     {rows?.length === 0 && <p>{technical ? 'Nenhum tema com base divulgável neste ciclo.' : 'Nenhuma síntese liberada para consulta.'}</p>}
     {technical && rows?.length > 0 && <p>O agrupamento local identifica menções por palavras-chave. Confira o contexto, inclusive elogios e negações, antes de liberar a síntese.</p>}
-    {rows?.map((row) => <article className={styles.card} key={row.sector + row.theme}>
+    {rows?.map((row) => <article className={styles.card} key={row.basis + row.sector + row.theme}>
       <h5>{row.theme} · {row.scope}</h5>
-      <p>{row.people} de {row.writers} pessoas que escreveram mencionaram o tema. O recorte teve {row.completed} questionários concluídos.</p>
+      {row.basis === 'fieldwork' ? <p>Escuta de campo{technical && <> · {row.people} de {row.fieldParticipants} participantes de campo</>}</p> : <p>{row.people} de {row.writers} pessoas que escreveram mencionaram o tema. O recorte teve {row.completed} questionários concluídos.</p>}
       {row.synthesis && <><p>{row.synthesis}</p><p>Fontes da revisão · {row.sources.join(', ')}</p></>}
       {technical && <>
-        <p>{row.released ? 'Síntese liberada' : row.revision ? 'Revisada, aguardando liberação' : 'Aguardando revisão humana'}</p>
-        <Review key={row.revision} row={row} busy={busy} change={change} />
-        {row.revision > 0 && <button disabled={busy} type="button" onClick={() => change(row, row.released ? 'withhold' : 'release')}>
+        <p>{row.needsReview ? 'Fontes de campo atualizadas. Revise a síntese novamente.' : row.released ? 'Síntese liberada' : row.revision ? 'Revisada, aguardando liberação' : 'Aguardando revisão humana'}</p>
+        <Review key={row.revision + ":" + (row.fieldVersion || 0)} row={row} busy={busy} change={change} />
+        {row.revision > 0 && !row.needsReview && <button disabled={busy} type="button" onClick={() => change(row, row.released ? 'withhold' : 'release')}>
           {row.released ? 'Retirar liberação da síntese' : 'Liberar síntese para a cliente'}
         </button>}
       </>}
@@ -83,12 +83,13 @@ function Review({ row, busy, change }) {
       <label>Síntese para a cliente
         <textarea name="synthesis" required maxLength={2000} defaultValue={row.synthesis} />
       </label>
+      {row.basis === 'fieldwork' && <p>Confira o tema e as fontes de campo que acompanharão a síntese · {row.sources.join(', ')}.</p>}
       <p>Descreva o contexto coletivo e as sugestões. Omita nomes, citações literais e detalhes que identifiquem pessoas.</p>
-      <fieldset><legend>Outras fontes consideradas na revisão</legend>
+      {row.basis === 'survey' && <fieldset><legend>Outras fontes consideradas na revisão</legend>
         {additionalSources.map((source) => <label key={source}>
           <input type="checkbox" name="source" value={source} defaultChecked={row.sources?.includes(source)} /> {source}
         </label>)}
-      </fieldset>
+      </fieldset>}
       <button disabled={busy}>Salvar revisão</button>
     </form>
   </details>;
