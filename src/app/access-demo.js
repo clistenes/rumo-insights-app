@@ -23,6 +23,7 @@ import MethodPanel from './method-panel';
 import LibraryPanel from './library-panel';
 import ComparisonPanel from './comparison-panel';
 import MonitoringPanel from './monitoring-panel';
+import SellerCatalog from './seller-catalog';
 import CycleRequests from './cycle-requests';
 import CyclePanel from './cycle-panel';
 import { request } from './demo-request';
@@ -126,6 +127,7 @@ function Workspace({ profile, apiBaseURL }) {
           {managesPeople && companyModules && <ModulePanels panels={{v8dashboard:label=><ExecutiveDashboard label={label} base={apiBaseURL} profile={profile} org={clientID} writable={writable}/>}}/>}
           {(managesPortfolio || commercial || profile.mode==='partner-admin') && <AuditPanel base={apiBaseURL} profile={profile}/>}
           {(managesPortfolio || profile.mode==='partner-admin') && <TransferPanel base={apiBaseURL} profile={profile}/>}
+          {(managesPortfolio || commercial || profile.mode==='partner-admin') && <SellerCatalog base={apiBaseURL} profile={profile}/>}
           {(managesPortfolio || commercial) && <><CycleRequests base={apiBaseURL} profile={profile}/><NoticePanel base={apiBaseURL} profile={profile} label="Avisos comerciais"/></>}
           {['partner-admin','consultant'].includes(profile.mode) && <NoticePanel base={apiBaseURL} profile={profile} label="Avisos da consultoria"/>}
           {profile.mode==='partner-admin' && <PartnerPanel base={apiBaseURL} profile={profile} onChange={()=>run(async()=>{})}/>}
