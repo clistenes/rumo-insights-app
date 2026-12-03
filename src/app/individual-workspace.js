@@ -1,6 +1,7 @@
 'use client';
 
 import {IndividualProject} from './individual-plans';
+import Structure from './journey-structure';
 import JourneyFiles from './journey-files';
 import AssignmentForm from './journey-assignment-form';
 import PreliminaryRecords from './preliminary-records';
@@ -70,6 +71,7 @@ function Journey({base,path,version,refresh,preliminary,team=false}){
   const [choice,setChoice]=useState(''),[error,setError]=useState('');
   if(!data)return <p role="status">{message || 'Consultando a Jornada…'}</p>;
   const tasks=data.activities,task=tasks.find(t=>t.id===choice) || tasks.find(t=>t.id===data.next?.id) || tasks[0];
+  const stage=data.stages?.find(s=>s.name===task?.stage);
   function privateDraft(command){
     return individualJSON(base,path+'/drafts/'+encodeURIComponent(task.id),command?{method:'POST',body:command}:{});
   }
@@ -95,6 +97,8 @@ function Journey({base,path,version,refresh,preliminary,team=false}){
     {!data.started && (data.canWrite?<button disabled={busy} onClick={start}>Iniciar Jornada deste ciclo</button>:<p>Jornada ainda não iniciada.</p>)}
     {task && <><label>Atividade <select value={task.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {tasks.map(t=><option key={t.id} value={t.id}>{t.stage} · {t.name}</option>)}</select></label>
+      {stage && <details key={stage.name}><summary>Orientações da etapa · {stage.name}</summary>
+        {[['Propósito',stage.purpose],['Resultado esperado',stage.outcome],['Fundamento',stage.basis],['Exemplo',stage.example],['Erro a evitar',stage.mistake]].filter(([,value])=>value).map(([label,value])=><p key={label}><strong>{label}</strong> · {value}</p>)}</details>}
       <h4>{task.name}</h4><p>{task.guide}</p><p>Exemplo de evidência · {task.evidence}</p>
       <p>{progress[task.status]}{task.responsible && ' · '+task.responsible}{task.due && ' · prazo '+date(task.due)}</p>
       {task.id==='1.4' && preliminary && <button type="button" id={'journey-preliminary-'+data.id} onClick={()=>{
@@ -102,6 +106,11 @@ function Journey({base,path,version,refresh,preliminary,team=false}){
         const target=document.getElementById('preliminary-'+data.id);
         if(target){target.open=true;target.querySelector('summary')?.focus();target.scrollIntoView({block:'center'});}
       }}>Abrir levantamento preliminar</button>}
+      {!team && data.canWrite && stage && <Structure key={'structure-'+task.id} stage={{...stage,activities:tasks.filter(t=>t.stage===stage.name)}}
+        task={task} revision={data.structureRevision} save={async input=>{
+          if(!allowJourneyNavigation())throw new Error('A edição da atividade continua aberta.');
+          try{await write('structure',input);setChoice(input.activity);}catch(e){if(e.status===409)refresh();throw e;}
+        }}/>}
       {data.canWrite && task.editable && <ActivityForm key={task.id} task={task} current={task} reload={refresh} privateDraft={privateDraft}
         save={async (fields,revision)=>{setChoice(task.id);await privateDraft({action:'publish',revision,fields});refresh();}}/>}
       <JourneyFiles key={'files-'+task.id} access={files} activities={tasks} task={task} editable={data.canWrite && task.editable}
