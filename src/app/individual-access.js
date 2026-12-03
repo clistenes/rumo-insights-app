@@ -11,6 +11,12 @@ const roleNames={rumo_admin:'Administração Rumo',partner_admin:'Gestão da par
 export default function IndividualAccess({base}){
   const [profile,setProfile]=useState(null),[ready,setReady]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
   const query=useRef(null);
+  const [invitation,setInvitation]=useState('');
+  useEffect(()=>{
+    function read(){const id=new URLSearchParams(window.location.hash.slice(1)).get('convite') || '';
+      setInvitation(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)?id:'');}
+    read();window.addEventListener('hashchange',read);return ()=>window.removeEventListener('hashchange',read);
+  },[]);
   const load=useCallback(async(signal)=>{
     try{
       const r=await fetch(new URL('/auth/session',base),{credentials:'include',cache:'no-store',signal});
@@ -51,8 +57,9 @@ export default function IndividualAccess({base}){
   }
   return <section aria-label="Acesso individual"><h2>Acesso individual</h2>
     {!ready && <p>Consultando sessão…</p>}
-    {ready && !profile && <form action={new URL('/auth/login',base).href} method="post">
-      <button>Entrar com minha conta</button></form>}
+    {ready && (!profile || invitation) && <form action={new URL('/auth/login',base).href} method="post">
+      {invitation && <><input type="hidden" name="invitation" value={invitation}/><p>Para aceitar, entre no provedor com o endereço de e-mail que recebeu o convite.</p></>}
+      <button>{invitation?'Aceitar convite e entrar':'Entrar com minha conta'}</button></form>}
     {profile && <><p>{profile.name}</p><IndividualWorkspace base={base} grants={profile.grants}/><h3>Acessos ativos</h3>
       <ul>{profile.grants.map(g=><li key={g.organization+g.role}>{g.name} · {roleNames[g.role] || g.role}</li>)}</ul>
       <button disabled={busy} onClick={()=>logout(false)}>Sair deste dispositivo</button>

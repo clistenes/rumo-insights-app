@@ -1,5 +1,6 @@
 'use client';
 
+import IndividualInvitations from './individual-invitations';
 import {useEffect,useState} from 'react';
 
 const states={draft:'Em preparação',scheduled:'Agendada',open:'Aberta',suspended:'Suspensa',expired:'Prazo vencido',closed:'Encerrada'};
@@ -32,6 +33,7 @@ export default function IndividualWorkspace({base,grants}){
     {owners.length>1?<label>Empresa <select value={org.organization} onChange={e=>setChoice(e.target.value)}>
       {owners.map(o=><option key={o.organization} value={o.organization}>{o.name}</option>)}</select></label>:<p>{org.name}</p>}
     <Cycles key={org.organization} base={base} path={'/auth/organizations/'+org.organization+'/dashboard'}/>
+    <IndividualInvitations base={base} org={org.organization}/>
   </section>;
 }
 function Cycles({base,path}){
