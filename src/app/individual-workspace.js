@@ -1,8 +1,9 @@
 'use client';
 
+import PreliminaryRecords from './preliminary-records';
 import ActivityForm, {statuses as progress} from './journey-activity-form';
 import IndividualInvitations from './individual-invitations';
-import {useEffect,useState} from 'react';
+import {useCallback,useEffect,useState} from 'react';
 
 const states={draft:'Em preparação',scheduled:'Agendada',open:'Aberta',suspended:'Suspensa',expired:'Prazo vencido',closed:'Encerrada'};
 const date=value=>value?.split('-').reverse().join('/');
@@ -46,7 +47,18 @@ function Cycles({base,path}){
       {data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <Cycle key={cycle.id} base={base} path={path+'/'+cycle.id}/></>}</>;
 }
+async function individualJSON(base,path,options={}){
+  const r=await fetch(new URL(path,base),{method:options.method || 'GET',credentials:'include',cache:'no-store',signal:options.signal,
+    ...(options.body && {headers:{'Content-Type':'application/json'},body:JSON.stringify(options.body)})});
+  if(!r.ok){
+    const e=new Error((await r.text()).trim() || 'Falha ao consultar ou atualizar o ciclo.');
+    e.status=r.status;throw e;
+  }
+  if(r.status!==204)return r.json();
+}
+
 function Cycle({base,path}){
+  const preliminary=useCallback(options=>individualJSON(base,path+'/preliminary',options),[base,path]);
   const [version,setVersion]=useState(0);
   const {data,message}=useRecord(base,path,version);
   const [open,setOpen]=useState(false);
@@ -56,24 +68,23 @@ function Cycle({base,path}){
     {j?.next && <p>{j.next.name}{j.next.due && ' · prazo '+date(j.next.due)}</p>}
     {j?.assignedToMe && <p>Esta atividade foi atribuída a você.</p>}
     <button aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'Fechar Jornada':'Consultar Jornada'}</button>
-    {open && <Journey base={base} path={path+'/journey'} version={version} refresh={()=>setVersion(v=>v+1)}/>}
+    {open && <Journey preliminary={data.preliminaryAvailable} base={base} path={path+'/journey'} version={version} refresh={()=>setVersion(v=>v+1)}/>}
   </section>}
+    {data.preliminaryAvailable && <PreliminaryRecords access={preliminary} editable={data.canWrite} cycleId={data.id} poll/>}
     <h3>Visão geral</h3><p>Coleta · {states[data.status]}</p>
     {j && <p>Jornada · {j.done} de {j.total} atividades resolvidas.</p>}
     {plan && <p>Plano de ação · {plan.measures} medidas · {plan.completed} de {plan.executions} execuções concluídas · {plan.overdue} atrasadas · {plan.pendingProof} com evidência pendente.</p>}
     <p>{data.matrixReleased?'Matriz de risco liberada.':'Classificação de risco ainda indisponível.'}</p>
   </>;
 }
-function Journey({base,path,version,refresh}){
+function Journey({base,path,version,refresh,preliminary}){
   const {data,message}=useRecord(base,path,version);
   const [busy,setBusy]=useState(false);
   const [choice,setChoice]=useState(''),[error,setError]=useState('');
   if(!data)return <p role="status">{message || 'Consultando a Jornada…'}</p>;
   const tasks=data.activities,task=tasks.find(t=>t.id===choice) || tasks.find(t=>t.id===data.next?.id) || tasks[0];
   async function write(endpoint,body){
-    const r=await fetch(new URL(path+'/'+endpoint,base),{method:'POST',credentials:'include',
-      ...(body && {headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
-    if(!r.ok){const e=new Error((await r.text()).trim() || 'Falha ao salvar a Jornada.');e.status=r.status;throw e;}
+    await individualJSON(base,path+'/'+endpoint,{method:'POST',body});
     refresh();
   }
   async function start(){
@@ -96,6 +107,11 @@ function Journey({base,path,version,refresh}){
       {tasks.map(t=><option key={t.id} value={t.id}>{t.stage} · {t.name}</option>)}</select></label>
       <h4>{task.name}</h4><p>{task.guide}</p><p>Exemplo de evidência · {task.evidence}</p>
       <p>{progress[task.status]}{task.responsible && ' · '+task.responsible}{task.due && ' · prazo '+date(task.due)}</p>
+      {task.id==='1.4' && preliminary && <button type="button" id={'journey-preliminary-'+data.id} onClick={()=>{
+        setChoice(task.id);
+        const target=document.getElementById('preliminary-'+data.id);
+        if(target){target.open=true;target.querySelector('summary')?.focus();target.scrollIntoView({block:'center'});}
+      }}>Abrir levantamento preliminar</button>}
       {data.canWrite && <ActivityForm key={task.id} task={task} current={task} reload={refresh}
         save={async fields=>{setChoice(task.id);await write('activities',fields);}}/>}
       {task.history.length>0 && <details><summary>Histórico da atividade ({task.history.length})</summary>
