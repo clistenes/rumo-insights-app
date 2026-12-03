@@ -1,5 +1,7 @@
 'use client';
 
+import AssistedQuotes from './assisted-quotes';
+
 import { useEffect, useState } from 'react';
 import styles from './access-demo.module.css';
 import { MemberPlans } from './execution-plan';
@@ -134,6 +136,7 @@ function Workspace({ profile, apiBaseURL }) {
           {managesPortfolio && <EditionAdmin base={apiBaseURL} profile={profile}/>}
           {managesPortfolio && <HelpAdmin base={apiBaseURL} profile={profile} organizations={organizations}/>}
           {managesPortfolio && <ModuleDesk base={apiBaseURL} profile={profile} organizations={organizations}/>}
+          {managesPeople && !restricted && clientID && <AssistedQuotes base={apiBaseURL} profile={profile} org={clientID}/>}
           {managesPeople && <ContractNotice view={contract}/>}
           {contract?.access==='signed_only' && <SignedDownloads base={apiBaseURL} profile={profile} org={clientID}/>}
           {(managesPortfolio || commercial || (managesPeople && !restricted)) && <CapacityPanel base={apiBaseURL} profile={profile} organizations={organizations} assignments={assignments}/>}

@@ -1,5 +1,7 @@
 'use client';
 
+import AssistedQuotes from './assisted-quotes';
+
 import { useEffect, useState } from 'react';
 import {ChannelDesk} from './external-channel';
 import {ContractEditor} from './contract-access';
@@ -59,6 +61,7 @@ export default function CapacityPanel({ base, profile, organizations, assignment
         </select></label>
       </>}
       {org && view && <>
+        {manage && <AssistedQuotes base={base} profile={profile} org={org}/>}
         <ChannelDesk key={org} base={base} profile={profile} org={org}/>
         {view.length === 0 && <p>Nenhum contrato de capacidade cadastrado.</p>}
         {view.map(c => <article key={c.id}>

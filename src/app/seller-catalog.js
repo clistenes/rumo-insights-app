@@ -7,8 +7,10 @@ export const offerKinds={evaluation:'Avaliação avulsa',subscription:'Assinatur
 export const offerUnits={evaluation:'Avaliação',month:'Mês',eligible:'Trabalhador elegível',organization:'Empresa',service:'Serviço',unit:'Unidade'};
 export function displayPrice(cents){return cents==null?'Sob consulta':new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(cents/100);}
 export function readCents(text){
-  const parts=/^(\d{1,10})(?:[,.](\d{1,2}))?$/.exec(text.trim());
-  return parts?Number(parts[1])*100+Number((parts[2] || '').padEnd(2,'0')):null;
+  const parts=/^(\d{1,14})(?:[,.](\d{1,2}))?$/.exec(text.trim());
+  if(!parts)return null;
+  const cents=Number(parts[1]+(parts[2] || '').padEnd(2,'0'));
+  return Number.isSafeInteger(cents)?cents:null;
 }
 
 export default function SellerCatalog({base,profile}){
