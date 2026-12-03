@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AssignmentNotice, RecentUpdates, Structure } from './journey-tools';
 import ProgramSummary from './program-summary';
 import JourneyEvidence from './journey-evidence';
 import { request } from './demo-request';
@@ -27,6 +28,17 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh }) {
   const summary = cycle.journey;
   const url = path + '/journey';
 
+  useEffect(() => {
+    function follow() {
+      const [module, id, activity] = window.location.hash.slice(1).split('/');
+      if (module === 'jornada' && id === cycle.id && activity) {
+        setOpen(true); setActive(activity);
+        window.requestAnimationFrame(() => panel.current?.scrollIntoView({ block:'start' }));
+      }
+    }
+    follow(); window.addEventListener('hashchange',follow);
+    return () => window.removeEventListener('hashchange',follow);
+  },[cycle.id]);
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
@@ -76,6 +88,13 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh }) {
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {data && <>
+        <RecentUpdates base={base} profile={profile} url={url} />
+        <label><input type="checkbox" checked={data.receiveUpdates} disabled={busy} onChange={async (e) => {
+          const receive = e.target.checked; setBusy(true);
+          try { await request(base,profile,url+'/preference',{method:'POST',body:{receive}}); setNotice('Preferência registrada.'); }
+          catch (err) { setError(err.message); }
+          finally { setBusy(false); setVersion((n) => n+1); }
+        }}/> Quero receber atualizações da Jornada</label>
         {data.startedAt ? <p>Iniciada em {new Date(data.startedAt).toLocaleDateString('pt-BR')} por {data.starter} · {data.done} de {data.total} atividades resolvidas.</p>
           : admin && <button type="button" disabled={busy} onClick={start}>Iniciar Jornada neste ciclo</button>}
         {data.startedAt && <p>Responsável geral · {data.coordinator || 'A definir'}</p>}
@@ -106,6 +125,13 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh }) {
           </details>
           <h5>{task.name}</h5><p>{task.guide}</p><p>Exemplo de evidência · {task.evidence}</p>
           {!member && task.name === 'Levantar perigos evidentes' && <button type="button" id={'journey-preliminary-' + cycle.id} onClick={goToPreliminary}>Abrir levantamento preliminar</button>}
+          {admin && <Structure key={task.id + ':' + data.structureRevision} stage={stage} task={task} revision={data.structureRevision}
+            save={async (fields) => {
+              await request(base,profile,url+'/structure',{method:'POST',body:fields});
+              setActive(fields.activity); setVersion((n) => n+1); await refresh();
+            }} />}
+          {admin && <AssignmentNotice key={active + ':' + data.accessRevision + ':' + (history[0]?.revision || 0)} cycle={cycle} task={task}
+            due={history[0]?.due} responsible={data.assignments.filter((a) => a.activity === active).map((a) => a.name).join(', ') || history[0]?.responsible} />}
           {data.assignments.filter((a) => a.activity === active).map((a) => <p key={a.account}>Pessoa designada · {a.name}</p>)}
           {admin && <Assignments key={active + ':' + data.accessRevision} base={base} profile={profile} path={path} data={data} task={task}
             changed={() => setVersion((n) => n + 1)} />}
