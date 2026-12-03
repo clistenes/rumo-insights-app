@@ -15,6 +15,7 @@ import JourneyPanel from './journey-panel';
 import PreliminaryPanel from './preliminary-panel';
 import { QRCodeSVG } from 'qrcode.react';
 import { request } from './demo-request';
+import PreparationFields,{cycleFields,questionLines} from './cycle-preparation';
 import styles from './cycle-panel.module.css';
 
 const statusLabels = {
@@ -112,21 +113,8 @@ export default function CyclePanel({ base, profile, org,label }) {
 
   function create(event) {
     event.preventDefault();
-    const fields = Object.fromEntries(new FormData(event.currentTarget));
-    fields.deadline = new Date(fields.deadline).toISOString();
-    fields.eligible = Number(fields.eligible);
-    fields.matrixSize = Number(fields.matrixSize);
-    fields.additionalQuestions = questionLines(fields.additionalQuestions);
-    fields.sectors = [];
-    for (const sector of sectors) {
-      const count = Number(fields[sector.id]);
-      if (count > 0) fields.sectors.push({ id: sector.id, eligible: count });
-      delete fields[sector.id];
-    }
-    if (fields.sectors.length && fields.eligible !== fields.sectors.reduce((n, s) => n + s.eligible, 0)) {
-      setMessage('A soma dos elegíveis por setor deve coincidir com o total do ciclo.');
-      return;
-    }
+    let fields;
+    try{fields=cycleFields(event.currentTarget,sectors);}catch(e){setMessage(e.message);return;}
     send(path, fields, 'Ciclo em preparação.', event.currentTarget);
   }
 
@@ -151,17 +139,7 @@ export default function CyclePanel({ base, profile, org,label }) {
       {manage && <details>
         <summary>Preparar novo ciclo</summary>
         <form onSubmit={create}>
-          <label>Nome do ciclo<input name="name" required maxLength={150} /></label>
-          <label>Finalidade<input name="purpose" required maxLength={500} /></label>
-          <label>Pessoas elegíveis na empresa<input type="number" name="eligible" required min="1" max="2147483647" /></label>
-          {sectors.length > 0 && <fieldset><legend>Distribuição por setor (opcional)</legend>
-            <p>Para coleta por setor, distribua o total de elegíveis entre os setores participantes.</p>
-            {sectors.map((s) => <label key={s.id}>{s.name}<input type="number" name={s.id} min="0" max="2147483647" /></label>)}
-          </fieldset>}
-          <label>Prazo da coleta<input type="datetime-local" name="deadline" required /></label>
-          <label>Matriz de risco<select name="matrixSize"><option value="4">4 × 4</option><option value="5">5 × 5</option></select></label>
-          <label>Perguntas complementares (opcionais, uma por linha)<textarea name="additionalQuestions" rows="3" /></label>
-          <label>Mensagem final personalizada (opcional)<textarea name="closingMessage" maxLength={1000} /></label>
+          <PreparationFields sectors={sectors}/>
           <button disabled={busy}>Criar ciclo</button>
         </form>
       </details>}
@@ -286,9 +264,7 @@ function overlaps(cycle, cycles) {
   });
 }
 
-function questionLines(value) {
-  return value.split('\n').map((q) => q.trim()).filter(Boolean);
-}
+
 
 function DraftSettings({ settings, busy, save }) {
   const [draft, setDraft] = useState(null);

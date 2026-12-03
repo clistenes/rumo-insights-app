@@ -2,6 +2,7 @@
 
 import {IndividualProject} from './individual-plans';
 import JourneyUpdates from './journey-updates';
+import IndividualCycleDraft from './individual-cycle-draft';
 import IndividualProgram from './individual-program';
 import Structure from './journey-structure';
 import JourneyFiles from './journey-files';
@@ -29,10 +30,11 @@ export default function IndividualWorkspace({base,grants}){
   </section>;
 }
 function Cycles({base,path,team}){
-  const {data,message}=useRecord(base,path);
   const [choice,setChoice]=useState(''),[version,setVersion]=useState(0);
+  const {data,message}=useRecord(base,path,version);
   const cycle=data?.find(c=>c.id===choice) || data?.[0];
   return <>{message && <p role="status">{message}</p>}
+    {!team && <IndividualCycleDraft base={base} path={path.replace(/\/dashboard$/,'/cycles/preparation')} created={id=>{setChoice(id);setVersion(v=>v+1);}}/>}
     {data?.length===0 && <p>Nenhum ciclo oficial disponível.</p>}
     {cycle && <><label>Ciclo do painel <select value={cycle.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
