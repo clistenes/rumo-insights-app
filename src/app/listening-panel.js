@@ -3,18 +3,19 @@
 import { useEffect, useState } from 'react';
 import { request } from './demo-request';
 import styles from './assessment-panel.module.css';
+import FieldworkPanel from './fieldwork-panel';
 
 const additionalSources = ['Entrevista', 'Observação', 'Grupo de discussão', 'Análise documental'];
 
-export default function ListeningPanel({ base, profile, path }) {
+export default function ListeningPanel({ base, profile, path, scopes }) {
   const [open, setOpen] = useState(false);
   return <details onToggle={(event) => setOpen(event.currentTarget.open)}>
     <summary>Escuta qualitativa</summary>
-    {open && <Listening key={profile.token + path} base={base} profile={profile} path={path + '/listening'} />}
+    {open && <Listening key={profile.token + path} base={base} profile={profile} path={path + '/listening'} scopes={scopes} />}
   </details>;
 }
 
-function Listening({ base, profile, path }) {
+function Listening({ base, profile, path, scopes }) {
   const technical = profile.mode === 'reviewer';
   const [rows, setRows] = useState(null);
   const [message, setMessage] = useState('');
@@ -54,6 +55,7 @@ function Listening({ base, profile, path }) {
 
   return <section>
     <p role="status">{message || (rows === null ? 'Consultando a escuta…' : '')}</p>
+    {technical && <FieldworkPanel base={base} profile={profile} path={path} scopes={scopes} />}
     {rows?.length === 0 && <p>{technical ? 'Nenhum tema com base divulgável neste ciclo.' : 'Nenhuma síntese liberada para consulta.'}</p>}
     {technical && rows?.length > 0 && <p>O agrupamento local identifica menções por palavras-chave. Confira o contexto, inclusive elogios e negações, antes de liberar a síntese.</p>}
     {rows?.map((row) => <article className={styles.card} key={row.sector + row.theme}>

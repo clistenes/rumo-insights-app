@@ -67,7 +67,7 @@ function Assessment({ base, profile, path }) {
     {data && !data.version && !data.notice && <p>Base quantitativa protegida por confidencialidade.</p>}
     {data?.version && <>
       <p>Método {data.version}</p>
-      <ListeningPanel base={base} profile={profile} path={path} />
+      <ListeningPanel base={base} profile={profile} path={path} scopes={data.scopes || []} />
       {technical && <button type="button" disabled={busy} onClick={() => save('/reprocess')}>Conferir reprocessamento</button>}
       {Object.entries(products).map(([kind, label]) => <p key={kind}>{label} · {data.release[kind] ? 'Liberado' : 'Aguardando liberação técnica'}{' '}
         {technical && <button type="button" disabled={busy} onClick={() => save('/release', { kind, release: !data.release[kind] })}>
