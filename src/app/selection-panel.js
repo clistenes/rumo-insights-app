@@ -7,6 +7,7 @@ import DocumentSelection from './document-selection';
 
 export default function SelectionPanel({base,profile,path,documents,refresh}){
   const access=useCallback((suffix,options)=>request(base,profile,path+'/selection'+suffix,options),[base,profile,path]);
+  const invites=useCallback((suffix,options)=>request(base,profile,path+'/invitations'+suffix,options),[base,profile,path]);
   return <DocumentSelection access={access} documents={documents} refresh={refresh} editable
-    invitation={selection=><InvitationPanel base={base} profile={profile} path={path} selection={selection}/>}/>;
+    invitation={selection=><InvitationPanel access={invites} selection={selection} demo/>}/>;
 }
