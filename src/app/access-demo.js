@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import styles from './access-demo.module.css';
 import { MemberPlans } from './execution-plan';
 import { MemberJourneys } from './journey-panel';
+import CapacityPanel from './capacity-panel';
 import MethodPanel from './method-panel';
 import LibraryPanel from './library-panel';
 import ComparisonPanel from './comparison-panel';
@@ -96,6 +97,7 @@ function Workspace({ profile, apiBaseURL }) {
       <p role="status">{busy ? 'Consultando…' : message}</p>
       {snapshot && (
         <>
+          {(managesPortfolio || managesPeople) && <CapacityPanel base={apiBaseURL} profile={profile} organizations={organizations} assignments={assignments}/>}
           {(profile.mode==='method' || profile.monitoring) && <MethodPanel base={apiBaseURL} profile={profile}/>}
           <h3>Organizações disponíveis ({organizations.length})</h3>
           {organizations.length ? <ul>{organizations.map((item) => (
