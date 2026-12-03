@@ -5,28 +5,11 @@ import AssignmentForm from './journey-assignment-form';
 import PreliminaryRecords from './preliminary-records';
 import ActivityForm, {statuses as progress} from './journey-activity-form';
 import IndividualInvitations from './individual-invitations';
-import {useCallback,useEffect,useState} from 'react';
+import {useRecord,individualJSON} from './individual-request';
+import {useCallback,useState} from 'react';
 
 const states={draft:'Em preparação',scheduled:'Agendada',open:'Aberta',suspended:'Suspensa',expired:'Prazo vencido',closed:'Encerrada'};
 const date=value=>value?.split('-').reverse().join('/');
-function useRecord(base,path,version=0){
-  const [result,setResult]=useState({path:'',data:null,message:''});
-  useEffect(()=>{
-    let active=true,seq=0;const controller=new AbortController();
-    async function load(){
-      const current=++seq;
-      try{
-        const response=await fetch(new URL(path,base),{credentials:'include',cache:'no-store',signal:controller.signal});
-        if(!response.ok)throw new Error(response.status===401?'Sua sessão expirou. Entre novamente.':response.status===404?'Este recurso está indisponível para a conta ou o contrato.':'Falha ao consultar a empresa.');
-        const data=await response.json();if(active&&current===seq)setResult({path,data,message:''});
-      }catch(e){if(active&&current===seq)setResult({path,data:null,message:e.message});}
-    }
-    load();const timer=setInterval(load,15000);window.addEventListener('focus',load);
-    return ()=>{active=false;controller.abort();clearInterval(timer);window.removeEventListener('focus',load);};
-  },[base,path,version]);
-  return result.path===path?result:{data:null,message:''};
-}
-
 export default function IndividualWorkspace({base,grants}){
   const companies=grants.filter(g=>g.role==='client_admin' || g.role==='journey_member' && !grants.some(a=>a.organization===g.organization && a.role==='client_admin'));
   const [choice,setChoice]=useState('');
@@ -51,17 +34,6 @@ function Cycles({base,path,team}){
       {team?<Journey key={cycle.id} team base={base} path={path+'/'+cycle.id} version={version} refresh={()=>setVersion(v=>v+1)}/>:
         <Cycle key={cycle.id} base={base} path={path+'/'+cycle.id}/>}</>}</>;
 }
-async function individualJSON(base,path,options={}){
-  const r=await fetch(new URL(path,base),{method:options.method || 'GET',credentials:'include',cache:'no-store',signal:options.signal,
-    ...(options.body && {headers:{'Content-Type':'application/json'},body:JSON.stringify(options.body)})});
-  if(!r.ok){
-    const e=new Error((await r.text()).trim() || 'Falha ao consultar ou atualizar o ciclo.');
-    e.status=r.status;throw e;
-  }
-  if(options.binary)return r.blob();
-  if(r.status!==204)return r.json();
-}
-
 function Cycle({base,path}){
   const preliminary=useCallback(options=>individualJSON(base,path+'/preliminary',options),[base,path]);
   const [version,setVersion]=useState(0);
