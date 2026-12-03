@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AssignmentNotice, RecentUpdates, Structure } from './journey-tools';
 import ProgramSummary from './program-summary';
 import JourneyEvidence from './journey-evidence';
+import { HelpPanel } from './help-panel';
+import { useModule } from './module-menu';
 import { request } from './demo-request';
 
 const statuses = { pending: 'Pendente', underway: 'Em andamento', completed: 'Realizada', inapplicable: 'Não se aplica' };
@@ -25,6 +27,7 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
   const admin = profile.mode === 'client';
   const member = profile.mode === 'member';
   const editable = admin || (member && (data?.editMode === 'all' || (data?.editMode === 'assigned' && data.assignedToMe.includes(active))));
+  const help = useModule("v7help");
   const summary = cycle.journey;
   const url = path + '/journey';
 
@@ -123,6 +126,7 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
             <p>Fundamento do roteiro {data.version} · {stage.basis}</p>
             <p>Exemplo · {stage.example}</p><p>Erro a evitar · {stage.mistake}</p>
           </details>
+          {help && <HelpPanel base={base} profile={profile} org={path.split('/')[2]} stage={data.stages.indexOf(stage)+1} label="Materiais desta etapa"/>}
           <h5>{task.name}</h5><p>{task.guide}</p><p>Exemplo de evidência · {task.evidence}</p>
           {!member && task.name === 'Levantar perigos evidentes' && <button type="button" id={'journey-preliminary-' + cycle.id} onClick={goToPreliminary}>Abrir levantamento preliminar</button>}
           {admin && <Structure key={task.id + ':' + data.structureRevision} stage={stage} task={task} revision={data.structureRevision}

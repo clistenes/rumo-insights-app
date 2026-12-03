@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import styles from './access-demo.module.css';
 import { MemberPlans } from './execution-plan';
 import { MemberJourneys } from './journey-panel';
+import { HelpAdmin, HelpPanel } from './help-panel';
 import ModuleDesk, { CompanyModules, ModulePanels } from './module-menu';
 import CapacityPanel from './capacity-panel';
 import MethodPanel from './method-panel';
@@ -98,6 +99,7 @@ function Workspace({ profile, apiBaseURL }) {
       <p role="status">{busy ? 'Consultando…' : message}</p>
       {snapshot && (
         <>
+          {managesPortfolio && <HelpAdmin base={apiBaseURL} profile={profile} organizations={organizations}/>}
           {managesPortfolio && <ModuleDesk base={apiBaseURL} profile={profile} organizations={organizations}/>}
           {(managesPortfolio || managesPeople) && <CapacityPanel base={apiBaseURL} profile={profile} organizations={organizations} assignments={assignments}/>}
           {(profile.mode==='method' || profile.monitoring) && <MethodPanel base={apiBaseURL} profile={profile}/>}
@@ -134,6 +136,7 @@ function Workspace({ profile, apiBaseURL }) {
           {profile.mode === 'curator' && <LibraryPanel base={apiBaseURL} profile={profile}/>}
           {clientID && !managesPortfolio && <CompanyModules key={clientID} base={apiBaseURL} profile={profile} org={clientID}>
             <ModulePanels panels={{
+              v7help: label => <HelpPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               ciclo: label => ['client','monitor','reviewer'].includes(profile.mode) && <CyclePanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               v7journey: () => profile.mode==='member' && <MemberJourneys base={apiBaseURL} profile={profile} org={clientID}/>,
               plano: () => profile.mode==='member' && <MemberPlans base={apiBaseURL} profile={profile} org={clientID}/>,
