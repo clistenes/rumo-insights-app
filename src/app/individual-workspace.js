@@ -1,5 +1,6 @@
 'use client';
 
+import JourneyFiles from './journey-files';
 import AssignmentForm from './journey-assignment-form';
 import PreliminaryRecords from './preliminary-records';
 import ActivityForm, {statuses as progress} from './journey-activity-form';
@@ -57,6 +58,7 @@ async function individualJSON(base,path,options={}){
     const e=new Error((await r.text()).trim() || 'Falha ao consultar ou atualizar o ciclo.');
     e.status=r.status;throw e;
   }
+  if(options.binary)return r.blob();
   if(r.status!==204)return r.json();
 }
 
@@ -81,6 +83,7 @@ function Cycle({base,path}){
   </>;
 }
 function Journey({base,path,version,refresh,preliminary,team=false}){
+  const files=useCallback((suffix,options)=>individualJSON(base,path+'/evidence'+suffix,options),[base,path]);
   const {data,message}=useRecord(base,path,version);
   const [busy,setBusy]=useState(false);
   const [choice,setChoice]=useState(''),[error,setError]=useState('');
@@ -117,6 +120,8 @@ function Journey({base,path,version,refresh,preliminary,team=false}){
       }}>Abrir levantamento preliminar</button>}
       {data.canWrite && task.editable && <ActivityForm key={task.id} task={task} current={task} reload={refresh}
         save={async fields=>{setChoice(task.id);await write('activities',fields);}}/>}
+      <JourneyFiles key={'files-'+task.id} access={files} activities={tasks} task={task} editable={data.canWrite && task.editable}
+        accessRevision={data.accessRevision} selectTask={setChoice} poll/>
       {!team && data.canWrite && <IndividualPermissions key={'access-'+task.id} base={base} path={path+'/permissions'} task={task} refresh={refresh}/>}
       {task.history.length>0 && <details><summary>Histórico da atividade ({task.history.length})</summary>
         {task.history.map(h=><article key={h.revision}><strong>{progress[h.status]} · revisão {h.revision}</strong>
