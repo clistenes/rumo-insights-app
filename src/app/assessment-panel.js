@@ -3,21 +3,23 @@
 import { useEffect, useState } from 'react';
 import { request } from './demo-request';
 import styles from './assessment-panel.module.css';
+import { useModule } from './module-menu';
 import ListeningPanel from './listening-panel';
 
 const reports = { D20: 'Assédio sexual', D21: 'Ameaças de violência', D22: 'Violência física', D23: 'Assédio moral' };
 const products = { survey_results: 'Resultados do questionário', risk_matrix: 'Matriz e inventário' };
 const levels = ['Baixo', 'Moderado', 'Alto', 'Crítico'];
 
-export default function AssessmentPanel({ base, profile, path }) {
+export default function AssessmentPanel({ base, profile, path, label }) {
   const [opened, setOpened] = useState(false);
   return <details className={styles.panel} onToggle={(e) => setOpened(e.currentTarget.open)}>
-    <summary>Apuração e encaminhamentos</summary>
+    <summary>{label || 'Apuração e encaminhamentos'}</summary>
     {opened && <Assessment base={base} profile={profile} path={path} />}
   </details>;
 }
 
 function Assessment({ base, profile, path }) {
+  const listening=useModule("escuta");
   const [revision, setRevision] = useState(0);
   const [data, setData] = useState(null);
   const [message, setMessage] = useState('');
@@ -76,7 +78,7 @@ function Assessment({ base, profile, path }) {
     {data && !data.version && !data.notice && <p>Base quantitativa protegida por confidencialidade.</p>}
     {data?.version && <>
       <p>Método {data.version}</p>
-      <ListeningPanel base={base} profile={profile} path={path} scopes={data.scopes || []} />
+      {listening && <ListeningPanel label={listening.label} base={base} profile={profile} path={path} scopes={data.scopes || []} />}
       {technical && <button type="button" disabled={busy} onClick={() => save('/reprocess')}>Conferir reprocessamento</button>}
       {Object.entries(products).map(([kind, label]) => <p key={kind}>{label} · {data.release[kind] ? 'Liberado' : 'Aguardando liberação técnica'}{' '}
         {technical && <button type="button" disabled={busy} onClick={() => save('/release', { kind, release: !data.release[kind] })}>

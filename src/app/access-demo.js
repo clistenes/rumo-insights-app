@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import styles from './access-demo.module.css';
 import { MemberPlans } from './execution-plan';
 import { MemberJourneys } from './journey-panel';
+import ModuleDesk, { CompanyModules, ModulePanels } from './module-menu';
 import CapacityPanel from './capacity-panel';
 import MethodPanel from './method-panel';
 import LibraryPanel from './library-panel';
@@ -97,6 +98,7 @@ function Workspace({ profile, apiBaseURL }) {
       <p role="status">{busy ? 'Consultando…' : message}</p>
       {snapshot && (
         <>
+          {managesPortfolio && <ModuleDesk base={apiBaseURL} profile={profile} organizations={organizations}/>}
           {(managesPortfolio || managesPeople) && <CapacityPanel base={apiBaseURL} profile={profile} organizations={organizations} assignments={assignments}/>}
           {(profile.mode==='method' || profile.monitoring) && <MethodPanel base={apiBaseURL} profile={profile}/>}
           <h3>Organizações disponíveis ({organizations.length})</h3>
@@ -129,14 +131,18 @@ function Workspace({ profile, apiBaseURL }) {
               </form>
             </>
           )}
-          {['client','curator','reviewer','partner'].includes(profile.mode) && <LibraryPanel base={apiBaseURL} profile={profile} org={clientID}/>}
-          {(managesPeople || profile.monitoring) && clientID && <><MonitoringPanel base={apiBaseURL} profile={profile} org={clientID}/><ComparisonPanel base={apiBaseURL} profile={profile} org={clientID}/>
-            <details><summary>Pesquisas pulso · previsto</summary><p>Pesquisas curtas para acompanhar temas específicos e medidas de prevenção. A coleta está prevista para uma etapa futura.</p></details></>}
-          {profile.mode === 'member' && clientID && <MemberPlans base={apiBaseURL} profile={profile} org={clientID} />}
-          {profile.mode === 'member' && clientID && <MemberJourneys base={apiBaseURL} profile={profile} org={clientID} />}
-          {(managesPeople || profile.mode === 'monitor' || profile.mode === 'reviewer') && clientID && (
-            <CyclePanel key={clientID} base={apiBaseURL} profile={profile} org={clientID} />
-          )}
+          {profile.mode === 'curator' && <LibraryPanel base={apiBaseURL} profile={profile}/>}
+          {clientID && !managesPortfolio && <CompanyModules key={clientID} base={apiBaseURL} profile={profile} org={clientID}>
+            <ModulePanels panels={{
+              ciclo: label => ['client','monitor','reviewer'].includes(profile.mode) && <CyclePanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
+              v7journey: () => profile.mode==='member' && <MemberJourneys base={apiBaseURL} profile={profile} org={clientID}/>,
+              plano: () => profile.mode==='member' && <MemberPlans base={apiBaseURL} profile={profile} org={clientID}/>,
+              v7monitor: label => (managesPeople || profile.monitoring) && <MonitoringPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
+              v8comparar: label => (managesPeople || profile.monitoring) && <ComparisonPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
+              v8pulso: label => (managesPeople || profile.monitoring) && <details><summary>{label}</summary><p>Pesquisas curtas para acompanhar temas específicos e medidas de prevenção. A coleta está prevista para uma etapa futura.</p></details>,
+              v8library: label => ['client','reviewer','partner'].includes(profile.mode) && <LibraryPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>
+            }}/>
+          </CompanyModules>}
           {managesPeople && clientID && (
             <>
               <h3>Pessoas</h3>

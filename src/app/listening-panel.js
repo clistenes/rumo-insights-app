@@ -7,10 +7,10 @@ import FieldworkPanel from './fieldwork-panel';
 
 const additionalSources = ['Entrevista', 'Observação', 'Grupo de discussão', 'Análise documental'];
 
-export default function ListeningPanel({ base, profile, path, scopes }) {
+export default function ListeningPanel({ base, profile, path, scopes, label }) {
   const [open, setOpen] = useState(false);
   return <details onToggle={(event) => setOpen(event.currentTarget.open)}>
-    <summary>Escuta qualitativa</summary>
+    <summary>{label || 'Escuta qualitativa'}</summary>
     {open && <Listening key={profile.token + path} base={base} profile={profile} path={path + '/listening'} scopes={scopes} />}
   </details>;
 }

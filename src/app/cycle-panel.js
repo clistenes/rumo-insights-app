@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ModulePanels, useModule } from './module-menu';
 import { PlanCounts } from './execution-plan';
 import FeedbackPanel from './feedback-panel';
 import ReportPanel from './report-panel';
@@ -21,7 +22,8 @@ const actions = {
   close: 'Encerrar', 'rotate-invite': 'Substituir convite',
 };
 
-export default function CyclePanel({ base, profile, org }) {
+export default function CyclePanel({ base, profile, org,label }) {
+  const audit=useModule("auditoria");
   const path = `/organizations/${org}/cycles`;
   const manage = profile.mode === 'client';
   const [cycles, setCycles] = useState([]);
@@ -137,7 +139,7 @@ export default function CyclePanel({ base, profile, org }) {
 
   return (
     <section className={styles.panel} aria-labelledby="cycles-heading">
-      <h3 id="cycles-heading">Ciclos e adesão</h3>
+      <h3 id="cycles-heading">{label || 'Ciclos e adesão'}</h3>
       {manage && <details>
         <summary>Preparar novo ciclo</summary>
         <form onSubmit={create}>
@@ -179,18 +181,18 @@ export default function CyclePanel({ base, profile, org }) {
           <p><strong>{cycle.completed}</strong> concluídos{cycle.eligible != null && ` de ${cycle.eligible} elegíveis`}
             {cycle.eligible > 0 && ` (${(100 * cycle.completed / cycle.eligible).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%)`}
           </p>
-          {cycle.mode === 'official' && profile.mode !== 'monitor' && <JourneyPanel base={base} cycle={cycle} profile={profile} path={`${path}/${cycle.id}`} refresh={refresh} />}
-          {cycle.mode==='official' && cycle.status==='closed' && ['reviewer','client'].includes(profile.mode) && <FeedbackPanel base={base} profile={profile} path={`${path}/${cycle.id}`} />}
-          {cycle.mode==='official' && cycle.status==='closed' && profile.mode==='reviewer' && <ReportPanel base={base} profile={profile} path={`${path}/${cycle.id}`} />}
-          {cycle.mode === 'official' && profile.mode !== 'monitor' && <DocumentsPanel base={base} profile={profile} path={`${path}/${cycle.id}`} />}
-          {manage && cycle.plan && <PlanCounts counts={cycle.plan} />}
-          {manage && cycle.mode === 'official' && <PreventionPanel refresh={refresh} base={base} profile={profile} cycle={cycle} path={`${path}/${cycle.id}`} />}
-          {cycle.mode === 'official' && profile.mode !== 'monitor' && <PreliminaryPanel base={base} profile={profile} cycleId={cycle.id} path={`${path}/${cycle.id}/preliminary`} />}
-          {cycle.mode === 'official' && profile.mode !== 'monitor' && (cycle.status === 'closed'
-            ? <AssessmentPanel base={base} profile={profile} path={`${path}/${cycle.id}/assessment`} />
-            : <p>Apuração disponível após o encerramento da coleta oficial.</p>)}
+          {cycle.mode === 'official' && profile.mode !== 'monitor' && <ModulePanels panels={{
+            v7journey: label => <JourneyPanel label={label} base={base} cycle={cycle} profile={profile} path={`${path}/${cycle.id}`} refresh={refresh}/>,
+            relatorio: () => cycle.status==='closed' && <><FeedbackPanel base={base} profile={profile} path={`${path}/${cycle.id}`}/>
+              {profile.mode==='reviewer' && <ReportPanel base={base} profile={profile} path={`${path}/${cycle.id}`}/>}</>,
+            fiscal: label => <DocumentsPanel label={label} base={base} profile={profile} path={`${path}/${cycle.id}`}/>,
+            plano: label => manage && <>{cycle.plan && <PlanCounts counts={cycle.plan}/>}<PreventionPanel label={label} refresh={refresh} base={base} profile={profile} cycle={cycle} path={`${path}/${cycle.id}`}/></>,
+            inventario: label => <PreliminaryPanel label={label} base={base} profile={profile} cycleId={cycle.id} path={`${path}/${cycle.id}/preliminary`}/>,
+            resultados: label => cycle.status==='closed' ? <AssessmentPanel label={label} base={base} profile={profile} path={`${path}/${cycle.id}/assessment`}/> :
+              <p>Apuração disponível após o encerramento da coleta oficial.</p>
+          }}/>}
           {manage && <>
-            <CycleHistory revision={historyRevision} base={base} profile={profile} path={`${path}/${cycle.id}/history`} />
+            {audit && <CycleHistory revision={historyRevision} base={base} profile={profile} path={`${path}/${cycle.id}/history`} />}
             <div className={styles.actions}>{commands.map((action) => <button type="button" key={action} disabled={busy}
               onClick={() => change(cycle, action)}>{actions[action]}</button>)}</div>
             {(active || cycle.status === 'scheduled') && invite?.id === cycle.id && <div className={styles.invite}>

@@ -6,10 +6,10 @@ import { request } from './demo-request';
 const outcomes={effective:'Eficaz',partial:'Parcialmente eficaz',ineffective:'Ineficaz',insufficient:'Evidências insuficientes'};
 const date=(s) => s.split('-').reverse().join('/');
 
-export default function MonitoringPanel({ base,profile,org }){
+export default function MonitoringPanel({ base,profile,org,label }){
   const [open,setOpen]=useState(false);
   return <details onToggle={(e) => {if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
-    <summary>Monitoramento e eficácia das medidas</summary>
+    <summary>{label || 'Monitoramento e eficácia das medidas'}</summary>
     {open && <Monitoring base={base} profile={profile} path={'/organizations/'+org+'/monitoring'}/>}
   </details>;
 }

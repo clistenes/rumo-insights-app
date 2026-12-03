@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useModule } from './module-menu';
 import { request } from './demo-request';
 
 const terms='Autorizo o compartilhamento da medida e dos resultados observados, sem identificação ou associação à minha empresa';
@@ -18,16 +19,17 @@ function Content({ value }){
   return <dl>{Object.entries(fields).filter(([k]) => value?.[k]).map(([k,label]) =>
     <div key={k}><dt>{label}</dt><dd style={{whiteSpace:'pre-wrap'}}>{value[k]}</dd></div>)}</dl>;
 }
-export default function LibraryPanel({ base,profile,org }){
+export default function LibraryPanel({ base,profile,org,label }){
   const [open,setOpen]=useState(false);
   return <details onToggle={(e) => {if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
-    <summary>Biblioteca colaborativa</summary>
+    <summary>{label || 'Biblioteca colaborativa'}</summary>
     {open && <Library base={base} profile={profile} org={org}/>}
   </details>;
 }
 function Library({ base,profile,org }){
   const company=profile.mode==='client' && org;
   const curator=profile.mode==='curator';
+  const canLink=!!useModule('v7monitor');
   const desk=company?'/organizations/'+org+'/library':'/library/curation';
   const [view,setView]=useState(null);
   const [message,setMessage]=useState('');
@@ -35,12 +37,12 @@ function Library({ base,profile,org }){
   const [busy,setBusy]=useState(false);
   useEffect(() => {
     const c=new AbortController();const opts={signal:c.signal};
-    Promise.all([request(base,profile,'/library/catalog',opts),company||curator?request(base,profile,desk,opts):[],
-      company?request(base,profile,'/organizations/'+org+'/monitoring',opts):{measures:[]}])
+    Promise.all([request(base,profile,org?`/organizations/${org}/library/catalog`:'/library/catalog',opts),company||curator?request(base,profile,desk,opts):[],
+      company&&canLink?request(base,profile,'/organizations/'+org+'/monitoring',opts):{measures:[]}])
       .then(([catalog,rows,monitoring]) => {if(!c.signal.aborted)setView({catalog,rows,measures:monitoring.measures});})
       .catch((e) => {if(!c.signal.aborted){setView(null);setMessage(e.message);}});
     return () => c.abort();
-  },[base,profile,org,desk,company,curator,revision]);
+  },[base,profile,org,desk,company,curator,revision,canLink]);
   async function save(suffix,body){
     setBusy(true);setMessage('');
     try{

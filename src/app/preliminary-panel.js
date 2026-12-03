@@ -8,7 +8,7 @@ const labels = {
   source: 'Fonte', response: 'Providência imediata',
 };
 
-export default function PreliminaryPanel({ base, profile, path, cycleId }) {
+export default function PreliminaryPanel({ base, profile, path, cycleId, label }) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState(null);
   const [message, setMessage] = useState('');
@@ -49,7 +49,7 @@ export default function PreliminaryPanel({ base, profile, path, cycleId }) {
   }
 
   return <details id={'preliminary-' + cycleId} onToggle={(e) => setOpen(e.currentTarget.open)}>
-    <summary>Inventário · Levantamento preliminar</summary>
+    <summary>{(label || 'Inventário')+' · Levantamento preliminar'}</summary>
     {open && <>
       <p>Registre os perigos evidentes e as providências adotadas. O levantamento pode começar antes da coleta.</p>
       <p role="status">{message || (rows === null ? 'Consultando levantamento…' : '')}</p>

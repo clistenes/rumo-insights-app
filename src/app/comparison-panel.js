@@ -6,10 +6,10 @@ import { request } from './demo-request';
 const percent=(n) => n.toLocaleString('pt-BR',{maximumFractionDigits:2});
 const colors=['#105c47','#864016','#2b547e','#742e65','#57571a','#42405f'];
 
-export default function ComparisonPanel({ base,profile,org }){
+export default function ComparisonPanel({ base,profile,org,label }){
   const [open,setOpen]=useState(false);
   return <details onToggle={(e) => {if(e.currentTarget===e.target)setOpen(e.currentTarget.open);}}>
-    <summary>Comparar ciclos da empresa</summary>
+    <summary>{label || 'Comparar ciclos da empresa'}</summary>
     {open && <Compare base={base} profile={profile} path={'/organizations/'+org+'/comparisons'}/>}
   </details>;
 }

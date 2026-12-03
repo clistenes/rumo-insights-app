@@ -12,7 +12,7 @@ function dateLabel(value) {
   return value ? value.split('-').reverse().join('/') : '';
 }
 
-export default function JourneyPanel({ base, profile, cycle, path, refresh }) {
+export default function JourneyPanel({ base, profile, cycle, path, refresh, label }) {
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState(false);
   const [data, setData] = useState(null);
@@ -74,7 +74,7 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh }) {
     button.focus(); target.scrollIntoView({ block: 'start' });
   }
   return <section>
-    {summary && <p>Jornada · {summary.done} de {summary.total} atividades resolvidas.
+    {summary && <p>{label || 'Jornada'} · {summary.done} de {summary.total} atividades resolvidas.
       {summary.next && <> Próxima atividade · {summary.next.name}{summary.next.due && ' · ' + dateLabel(summary.next.due)}</>}
     </p>}
     <button type="button" onClick={() => {
