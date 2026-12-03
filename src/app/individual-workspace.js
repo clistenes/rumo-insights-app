@@ -2,6 +2,7 @@
 
 import {IndividualProject} from './individual-plans';
 import JourneyUpdates from './journey-updates';
+import IndividualProgram from './individual-program';
 import Structure from './journey-structure';
 import JourneyFiles from './journey-files';
 import AssignmentForm from './journey-assignment-form';
@@ -52,6 +53,8 @@ function Cycle({base,path}){
     {j?.assignedToMe && <p>Esta atividade foi atribuída a você.</p>}
     <button aria-expanded={open} onClick={()=>{if(!open || allowJourneyNavigation())setOpen(!open);}}>{open?'Fechar Jornada':'Consultar Jornada'}</button>
     {open && <Journey preliminary={data.preliminaryAvailable} base={base} path={path+'/journey'} version={version} refresh={()=>setVersion(v=>v+1)}/>}
+    {j && <IndividualProgram base={base} path={path+'/journey'} editable={data.canWrite} coordinator={j.coordinator}
+      revision={j.coordinationRevision} refresh={()=>setVersion(v=>v+1)}/>}
   </section>}
     {data.preliminaryAvailable && <PreliminaryRecords access={preliminary} editable={data.canWrite} cycleId={data.id} poll/>}
     {plan && <details onToggle={e=>{if(e.target===e.currentTarget)setMeasures(e.currentTarget.open);}}>
@@ -85,15 +88,6 @@ function Journey({base,path,version,refresh,preliminary,team=false}){
     setBusy(true);setError('');
     try{await write('start');}catch(e){setError(e.message);}finally{setBusy(false);}
   }
-  async function download(){
-    try{
-      const url=path.replace(/\/journey$/,'/summary/'+data.summary.id);
-      const r=await fetch(new URL(url,base),{credentials:'include',cache:'no-store'});
-      if(!r.ok)throw new Error('O resumo não está disponível para esta sessão.');
-      const file=URL.createObjectURL(await r.blob()),link=document.createElement('a');link.href=file;link.download='resumo-do-programa.pdf';link.click();
-      setTimeout(()=>URL.revokeObjectURL(file),1000);setError('');
-    }catch(e){setError(e.message);}
-  }
   return <section><h4>Jornada · {data.name}</h4>
     {team && <IndividualJourneyVisit base={base} path={path}/>}
     {data.showFarol && <p>Método FAROL</p>}
@@ -125,10 +119,7 @@ function Journey({base,path,version,refresh,preliminary,team=false}){
           {h.responsible && <p>Responsável · {h.responsible}</p>}{h.due && <p>Prazo · {date(h.due)}</p>}
           {h.started && <p>Início · {date(h.started)}</p>}{h.finished && <p>Conclusão · {date(h.finished)}</p>}
           {h.note && <p>{h.note}</p>}</article>)}</details>}</>}
-    {data.summary && <details><summary>Resumo do programa emitido em {new Date(data.summary.at).toLocaleDateString('pt-BR')}</summary>
-      <p>{data.summary.projection.coordinator} · {data.summary.projection.done} de {data.summary.projection.total} atividades resolvidas na emissão.</p>
-      <button onClick={download}>Baixar PDF desta versão</button>
-    </details>}{error && <p role="alert">{error}</p>}</section>;
+    {error && <p role="alert">{error}</p>}</section>;
 }
 
 function IndividualPermissions({base,path,task,refresh}){

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import JourneyMail from './journey-mail';
 import { request } from './demo-request';
 
-const statuses = { pending: 'Pendente', underway: 'Em andamento', completed: 'Realizada', inapplicable: 'Não se aplica' };
+import ProgramDetails from './program-details';
+
 
 export default function ProgramSummary({ base, profile, url, opened, close }) {
   const [doc, setDoc] = useState(null);
@@ -46,15 +47,7 @@ export default function ProgramSummary({ base, profile, url, opened, close }) {
     <p role="status">{message || (!busy && !doc ? 'Gere o primeiro resumo para conferir as atividades deste ciclo.' : '')}</p>
     <button type="button" disabled={busy} onClick={generate}>{doc ? 'Gerar versão atualizada' : 'Gerar resumo'}</button>
     {doc && <>
-      <h5>{doc.organization} · {doc.cycle}</h5>{doc.showFarol && <p>Método FAROL</p>}
-      <p>Início do programa · {doc.start} · Responsável geral · {doc.coordinator}</p>
-      <p>Gerado em {doc.generated} · {doc.done} de {doc.total} atividades resolvidas · {doc.version}</p>
-      {[...new Set(doc.activities.map((a) => a.stage))].map((stage) => <details key={stage}>
-        <summary>{stage}</summary>
-        {doc.activities.filter((a) => a.stage === stage).map((a) => <p key={a.name}><strong>{a.name}</strong> · {statuses[a.status]} · {a.responsible}
-          {a.due && <> · Prazo {a.due}</>}{a.started && <> · Início {a.started}</>}{a.finished && <> · Conclusão {a.finished}</>}
-        </p>)}
-      </details>)}
+      <ProgramDetails doc={doc}/>
       <button type="button" disabled={busy} onClick={download}>Baixar PDF desta versão</button>
       <JourneyMail base={base} profile={profile} url={url} summary={doc.id}/>
     </>}
