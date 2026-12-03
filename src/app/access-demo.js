@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import styles from './access-demo.module.css';
 import { MemberPlans } from './execution-plan';
 import { MemberJourneys } from './journey-panel';
+import MethodPanel from './method-panel';
 import LibraryPanel from './library-panel';
 import ComparisonPanel from './comparison-panel';
 import MonitoringPanel from './monitoring-panel';
@@ -12,6 +13,7 @@ import { request } from './demo-request';
 
 const profiles = [
   { name: 'Consultoria Horizonte', token: 'rumo-demo-parceira', mode: 'partner' },
+  { name: 'Administração metodológica', token: 'rumo-demo-method', mode: 'method' },
   { name: 'Curadoria da biblioteca', token: 'rumo-demo-curator', mode: 'curator' },
   { name: 'Administração Rumo', token: 'rumo-demo-admin', mode: 'rumo' },
   { name: 'Administração Alfa', token: 'rumo-demo-alfa', mode: 'client' },
@@ -94,6 +96,7 @@ function Workspace({ profile, apiBaseURL }) {
       <p role="status">{busy ? 'Consultando…' : message}</p>
       {snapshot && (
         <>
+          {(profile.mode==='method' || profile.monitoring) && <MethodPanel base={apiBaseURL} profile={profile}/>}
           <h3>Organizações disponíveis ({organizations.length})</h3>
           {organizations.length ? <ul>{organizations.map((item) => (
             <li key={item.id}>{item.name}</li>
