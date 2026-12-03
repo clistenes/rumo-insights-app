@@ -1,0 +1,61 @@
+'use client';
+
+import {useEffect,useState} from 'react';
+import {request} from './demo-request';
+
+export default function PortabilityPanel({base,profile,org}) {
+  const [open,setOpen]=useState(false);
+  return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
+    <summary>Exportar documentação e histórico</summary>
+    {open && <ExportForm base={base} profile={profile} org={org}/>}
+  </details>;
+}
+
+function ExportForm({base,profile,org}) {
+  const path='/organizations/'+org+'/portability';
+  const [cycles,setCycles]=useState(null);
+  const [all,setAll]=useState(false);
+  const [selected,setSelected]=useState([]);
+  const [ticket,setTicket]=useState(null);
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState('');
+  useEffect(()=>{
+    const controller=new AbortController();
+    request(base,profile,path,{signal:controller.signal}).then(setCycles).catch(e=>{
+      if(!controller.signal.aborted)setMessage(e.message);
+    });
+    return ()=>controller.abort();
+  },[base,profile,path]);
+  async function issue(e) {
+    e.preventDefault();setBusy(true);setMessage('');setTicket(null);
+    try {
+      setTicket(await request(base,profile,path,{method:'POST',body:{all,cycles:all?[]:selected}}));
+    } catch(error){setMessage(error.message);}finally{setBusy(false);}
+  }
+  async function download() {
+    setBusy(true);setMessage('');
+    try {
+      const data=await request(base,profile,path+'/'+ticket.id+'/archive',{binary:true});
+      const url=URL.createObjectURL(data);
+      const a=document.createElement('a');
+      a.download='historico-'+org+'.zip';a.href=url;a.click();
+      window.setTimeout(()=>URL.revokeObjectURL(url),2000);
+    }catch(error){setMessage(error.message);if(error.status===404)setTicket(null);}finally{setBusy(false);}
+  }
+  return <>
+    {cycles===null && !message && <p>Carregando ciclos…</p>}
+    {cycles?.length===0 && <p>A empresa ainda não possui ciclos oficiais.</p>}
+    {cycles?.length>0 && <form onSubmit={issue}>
+      <fieldset disabled={busy}><legend>Ciclos oficiais</legend>
+        <label><input type="checkbox" checked={all} onChange={e=>{setAll(e.target.checked);setTicket(null);}}/> Incluir todos os ciclos</label>
+        {!all && cycles.map(c=><label key={c.id}><input type="checkbox" checked={selected.includes(c.id)} onChange={e=>{
+          setSelected(e.target.checked?[...selected,c.id]:selected.filter(id=>id!==c.id));setTicket(null);
+        }}/> {c.name}</label>)}
+      </fieldset>
+      <button disabled={busy || (!all && !selected.length)}>Preparar exportação</button>
+    </form>}
+    {ticket && <><p>{ticket.count} ciclo(s). Download disponível até {new Date(ticket.expires).toLocaleTimeString('pt-BR')}.</p>
+      <button type="button" disabled={busy} onClick={download}>Baixar histórico em ZIP</button></>}
+    {message && <p role="alert">{message}</p>}
+  </>;
+}
