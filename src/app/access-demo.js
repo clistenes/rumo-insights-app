@@ -6,6 +6,7 @@ import { MemberPlans } from './execution-plan';
 import { MemberJourneys } from './journey-panel';
 import { EditionAdmin, EditionReviews } from './journey-editions';
 import { HelpAdmin, HelpPanel } from './help-panel';
+import StructurePanel from './structure-panel';
 import TransferPanel from './transfer-panel';
 import NoticePanel from './notice-panel';
 import PortabilityPanel from './portability-panel';
@@ -163,6 +164,7 @@ function Workspace({ profile, apiBaseURL }) {
           {profile.mode === 'curator' && <LibraryPanel base={apiBaseURL} profile={profile}/>}
           {!restricted && clientID && (canSelectCompany || managesPeople || ['monitor','member','reviewer'].includes(profile.mode)) && <CompanyModules key={clientID} base={apiBaseURL} profile={profile} org={clientID}>
             <ModulePanels panels={{
+              empresa: () => managesPeople && <StructurePanel base={apiBaseURL} profile={profile} org={clientID}/>,
               acessos: () => managesPeople && <TransferPanel base={apiBaseURL} profile={profile} org={clientID}/>,
               notif: label => ['client','monitor','member'].includes(profile.mode) && <NoticePanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               fiscal: () => managesPeople && <PortabilityPanel base={apiBaseURL} profile={profile} org={clientID}/>,

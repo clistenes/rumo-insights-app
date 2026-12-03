@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ModulePanels, useModule } from './module-menu';
+import {ScopeEditor} from './structure-panel';
 import ExecutionPlan, { PlanCounts } from './execution-plan';
 import FeedbackPanel from './feedback-panel';
 import ReportPanel from './report-panel';
@@ -24,6 +25,7 @@ const actions = {
 
 export default function CyclePanel({ base, profile, org,label }) {
   const audit=useModule("auditoria");
+  const structure=useModule("empresa");
   const path = `/organizations/${org}/cycles`;
   const manage = profile.mode === 'client';
   const [cycles, setCycles] = useState([]);
@@ -92,7 +94,7 @@ export default function CyclePanel({ base, profile, org,label }) {
   useEffect(() => {
     if (!manage) return;
     const controller = new AbortController();
-    Promise.all(['sectors', 'monitors'].map((route) =>
+    const load=()=>Promise.all(['sectors', 'monitors'].map((route) =>
       request(base, profile, `/organizations/${org}/${route}`, { signal: controller.signal })
     )).then(([rows, accounts]) => {
       if (!controller.signal.aborted) {
@@ -100,7 +102,9 @@ export default function CyclePanel({ base, profile, org,label }) {
         setMonitorAccounts(accounts);
       }
     }).catch((err) => { if (!controller.signal.aborted) setMessage(err.message); });
-    return () => controller.abort();
+    load();
+    window.addEventListener('rumo-structure-changed',load);
+    return ()=>{controller.abort();window.removeEventListener('rumo-structure-changed',load);};
   }, [base, profile, org, manage]);
 
   function create(event) {
@@ -222,6 +226,8 @@ export default function CyclePanel({ base, profile, org,label }) {
                     <button disabled={busy}>Conceder acesso a este ciclo</button>
                   </form> : !cycle.monitors.length && <p>Nenhuma conta de acompanhamento disponível nesta empresa.</p>}
               </details>}
+            {draft && structure && cycle.draftSettings && <ScopeEditor base={base} profile={profile} org={org} cycle={cycle} busy={busy}
+              save={value=>send(path+'/'+cycle.id+'/scope',value,'Abrangência atualizada.')}/>}
             {draft && cycle.draftSettings && <DraftSettings settings={cycle.draftSettings} busy={busy}
               save={(values) => send(`${path}/${cycle.id}/configure`, values, 'Configuração do rascunho atualizada.')} />}
             {draft && <details><summary>Agendar abertura</summary>
