@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PlanCounts } from './execution-plan';
+import FeedbackPanel from './feedback-panel';
 import ReportPanel from './report-panel';
 import DocumentsPanel from './documents-panel';
 import PreventionPanel from './prevention-panel';
@@ -179,6 +180,7 @@ export default function CyclePanel({ base, profile, org }) {
             {cycle.eligible > 0 && ` (${(100 * cycle.completed / cycle.eligible).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%)`}
           </p>
           {cycle.mode === 'official' && profile.mode !== 'monitor' && <JourneyPanel base={base} cycle={cycle} profile={profile} path={`${path}/${cycle.id}`} refresh={refresh} />}
+          {cycle.mode==='official' && cycle.status==='closed' && ['reviewer','client'].includes(profile.mode) && <FeedbackPanel base={base} profile={profile} path={`${path}/${cycle.id}`} />}
           {cycle.mode==='official' && cycle.status==='closed' && profile.mode==='reviewer' && <ReportPanel base={base} profile={profile} path={`${path}/${cycle.id}`} />}
           {cycle.mode === 'official' && profile.mode !== 'monitor' && <DocumentsPanel base={base} profile={profile} path={`${path}/${cycle.id}`} />}
           {manage && cycle.plan && <PlanCounts counts={cycle.plan} />}

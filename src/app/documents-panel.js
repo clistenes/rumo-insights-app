@@ -84,6 +84,7 @@ function Documents({ base, profile, path }) {
       {admin && <SelectionPanel base={base} profile={profile} path={path} documents={view.documents} refresh={revision} />}
       {view.documents.map((d) => <article key={d.id}><h5>{d.title} · versão {d.version}</h5>
         <p>{d.pathwayRevision && 'Revisão de enquadramento '+d.pathwayRevision+' · '}{d.details.state==='signed' && 'Assinado · '}{d.author} · {new Date(d.at).toLocaleString('pt-BR')}</p>
+        {d.details.feedback && <ReportPreview report={d.details.feedback}/>}
         {d.details.report && <ReportPreview report={d.details.report}/>}
         {d.kind==='plan' && <PlanPreview details={d.details} busy={busy} registerEvidence={admin ? (m,e) => registerEvidence(d.id,m,e) : undefined} />}
         {d.formats.map((f) => <div key={f.format}><button type="button" onClick={() => download(d,f)}>Baixar {f.name}</button>
