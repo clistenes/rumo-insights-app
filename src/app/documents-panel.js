@@ -16,6 +16,7 @@ function Documents({ base, profile, path }) {
   const [revision,setRevision] = useState(0);
   const [busy,setBusy] = useState(false);
   const uploadID = useRef(null);
+  const emission = useRef(null);
   const admin = profile.mode === 'client';
   useEffect(() => {
     const controller=new AbortController();
@@ -49,6 +50,12 @@ function Documents({ base, profile, path }) {
       {view.pathway && <>
         <p>{view.pathway.pathway==='pgr' ? 'Percurso · AEP → Inventário → medida → evidência → acompanhamento' : 'Percurso · AEP → medida → evidência → acompanhamento'}</p>
         {!view.documents.some((d) => d.kind==='aep' && d.pathwayRevision===view.pathway.revision) && <p>AEP pendente para o enquadramento atual.</p>}
+        {view.pathway.pathway==='pgr' && <div>
+          {view.matrixReleased ? <button disabled={busy || !view.documents.some((d) => d.kind==='aep' && d.pathwayRevision===view.pathway.revision)} onClick={async () => {
+            emission.current ||= crypto.randomUUID();
+            if (await save('/inventory',{id:emission.current,pathwayRevision:view.pathway.revision})) emission.current=null;
+          }}>Gerar inventário em Word e Excel</button> : <p>Inventário aguardando liberação da matriz.</p>}
+        </div>}
         {admin && <details><summary>Registrar original da AEP</summary><form onSubmit={async (e) => {
           e.preventDefault();const form=e.currentTarget;const fields=new FormData(form);const file=fields.get('file');
           if (!file?.size || file.size>4194304) {setMessage('Anexe o original com até 4 MiB.');return;}
