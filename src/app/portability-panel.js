@@ -1,14 +1,15 @@
 'use client';
 
 import {useEffect,useState} from 'react';
+import PortabilityReturn from './portability-return';
 import {request} from './demo-request';
 
 export default function PortabilityPanel({base,profile,org}) {
   const [open,setOpen]=useState(false);
-  return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
+  return <><details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Exportar documentação e histórico</summary>
     {open && <ExportForm base={base} profile={profile} org={org}/>}
-  </details>;
+  </details><PortabilityReturn base={base} profile={profile} org={org}/></>;
 }
 
 function ExportForm({base,profile,org}) {
