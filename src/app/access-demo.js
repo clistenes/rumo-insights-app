@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import styles from './access-demo.module.css';
 import { MemberPlans } from './execution-plan';
 import { MemberJourneys } from './journey-panel';
+import MonitoringPanel from './monitoring-panel';
 import CyclePanel from './cycle-panel';
 import { request } from './demo-request';
 
@@ -12,7 +13,7 @@ const profiles = [
   { name: 'Administração Rumo', token: 'rumo-demo-admin', mode: 'rumo' },
   { name: 'Administração Alfa', token: 'rumo-demo-alfa', mode: 'client' },
   { name: 'Assinatura técnica Alfa · demonstração', token: 'rumo-demo-signer-alfa', mode: 'reviewer' },
-  { name: 'Revisão técnica Alfa', token: 'rumo-demo-review-alfa', mode: 'reviewer' },
+  { name: 'Revisão técnica Alfa', token: 'rumo-demo-review-alfa', mode: 'reviewer', monitoring: true },
   { name: 'RH de acompanhamento Alfa', token: 'rumo-demo-rh-alfa', mode: 'monitor' },
   { name: 'Carlos · Empresa Alfa', token: 'rumo-demo-carlos', mode: 'member' },
   { name: 'Joana · Empresa Alfa', token: 'rumo-demo-joana', mode: 'member' },
@@ -120,6 +121,7 @@ function Workspace({ profile, apiBaseURL }) {
               </form>
             </>
           )}
+          {(managesPeople || profile.monitoring) && clientID && <MonitoringPanel base={apiBaseURL} profile={profile} org={clientID}/>}
           {profile.mode === 'member' && clientID && <MemberPlans base={apiBaseURL} profile={profile} org={clientID} />}
           {profile.mode === 'member' && clientID && <MemberJourneys base={apiBaseURL} profile={profile} org={clientID} />}
           {(managesPeople || profile.mode === 'monitor' || profile.mode === 'reviewer') && clientID && (
