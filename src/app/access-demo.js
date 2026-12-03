@@ -7,6 +7,7 @@ import { MemberJourneys } from './journey-panel';
 import { EditionAdmin, EditionReviews } from './journey-editions';
 import { HelpAdmin, HelpPanel } from './help-panel';
 import ResultsDesk from './results-desk';
+import ReportLogo from './report-logo';
 import StructurePanel from './structure-panel';
 import TransferPanel from './transfer-panel';
 import NoticePanel from './notice-panel';
@@ -166,7 +167,7 @@ function Workspace({ profile, apiBaseURL }) {
           {!restricted && clientID && (canSelectCompany || managesPeople || ['monitor','member','reviewer'].includes(profile.mode)) && <CompanyModules key={clientID} base={apiBaseURL} profile={profile} org={clientID}>
             <ModulePanels panels={{
               resultados: label => ['client','monitor','reviewer','consultant'].includes(profile.mode) && <ResultsDesk base={apiBaseURL} profile={profile} org={clientID} label={label}/>,
-              empresa: () => managesPeople && <StructurePanel base={apiBaseURL} profile={profile} org={clientID}/>,
+              empresa: () => managesPeople && <><StructurePanel base={apiBaseURL} profile={profile} org={clientID}/><ReportLogo base={apiBaseURL} profile={profile} org={clientID}/></>,
               acessos: () => managesPeople && <TransferPanel base={apiBaseURL} profile={profile} org={clientID}/>,
               notif: label => ['client','monitor','member'].includes(profile.mode) && <NoticePanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               fiscal: () => managesPeople && <PortabilityPanel base={apiBaseURL} profile={profile} org={clientID}/>,

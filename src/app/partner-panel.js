@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect,useState } from 'react';
+import ReportLogo from './report-logo';
 import {ChannelDesk} from './external-channel';
 import { request } from './demo-request';
 
@@ -24,6 +25,7 @@ export default function PartnerPanel({base,profile,onChange}){
   }
   return <section><h3>Gestão da carteira parceira</h3><p role="status">{message}</p>
     {portfolios.map(p=><section key={p.id}><h4>{p.name} · {p.clients.length} cliente(s)</h4><p>Identificador para pedidos de transferência · {p.id}</p>
+      <ReportLogo base={base} profile={profile} org={p.id}/>
       <details><summary>Cadastrar cliente da parceira</summary><form onSubmit={e=>{
         const f=new FormData(e.currentTarget);
         save(e,'/partner/portfolio',{partner:p.id,name:f.get('name'),document:f.get('document'),whiteLabel:f.get('brand')==='private'});

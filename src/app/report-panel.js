@@ -10,6 +10,7 @@ const fields={analysis:'Análise coletiva',priorities:'Prioridades acordadas',li
 export function ReportPreview({ report }){
   return <details><summary>Consultar conteúdo da versão</summary>
     <p>{report.organization} · {report.cycle}<br/>Coleta · {report.collection}<br/>Método · {report.method}</p>
+    {report.brand && <p>Emissão · {report.brand.issuer}<br/>{report.brand.credit}</p>}
     {report.sections.map((s) => <details key={s.title}><summary>{s.title}</summary>
       {s.lines.map((line,i) => <p key={i} style={{whiteSpace:'pre-line'}}>{line}</p>)}
     </details>)}
