@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import NativeMethod from './native-method';
+
 const stateNames={draft:'Rascunho',reviewed:'Revisado',published:'Publicado'};
 async function sourceFile(file){
   if(!file?.size)return null;
@@ -48,6 +50,7 @@ function Methods({access,individual}){
   }
   const proposal=view?.proposals.find((p) => p.id===selected);
   return <section><p role="status">{message}</p>
+    {individual && view && <NativeMethod access={access} roles={view.roles} readFile={sourceFile}/>}
     {view?.roles.edit && <details><summary>Criar proposta de instrumento</summary><form onSubmit={create}>
       <label>Nome do instrumento<input name="name" required maxLength={200}/></label>
       <label>Questionário original<input type="file" name="questionnaire" required/></label>
