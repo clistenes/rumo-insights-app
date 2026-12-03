@@ -1,5 +1,6 @@
 'use client';
 
+import IndividualAccess from './individual-access';
 import { useState } from 'react';
 
 const apiBaseURL = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -30,6 +31,7 @@ export default function HomePage() {
   return (
     <main>
       <h1>Rumo Insights</h1>
+      {apiBaseURL && process.env.NEXT_PUBLIC_RUMO_LOGIN === 'true' && <IndividualAccess base={apiBaseURL}/>}
       {apiBaseURL ? (
         <button type="button" onClick={checkConnection} disabled={checking}>
           Verificar conexão
