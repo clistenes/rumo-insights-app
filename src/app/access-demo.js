@@ -6,6 +6,7 @@ import { MemberPlans } from './execution-plan';
 import { MemberJourneys } from './journey-panel';
 import { EditionAdmin, EditionReviews } from './journey-editions';
 import { HelpAdmin, HelpPanel } from './help-panel';
+import DirectoryPanel from './directory-panel';
 import PartnerPanel from './partner-panel';
 import ModuleDesk, { CompanyModules, ModulePanels } from './module-menu';
 import CapacityPanel from './capacity-panel';
@@ -22,6 +23,8 @@ const profiles = [
   { name: 'Consultoria Horizonte', token: 'rumo-demo-parceira', mode: 'partner' },
   { name: 'Administração metodológica', token: 'rumo-demo-method', mode: 'method' },
   { name: 'Curadoria da biblioteca', token: 'rumo-demo-curator', mode: 'curator' },
+  { name: 'Comercial Rumo', token:'rumo-demo-comercial', mode:'commercial' },
+  { name: 'Suporte Rumo', token:'rumo-demo-suporte', mode:'support' },
   { name: 'Administração Rumo', token: 'rumo-demo-admin', mode: 'rumo' },
   { name: 'Administração Alfa', token: 'rumo-demo-alfa', mode: 'client' },
   { name: 'Assinatura técnica Alfa · demonstração', token: 'rumo-demo-signer-alfa', mode: 'reviewer' },
@@ -57,6 +60,8 @@ function Workspace({ profile, apiBaseURL }) {
   const [busy, setBusy] = useState(true);
   const managesPortfolio = profile.mode === 'rumo';
   const managesPeople = profile.mode === 'client';
+  const commercial=profile.mode==='commercial';
+  const directory=['rumo','commercial','support','method','reviewer','partner-admin','partner','consultant'].includes(profile.mode);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -109,12 +114,13 @@ function Workspace({ profile, apiBaseURL }) {
           {managesPortfolio && <EditionAdmin base={apiBaseURL} profile={profile}/>}
           {managesPortfolio && <HelpAdmin base={apiBaseURL} profile={profile} organizations={organizations}/>}
           {managesPortfolio && <ModuleDesk base={apiBaseURL} profile={profile} organizations={organizations}/>}
-          {(managesPortfolio || managesPeople) && <CapacityPanel base={apiBaseURL} profile={profile} organizations={organizations} assignments={assignments}/>}
+          {(managesPortfolio || commercial || managesPeople) && <CapacityPanel base={apiBaseURL} profile={profile} organizations={organizations} assignments={assignments}/>}
           {(profile.mode==='method' || profile.monitoring) && <MethodPanel base={apiBaseURL} profile={profile}/>}
-          <h3>Organizações disponíveis ({organizations.length})</h3>
+          {directory && <DirectoryPanel base={apiBaseURL} profile={profile} onSelect={canSelectCompany?setSelectedCompany:null}/>}
+          {!directory && <><h3>Organizações disponíveis ({organizations.length})</h3>
           {organizations.length ? <ul>{organizations.map((item) => (
             <li key={item.id}>{item.name}</li>
-          ))}</ul> : <p>Nenhuma organização disponível para este perfil.</p>}
+          ))}</ul> : <p>Nenhuma organização disponível para este perfil.</p>}</>}
           {managesPortfolio && (
             <>
               <form onSubmit={submit('/organizations', 'Organização cadastrada.')}>
@@ -144,7 +150,7 @@ function Workspace({ profile, apiBaseURL }) {
           {canSelectCompany && organizations.length>1 && <label>Empresa da carteira <select value={clientID} onChange={e=>setSelectedCompany(e.target.value)}>
             {organizations.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>}
           {profile.mode === 'curator' && <LibraryPanel base={apiBaseURL} profile={profile}/>}
-          {clientID && !managesPortfolio && <CompanyModules key={clientID} base={apiBaseURL} profile={profile} org={clientID}>
+          {clientID && (canSelectCompany || managesPeople || ['monitor','member','reviewer'].includes(profile.mode)) && <CompanyModules key={clientID} base={apiBaseURL} profile={profile} org={clientID}>
             <ModulePanels panels={{
               v7help: label => <HelpPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               ciclo: label => ['client','monitor','reviewer','consultant'].includes(profile.mode) && <CyclePanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
@@ -188,7 +194,7 @@ function OrganizationSelect({ organizations, kind, label }) {
 
 async function loadWorkspace(base, profile, signal) {
   const organizations = await request(base, profile, '/organizations', { signal });
-  const assignments = profile.mode === 'rumo' ? await request(base, profile, '/portfolio', { signal }) : [];
+  const assignments = ['rumo','commercial'].includes(profile.mode) ? await request(base, profile, '/portfolio', { signal }) : [];
   const people = profile.mode === 'client' && organizations.length
     ? await request(base, profile, `/organizations/${organizations[0].id}/people`, { signal }) : [];
   return { organizations, assignments, people };

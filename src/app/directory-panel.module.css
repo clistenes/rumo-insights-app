@@ -1,0 +1,11 @@
+.panel { min-width: 0; }
+.filters, .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: .75rem; }
+.filters label { display: grid; align-content: start; }
+.totals { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-block: 1rem; }
+.totals dt { font-size: .9rem; }
+.totals dd { margin: .25rem 0 0; font-size: 1.4rem; font-weight: 600; }
+.scroll { max-width: 100%; overflow-x: auto; }
+.scroll table { width: 100%; border-collapse: collapse; }
+.scroll th, .scroll td { padding: .55rem .45rem; border-bottom: 1px solid #cbd4d1; text-align: left; }
+.scroll small { display: block; }
+.pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; margin-block: .75rem; }

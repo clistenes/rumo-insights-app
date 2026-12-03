@@ -7,7 +7,7 @@ const bases = { per_opening: 'Por abertura oficial', headcount: 'População ati
 const conditions = { prepurchase: 'Compra prévia', upgrade: 'Ampliação do plano', authorized: 'Excedente autorizado em contrato' };
 
 export default function CapacityPanel({ base, profile, organizations, assignments }) {
-  const manage = profile.mode === 'rumo';
+  const manage = ['rumo','commercial'].includes(profile.mode);
   const direct = organizations.filter(o => o.kind === 'client' && !assignments.some(a => a.clientId === o.id));
   const [selected, setSelected] = useState('');
   const org = manage ? selected : organizations[0]?.id;
