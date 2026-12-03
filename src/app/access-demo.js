@@ -6,6 +6,7 @@ import { MemberPlans } from './execution-plan';
 import { MemberJourneys } from './journey-panel';
 import { EditionAdmin, EditionReviews } from './journey-editions';
 import { HelpAdmin, HelpPanel } from './help-panel';
+import AuditPanel from './audit-panel';
 import DirectoryPanel from './directory-panel';
 import PartnerPanel from './partner-panel';
 import ModuleDesk, { CompanyModules, ModulePanels } from './module-menu';
@@ -110,6 +111,7 @@ function Workspace({ profile, apiBaseURL }) {
       <p role="status">{busy ? 'Consultando…' : message}</p>
       {snapshot && (
         <>
+          {(managesPortfolio || commercial || profile.mode==='partner-admin') && <AuditPanel base={apiBaseURL} profile={profile}/>}
           {profile.mode==='partner-admin' && <PartnerPanel base={apiBaseURL} profile={profile} onChange={()=>run(async()=>{})}/>}
           {managesPortfolio && <EditionAdmin base={apiBaseURL} profile={profile}/>}
           {managesPortfolio && <HelpAdmin base={apiBaseURL} profile={profile} organizations={organizations}/>}
@@ -152,6 +154,7 @@ function Workspace({ profile, apiBaseURL }) {
           {profile.mode === 'curator' && <LibraryPanel base={apiBaseURL} profile={profile}/>}
           {clientID && (canSelectCompany || managesPeople || ['monitor','member','reviewer'].includes(profile.mode)) && <CompanyModules key={clientID} base={apiBaseURL} profile={profile} org={clientID}>
             <ModulePanels panels={{
+              auditoria: label => managesPeople && <AuditPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               v7help: label => <HelpPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               ciclo: label => ['client','monitor','reviewer','consultant'].includes(profile.mode) && <CyclePanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               v7journey: () => profile.monitoring ? <EditionReviews base={apiBaseURL} profile={profile} org={clientID}/> : profile.mode==='member' && <MemberJourneys base={apiBaseURL} profile={profile} org={clientID}/>,
