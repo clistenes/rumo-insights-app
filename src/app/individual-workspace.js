@@ -1,12 +1,12 @@
 'use client';
 
+import ActivityForm, {statuses as progress} from './journey-activity-form';
 import IndividualInvitations from './individual-invitations';
 import {useEffect,useState} from 'react';
 
 const states={draft:'Em preparação',scheduled:'Agendada',open:'Aberta',suspended:'Suspensa',expired:'Prazo vencido',closed:'Encerrada'};
-const progress={pending:'Pendente',underway:'Em andamento',completed:'Realizada',inapplicable:'Não se aplica'};
 const date=value=>value?.split('-').reverse().join('/');
-function useRecord(base,path){
+function useRecord(base,path,version=0){
   const [result,setResult]=useState({path:'',data:null,message:''});
   useEffect(()=>{
     let active=true,seq=0;const controller=new AbortController();
@@ -20,7 +20,7 @@ function useRecord(base,path){
     }
     load();const timer=setInterval(load,15000);window.addEventListener('focus',load);
     return ()=>{active=false;controller.abort();clearInterval(timer);window.removeEventListener('focus',load);};
-  },[base,path]);
+  },[base,path,version]);
   return result.path===path?result:{data:null,message:''};
 }
 
@@ -47,15 +47,16 @@ function Cycles({base,path}){
       <Cycle key={cycle.id} base={base} path={path+'/'+cycle.id}/></>}</>;
 }
 function Cycle({base,path}){
-  const {data,message}=useRecord(base,path);
+  const [version,setVersion]=useState(0);
+  const {data,message}=useRecord(base,path,version);
   const [open,setOpen]=useState(false);
   if(!data)return <p role="status">{message || 'Consultando o ciclo…'}</p>;
   const j=data.journey,plan=data.plan;
-  return <>{j && <section><h3>{j.next?'Próxima atividade':'Jornada concluída'}</h3>
-    {j.next && <p>{j.next.name}{j.next.due && ' · prazo '+date(j.next.due)}</p>}
-    {j.assignedToMe && <p>Esta atividade foi atribuída a você.</p>}
+  return <>{data.journeyAvailable && <section><h3>{!j?'Jornada do ciclo':j.next?'Próxima atividade':'Jornada concluída'}</h3>
+    {j?.next && <p>{j.next.name}{j.next.due && ' · prazo '+date(j.next.due)}</p>}
+    {j?.assignedToMe && <p>Esta atividade foi atribuída a você.</p>}
     <button aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'Fechar Jornada':'Consultar Jornada'}</button>
-    {open && <Journey base={base} path={path+'/journey'}/>}
+    {open && <Journey base={base} path={path+'/journey'} version={version} refresh={()=>setVersion(v=>v+1)}/>}
   </section>}
     <h3>Visão geral</h3><p>Coleta · {states[data.status]}</p>
     {j && <p>Jornada · {j.done} de {j.total} atividades resolvidas.</p>}
@@ -63,11 +64,22 @@ function Cycle({base,path}){
     <p>{data.matrixReleased?'Matriz de risco liberada.':'Classificação de risco ainda indisponível.'}</p>
   </>;
 }
-function Journey({base,path}){
-  const {data,message}=useRecord(base,path);
+function Journey({base,path,version,refresh}){
+  const {data,message}=useRecord(base,path,version);
+  const [busy,setBusy]=useState(false);
   const [choice,setChoice]=useState(''),[error,setError]=useState('');
   if(!data)return <p role="status">{message || 'Consultando a Jornada…'}</p>;
   const tasks=data.activities,task=tasks.find(t=>t.id===choice) || tasks.find(t=>t.id===data.next?.id) || tasks[0];
+  async function write(endpoint,body){
+    const r=await fetch(new URL(path+'/'+endpoint,base),{method:'POST',credentials:'include',
+      ...(body && {headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
+    if(!r.ok){const e=new Error((await r.text()).trim() || 'Falha ao salvar a Jornada.');e.status=r.status;throw e;}
+    refresh();
+  }
+  async function start(){
+    setBusy(true);setError('');
+    try{await write('start');}catch(e){setError(e.message);}finally{setBusy(false);}
+  }
   async function download(){
     try{
       const url=path.replace(/\/journey$/,'/summary/'+data.summary.id);
@@ -79,10 +91,19 @@ function Journey({base,path}){
   }
   return <section><h4>Jornada · {data.name}</h4>
     {data.showFarol && <p>Método FAROL</p>}
+    {!data.started && (data.canWrite?<button disabled={busy} onClick={start}>Iniciar Jornada deste ciclo</button>:<p>Jornada ainda não iniciada.</p>)}
     {task && <><label>Atividade <select value={task.id} onChange={e=>setChoice(e.target.value)}>
       {tasks.map(t=><option key={t.id} value={t.id}>{t.stage} · {t.name}</option>)}</select></label>
       <h4>{task.name}</h4><p>{task.guide}</p><p>Exemplo de evidência · {task.evidence}</p>
-      <p>{progress[task.status]}{task.responsible && ' · '+task.responsible}{task.due && ' · prazo '+date(task.due)}</p></>}
+      <p>{progress[task.status]}{task.responsible && ' · '+task.responsible}{task.due && ' · prazo '+date(task.due)}</p>
+      {data.canWrite && <ActivityForm key={task.id} task={task} current={task} reload={refresh}
+        save={async fields=>{setChoice(task.id);await write('activities',fields);}}/>}
+      {task.history.length>0 && <details><summary>Histórico da atividade ({task.history.length})</summary>
+        {task.history.map(h=><article key={h.revision}><strong>{progress[h.status]} · revisão {h.revision}</strong>
+          <p>{h.author} · {new Date(h.at).toLocaleString('pt-BR')}</p>
+          {h.responsible && <p>Responsável · {h.responsible}</p>}{h.due && <p>Prazo · {date(h.due)}</p>}
+          {h.started && <p>Início · {date(h.started)}</p>}{h.finished && <p>Conclusão · {date(h.finished)}</p>}
+          {h.note && <p>{h.note}</p>}</article>)}</details>}</>}
     {data.summary && <details><summary>Resumo do programa emitido em {new Date(data.summary.at).toLocaleDateString('pt-BR')}</summary>
       <p>{data.summary.projection.coordinator} · {data.summary.projection.done} de {data.summary.projection.total} atividades resolvidas na emissão.</p>
       <button onClick={download}>Baixar PDF desta versão</button>
