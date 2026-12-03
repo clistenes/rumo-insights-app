@@ -60,7 +60,7 @@ export default function IndividualAccess({base}){
     {ready && (!profile || invitation) && <form action={new URL('/auth/login',base).href} method="post">
       {invitation && <><input type="hidden" name="invitation" value={invitation}/><p>Para aceitar, entre no provedor com o endereço de e-mail que recebeu o convite.</p></>}
       <button>{invitation?'Aceitar convite e entrar':'Entrar com minha conta'}</button></form>}
-    {profile && <><p>{profile.name}</p><IndividualWorkspace base={base} grants={profile.grants}/><h3>Acessos ativos</h3>
+    {profile && <><p>{profile.name}</p><IndividualWorkspace key={profile.account} base={base} grants={profile.grants}/><h3>Acessos ativos</h3>
       <ul>{profile.grants.map(g=><li key={g.organization+g.role}>{g.name} · {roleNames[g.role] || g.role}</li>)}</ul>
       <button disabled={busy} onClick={()=>logout(false)}>Sair deste dispositivo</button>
       <button disabled={busy} onClick={()=>logout(true)}>Sair de todos os dispositivos</button>

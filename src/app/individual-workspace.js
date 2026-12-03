@@ -1,5 +1,6 @@
 'use client';
 
+import AssignmentForm from './journey-assignment-form';
 import PreliminaryRecords from './preliminary-records';
 import ActivityForm, {statuses as progress} from './journey-activity-form';
 import IndividualInvitations from './individual-invitations';
@@ -26,26 +27,28 @@ function useRecord(base,path,version=0){
 }
 
 export default function IndividualWorkspace({base,grants}){
-  const owners=grants.filter(g=>g.role==='client_admin');
+  const companies=grants.filter(g=>g.role==='client_admin' || g.role==='journey_member' && !grants.some(a=>a.organization===g.organization && a.role==='client_admin'));
   const [choice,setChoice]=useState('');
-  const org=owners.find(g=>g.organization===choice) || owners[0];
+  const org=companies.find(g=>g.organization===choice) || companies[0];
   if(!org)return null;
-  return <section aria-label="Painel da empresa"><h2>Painel da empresa</h2>
-    {owners.length>1?<label>Empresa <select value={org.organization} onChange={e=>setChoice(e.target.value)}>
-      {owners.map(o=><option key={o.organization} value={o.organization}>{o.name}</option>)}</select></label>:<p>{org.name}</p>}
-    <Cycles key={org.organization} base={base} path={'/auth/organizations/'+org.organization+'/dashboard'}/>
-    <IndividualInvitations base={base} org={org.organization}/>
+  const team=org.role==='journey_member',title=team?'Jornadas da equipe':'Painel da empresa';
+  return <section aria-label={title}><h2>{title}</h2>
+    {companies.length>1?<label>Empresa <select value={org.organization} onChange={e=>setChoice(e.target.value)}>
+      {companies.map(o=><option key={o.organization} value={o.organization}>{o.name}</option>)}</select></label>:<p>{org.name}</p>}
+    <Cycles key={org.organization+org.role} base={base} team={team} path={'/auth/organizations/'+org.organization+(team?'/journeys':'/dashboard')}/>
+    {!team && <IndividualInvitations base={base} org={org.organization}/>}
   </section>;
 }
-function Cycles({base,path}){
+function Cycles({base,path,team}){
   const {data,message}=useRecord(base,path);
-  const [choice,setChoice]=useState('');
+  const [choice,setChoice]=useState(''),[version,setVersion]=useState(0);
   const cycle=data?.find(c=>c.id===choice) || data?.[0];
   return <>{message && <p role="status">{message}</p>}
     {data?.length===0 && <p>Nenhum ciclo oficial disponível.</p>}
     {cycle && <><label>Ciclo do painel <select value={cycle.id} onChange={e=>setChoice(e.target.value)}>
       {data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-      <Cycle key={cycle.id} base={base} path={path+'/'+cycle.id}/></>}</>;
+      {team?<Journey key={cycle.id} team base={base} path={path+'/'+cycle.id} version={version} refresh={()=>setVersion(v=>v+1)}/>:
+        <Cycle key={cycle.id} base={base} path={path+'/'+cycle.id}/>}</>}</>;
 }
 async function individualJSON(base,path,options={}){
   const r=await fetch(new URL(path,base),{method:options.method || 'GET',credentials:'include',cache:'no-store',signal:options.signal,
@@ -77,7 +80,7 @@ function Cycle({base,path}){
     <p>{data.matrixReleased?'Matriz de risco liberada.':'Classificação de risco ainda indisponível.'}</p>
   </>;
 }
-function Journey({base,path,version,refresh,preliminary}){
+function Journey({base,path,version,refresh,preliminary,team=false}){
   const {data,message}=useRecord(base,path,version);
   const [busy,setBusy]=useState(false);
   const [choice,setChoice]=useState(''),[error,setError]=useState('');
@@ -112,8 +115,9 @@ function Journey({base,path,version,refresh,preliminary}){
         const target=document.getElementById('preliminary-'+data.id);
         if(target){target.open=true;target.querySelector('summary')?.focus();target.scrollIntoView({block:'center'});}
       }}>Abrir levantamento preliminar</button>}
-      {data.canWrite && <ActivityForm key={task.id} task={task} current={task} reload={refresh}
+      {data.canWrite && task.editable && <ActivityForm key={task.id} task={task} current={task} reload={refresh}
         save={async fields=>{setChoice(task.id);await write('activities',fields);}}/>}
+      {!team && data.canWrite && <IndividualPermissions key={'access-'+task.id} base={base} path={path+'/permissions'} task={task} refresh={refresh}/>}
       {task.history.length>0 && <details><summary>Histórico da atividade ({task.history.length})</summary>
         {task.history.map(h=><article key={h.revision}><strong>{progress[h.status]} · revisão {h.revision}</strong>
           <p>{h.author} · {new Date(h.at).toLocaleString('pt-BR')}</p>
@@ -124,4 +128,23 @@ function Journey({base,path,version,refresh,preliminary}){
       <p>{data.summary.projection.coordinator} · {data.summary.projection.done} de {data.summary.projection.total} atividades resolvidas na emissão.</p>
       <button onClick={download}>Baixar PDF desta versão</button>
     </details>}{error && <p role="alert">{error}</p>}</section>;
+}
+
+function IndividualPermissions({base,path,task,refresh}){
+  const [open,setOpen]=useState(false);
+  return <details onToggle={e=>setOpen(e.currentTarget.open)}><summary>Permissões e designações</summary>
+    {open && <EditPermissions base={base} path={path} task={task} refresh={refresh}/>}</details>;
+}
+function EditPermissions({base,path,task,refresh}){
+  const [version,setVersion]=useState(0),[notice,setNotice]=useState('');
+  const {data,message}=useRecord(base,path,version);
+  async function save(fields){
+    try{
+      await individualJSON(base,path,{method:'POST',body:fields});
+      setNotice('Permissões e designações salvas.');refresh();
+    }finally{setVersion(v=>v+1);}
+  }
+  return <>{data && <AssignmentForm key={task.id+'-'+data.revision} task={task} members={data.members} mode={data.mode}
+    revision={data.revision} assignments={data.assignments} save={save}/>}
+    {(message || notice) && <p role="status">{message || notice}</p>}</>;
 }

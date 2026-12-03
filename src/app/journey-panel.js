@@ -10,6 +10,7 @@ import { HelpPanel } from './help-panel';
 import { useModule } from './module-menu';
 import { request } from './demo-request';
 
+import AssignmentForm from './journey-assignment-form';
 import ActivityForm, {statuses} from './journey-activity-form';
 
 function dateLabel(value) {
@@ -170,7 +171,6 @@ function Assignments({ base, profile, path, data, task, changed }) {
   const [open, setOpen] = useState(false);
   const [people, setPeople] = useState(null);
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
@@ -181,26 +181,11 @@ function Assignments({ base, profile, path, data, task, changed }) {
   }, [open, base, profile, path]);
   return <details onToggle={(e) => setOpen(e.currentTarget.open)}><summary>Permissões e designações</summary>
     {message && <p role="status">{message}</p>}
-    {open && people && <form onSubmit={async (e) => {
-      e.preventDefault(); const fields = new FormData(e.currentTarget); setBusy(true);
-      try {
-        await request(base, profile, path + '/journey/access', { method: 'POST', body: {
-          mode: fields.get('mode'), activity: task.id, revision: data.accessRevision, accounts: fields.getAll('account'),
-        } });
-        changed();
-      } catch (err) { setMessage(err.message); if (err.status === 409) changed(); }
-      finally { setBusy(false); }
-    }}>
-      <label>Quem pode editar esta Jornada<select name="mode" defaultValue={data.editMode}>
-        <option value="admin">Somente administradores</option><option value="assigned">Administradores e designados por atividade</option>
-        <option value="all">Todos com acesso à Jornada da empresa</option>
-      </select></label>
-      <fieldset><legend>Pessoas designadas para {task.name}</legend>
-        {people.map((p) => <label key={p.id}><input type="checkbox" name="account" value={p.id}
-          defaultChecked={data.assignments.some((a) => a.activity === task.id && a.account === p.id)} />{p.name}</label>)}
-      </fieldset>
-      <button disabled={busy}>Salvar permissões e designações</button>
-    </form>}
+    {open && people && <AssignmentForm key={task.id+'-'+data.accessRevision} members={people} task={task} mode={data.editMode}
+      revision={data.accessRevision} assignments={data.assignments} save={async fields=>{
+        try{await request(base,profile,path+'/journey/access',{method:'POST',body:fields});changed();}
+        catch(err){if(err.status===409)changed();throw err;}
+      }}/>}
   </details>;
 }
 
