@@ -16,7 +16,7 @@ function Documents({ base, profile, path }) {
   const [revision,setRevision] = useState(0);
   const [busy,setBusy] = useState(false);
   const uploadID = useRef(null);
-  const emission = useRef(null);
+  const emissions = useRef({});
   const admin = profile.mode === 'client';
   useEffect(() => {
     const controller=new AbortController();
@@ -30,6 +30,12 @@ function Documents({ base, profile, path }) {
     try { await request(base,profile,path+route,{method:'POST',body}); setMessage('Registro salvo.'); setRevision((r) => r+1); return true; }
     catch (err) { setMessage(err.message); if (err.status===409) setRevision((r) => r+1); return false; }
     finally { setBusy(false); }
+  }
+  async function generate(kind) {
+    const revision = view.pathway.revision;
+    const key = [path,revision,kind].join('/');
+    const id = emissions.current[key] ||= crypto.randomUUID();
+    if (await save('/'+kind,{id,pathwayRevision:revision})) delete emissions.current[key];
   }
   async function download(doc,f) {
     try {
@@ -51,11 +57,10 @@ function Documents({ base, profile, path }) {
         <p>{view.pathway.pathway==='pgr' ? 'Percurso · AEP → Inventário → medida → evidência → acompanhamento' : 'Percurso · AEP → medida → evidência → acompanhamento'}</p>
         {!view.documents.some((d) => d.kind==='aep' && d.pathwayRevision===view.pathway.revision) && <p>AEP pendente para o enquadramento atual.</p>}
         {view.pathway.pathway==='pgr' && <div>
-          {view.matrixReleased ? <button disabled={busy || !view.documents.some((d) => d.kind==='aep' && d.pathwayRevision===view.pathway.revision)} onClick={async () => {
-            emission.current ||= crypto.randomUUID();
-            if (await save('/inventory',{id:emission.current,pathwayRevision:view.pathway.revision})) emission.current=null;
-          }}>Gerar inventário em Word e Excel</button> : <p>Inventário aguardando liberação da matriz.</p>}
+          {view.matrixReleased ? <button disabled={busy || !view.documents.some((d) => d.kind==='aep' && d.pathwayRevision===view.pathway.revision)} onClick={() => generate('inventory')}>Gerar inventário em Word e Excel</button> : <p>Inventário aguardando liberação da matriz.</p>}
         </div>}
+        {admin && <button disabled={busy || !view.documents.some((d) => d.pathwayRevision===view.pathway.revision && d.kind===(view.pathway.pathway==='pgr' ? 'inventory' : 'aep'))}
+          onClick={() => generate('plan')}>Gerar extrato do plano em PDF</button>}
         {admin && <details><summary>Registrar original da AEP</summary><form onSubmit={async (e) => {
           e.preventDefault();const form=e.currentTarget;const fields=new FormData(form);const file=fields.get('file');
           if (!file?.size || file.size>4194304) {setMessage('Anexe o original com até 4 MiB.');return;}
@@ -70,6 +75,7 @@ function Documents({ base, profile, path }) {
       </>}
       {view.documents.map((d) => <article key={d.id}><h5>{d.title} · versão {d.version}</h5>
         <p>Revisão de enquadramento {d.pathwayRevision} · {d.author} · {new Date(d.at).toLocaleString('pt-BR')}</p>
+        {d.kind==='plan' && <PlanPreview details={d.details} />}
         {d.formats.map((f) => <div key={f.format}><button type="button" onClick={() => download(d,f)}>Baixar {f.name}</button>
           <details><summary>Integridade do original</summary><p>{f.size} bytes · SHA-256 <code style={{overflowWrap:'anywhere'}}>{f.sha256}</code></p></details></div>)}
       </article>)}
@@ -88,4 +94,17 @@ function PathwayForm({ current,busy,save }) {
     <label>Fundamento e referência<textarea name="grounds" required={value==='dispensa'} maxLength={2000} defaultValue={current?.grounds}/></label>
     <button disabled={busy}>Salvar enquadramento</button>
   </form></details>;
+}
+
+export function PlanPreview({ details }) {
+  return <details><summary>Ver execuções desta versão</summary>
+    <p>Documento de origem · {details.source}</p>
+    <p>{details.counts.measures} medidas · {details.counts.executions} execuções · {details.counts.completed} concluídas · {details.counts.overdue} atrasadas</p>
+    {details.measures.map((m) => <section key={m.id}><h5>{m.title}</h5><p>{m.decision}</p>
+      {m.executions.length===0 && <p>Sem execução registrada.</p>}
+      {m.executions.map((r,i) => <div key={i}><strong>{r.scope} · {r.status}{r.overdue && ' · Atrasada'}</strong>
+        <p>Responsáveis · {r.owners}<br/>Prazo · {r.due.split('-').reverse().join('/')}<br/>Evidência · {r.proof ? 'Registrada' : 'Pendente'}</p>
+      </div>)}
+    </section>)}
+  </details>;
 }
