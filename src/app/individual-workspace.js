@@ -3,7 +3,7 @@
 import JourneyFiles from './journey-files';
 import AssignmentForm from './journey-assignment-form';
 import PreliminaryRecords from './preliminary-records';
-import ActivityForm, {statuses as progress} from './journey-activity-form';
+import ActivityForm, {statuses as progress,allowJourneyNavigation} from './journey-activity-form';
 import IndividualInvitations from './individual-invitations';
 import {useRecord,individualJSON} from './individual-request';
 import {useCallback,useState} from 'react';
@@ -17,7 +17,7 @@ export default function IndividualWorkspace({base,grants}){
   if(!org)return null;
   const team=org.role==='journey_member',title=team?'Jornadas da equipe':'Painel da empresa';
   return <section aria-label={title}><h2>{title}</h2>
-    {companies.length>1?<label>Empresa <select value={org.organization} onChange={e=>setChoice(e.target.value)}>
+    {companies.length>1?<label>Empresa <select value={org.organization} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {companies.map(o=><option key={o.organization} value={o.organization}>{o.name}</option>)}</select></label>:<p>{org.name}</p>}
     <Cycles key={org.organization+org.role} base={base} team={team} path={'/auth/organizations/'+org.organization+(team?'/journeys':'/dashboard')}/>
     {!team && <IndividualInvitations base={base} org={org.organization}/>}
@@ -29,7 +29,7 @@ function Cycles({base,path,team}){
   const cycle=data?.find(c=>c.id===choice) || data?.[0];
   return <>{message && <p role="status">{message}</p>}
     {data?.length===0 && <p>Nenhum ciclo oficial disponível.</p>}
-    {cycle && <><label>Ciclo do painel <select value={cycle.id} onChange={e=>setChoice(e.target.value)}>
+    {cycle && <><label>Ciclo do painel <select value={cycle.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       {team?<Journey key={cycle.id} team base={base} path={path+'/'+cycle.id} version={version} refresh={()=>setVersion(v=>v+1)}/>:
         <Cycle key={cycle.id} base={base} path={path+'/'+cycle.id}/>}</>}</>;
@@ -44,7 +44,7 @@ function Cycle({base,path}){
   return <>{data.journeyAvailable && <section><h3>{!j?'Jornada do ciclo':j.next?'Próxima atividade':'Jornada concluída'}</h3>
     {j?.next && <p>{j.next.name}{j.next.due && ' · prazo '+date(j.next.due)}</p>}
     {j?.assignedToMe && <p>Esta atividade foi atribuída a você.</p>}
-    <button aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'Fechar Jornada':'Consultar Jornada'}</button>
+    <button aria-expanded={open} onClick={()=>{if(!open || allowJourneyNavigation())setOpen(!open);}}>{open?'Fechar Jornada':'Consultar Jornada'}</button>
     {open && <Journey preliminary={data.preliminaryAvailable} base={base} path={path+'/journey'} version={version} refresh={()=>setVersion(v=>v+1)}/>}
   </section>}
     {data.preliminaryAvailable && <PreliminaryRecords access={preliminary} editable={data.canWrite} cycleId={data.id} poll/>}
@@ -61,6 +61,9 @@ function Journey({base,path,version,refresh,preliminary,team=false}){
   const [choice,setChoice]=useState(''),[error,setError]=useState('');
   if(!data)return <p role="status">{message || 'Consultando a Jornada…'}</p>;
   const tasks=data.activities,task=tasks.find(t=>t.id===choice) || tasks.find(t=>t.id===data.next?.id) || tasks[0];
+  function privateDraft(command){
+    return individualJSON(base,path+'/drafts/'+encodeURIComponent(task.id),command?{method:'POST',body:command}:{});
+  }
   async function write(endpoint,body){
     await individualJSON(base,path+'/'+endpoint,{method:'POST',body});
     refresh();
@@ -81,7 +84,7 @@ function Journey({base,path,version,refresh,preliminary,team=false}){
   return <section><h4>Jornada · {data.name}</h4>
     {data.showFarol && <p>Método FAROL</p>}
     {!data.started && (data.canWrite?<button disabled={busy} onClick={start}>Iniciar Jornada deste ciclo</button>:<p>Jornada ainda não iniciada.</p>)}
-    {task && <><label>Atividade <select value={task.id} onChange={e=>setChoice(e.target.value)}>
+    {task && <><label>Atividade <select value={task.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {tasks.map(t=><option key={t.id} value={t.id}>{t.stage} · {t.name}</option>)}</select></label>
       <h4>{task.name}</h4><p>{task.guide}</p><p>Exemplo de evidência · {task.evidence}</p>
       <p>{progress[task.status]}{task.responsible && ' · '+task.responsible}{task.due && ' · prazo '+date(task.due)}</p>
@@ -90,10 +93,10 @@ function Journey({base,path,version,refresh,preliminary,team=false}){
         const target=document.getElementById('preliminary-'+data.id);
         if(target){target.open=true;target.querySelector('summary')?.focus();target.scrollIntoView({block:'center'});}
       }}>Abrir levantamento preliminar</button>}
-      {data.canWrite && task.editable && <ActivityForm key={task.id} task={task} current={task} reload={refresh}
-        save={async fields=>{setChoice(task.id);await write('activities',fields);}}/>}
+      {data.canWrite && task.editable && <ActivityForm key={task.id} task={task} current={task} reload={refresh} privateDraft={privateDraft}
+        save={async (fields,revision)=>{setChoice(task.id);await privateDraft({action:'publish',revision,fields});refresh();}}/>}
       <JourneyFiles key={'files-'+task.id} access={files} activities={tasks} task={task} editable={data.canWrite && task.editable}
-        accessRevision={data.accessRevision} selectTask={setChoice} poll/>
+        accessRevision={data.accessRevision} selectTask={id=>{if(allowJourneyNavigation())setChoice(id);}} poll/>
       {!team && data.canWrite && <IndividualPermissions key={'access-'+task.id} base={base} path={path+'/permissions'} task={task} refresh={refresh}/>}
       {task.history.length>0 && <details><summary>Histórico da atividade ({task.history.length})</summary>
         {task.history.map(h=><article key={h.revision}><strong>{progress[h.status]} · revisão {h.revision}</strong>

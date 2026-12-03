@@ -1,5 +1,6 @@
 'use client';
 
+import {allowJourneyNavigation} from './journey-activity-form';
 import IndividualParticipation from './individual-participation';
 import IndividualWorkspace from './individual-workspace';
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -49,6 +50,7 @@ export default function IndividualAccess({base}){
     return ()=>{c.abort();events.forEach(type=>window.removeEventListener(type,active));};
   },[base,account]);
   async function logout(all){
+    if(!allowJourneyNavigation())return;
     query.current?.abort();setBusy(true);
     try{
       const r=await fetch(new URL(all?'/auth/logout-all':'/auth/logout',base),{method:'POST',credentials:'include'});
