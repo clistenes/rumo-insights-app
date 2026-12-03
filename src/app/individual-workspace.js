@@ -1,6 +1,7 @@
 'use client';
 
 import {IndividualProject} from './individual-plans';
+import JourneyUpdates from './journey-updates';
 import Structure from './journey-structure';
 import JourneyFiles from './journey-files';
 import AssignmentForm from './journey-assignment-form';
@@ -9,7 +10,7 @@ import ActivityForm, {statuses as progress,allowJourneyNavigation} from './journ
 import IndividualDocuments from './individual-documents';
 import IndividualInvitations from './individual-invitations';
 import {useRecord,individualJSON} from './individual-request';
-import {useCallback,useState} from 'react';
+import {useCallback,useEffect,useState} from 'react';
 
 const states={draft:'Em preparação',scheduled:'Agendada',open:'Aberta',suspended:'Suspensa',expired:'Prazo vencido',closed:'Encerrada'};
 const date=value=>value?.split('-').reverse().join('/');
@@ -47,6 +48,7 @@ function Cycle({base,path}){
   const j=data.journey,plan=data.plan;
   return <>{data.journeyAvailable && <section><h3>{!j?'Jornada do ciclo':j.next?'Próxima atividade':'Jornada concluída'}</h3>
     {j?.next && <p>{j.next.name}{j.next.due && ' · prazo '+date(j.next.due)}</p>}
+    <IndividualJourneyVisit base={base} path={path+'/journey'}/>
     {j?.assignedToMe && <p>Esta atividade foi atribuída a você.</p>}
     <button aria-expanded={open} onClick={()=>{if(!open || allowJourneyNavigation())setOpen(!open);}}>{open?'Fechar Jornada':'Consultar Jornada'}</button>
     {open && <Journey preliminary={data.preliminaryAvailable} base={base} path={path+'/journey'} version={version} refresh={()=>setVersion(v=>v+1)}/>}
@@ -93,6 +95,7 @@ function Journey({base,path,version,refresh,preliminary,team=false}){
     }catch(e){setError(e.message);}
   }
   return <section><h4>Jornada · {data.name}</h4>
+    {team && <IndividualJourneyVisit base={base} path={path}/>}
     {data.showFarol && <p>Método FAROL</p>}
     {!data.started && (data.canWrite?<button disabled={busy} onClick={start}>Iniciar Jornada deste ciclo</button>:<p>Jornada ainda não iniciada.</p>)}
     {task && <><label>Atividade <select value={task.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
@@ -145,4 +148,30 @@ function EditPermissions({base,path,task,refresh}){
   return <>{data && <AssignmentForm key={task.id+'-'+data.revision} task={task} members={data.members} mode={data.mode}
     revision={data.revision} assignments={data.assignments} save={save}/>}
     {(message || notice) && <p role="status">{message || notice}</p>}</>;
+}
+
+function IndividualJourneyVisit({base,path}){
+  const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
+  useEffect(()=>{
+    let n=0;const c=new AbortController();
+    async function load(){
+      const seq=++n;
+      try{
+        const visit=await individualJSON(base,path+'/visit',{method:'POST',signal:c.signal});
+        if(seq===n && !c.signal.aborted){setData(visit);setError('');}
+      }catch(e){if(seq===n && !c.signal.aborted){setData(null);setError(e.message);}}
+    }
+    load();window.addEventListener('focus',load);const timer=setInterval(load,30000);
+    return ()=>{c.abort();window.removeEventListener('focus',load);clearInterval(timer);};
+  },[base,path,revision]);
+  async function change(receive){
+    setBusy(true);
+    try{
+      await individualJSON(base,path+'/preference',{method:'POST',body:{receive}});
+      setData(v=>v && {...v,receive});setRevision(r=>r+1);
+    }catch(e){setError(e.message);}finally{setBusy(false);}
+  }
+  return <JourneyUpdates updates={data?.updates} error={error}>
+    {data && <label><input type="checkbox" checked={data.receive} disabled={busy} onChange={e=>change(e.target.checked)}/>Receber atualizações da Jornada deste ciclo</label>}
+  </JourneyUpdates>;
 }
