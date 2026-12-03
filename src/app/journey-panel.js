@@ -1,0 +1,148 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { request } from './demo-request';
+
+const statuses = { pending: 'Pendente', underway: 'Em andamento', completed: 'Realizada', inapplicable: 'Não se aplica' };
+const empty = { revision: 0, status: 'pending', responsible: '', due: '', started: '', finished: '', note: '' };
+function dateLabel(value) {
+  return value ? value.split('-').reverse().join('/') : '';
+}
+
+export default function JourneyPanel({ base, profile, cycle, path, refresh }) {
+  const [open, setOpen] = useState(false);
+  const [data, setData] = useState(null);
+  const [active, setActive] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [version, setVersion] = useState(0);
+  const panel = useRef(null);
+  const [notice, setNotice] = useState('');
+  const editable = profile.mode === 'client';
+  const summary = cycle.journey;
+  const url = path + '/journey';
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    request(base, profile, url, { signal: controller.signal }).then((next) => {
+      if (controller.signal.aborted) return;
+      setData(next);
+      setActive((previous) => previous || next.next?.id || next.stages[0].activities[0].id);
+    }).catch((err) => { if (!controller.signal.aborted) { setData(null); setError(err.message); } });
+    return () => controller.abort();
+  }, [open, base, profile, url, version]);
+
+  const stage = data?.stages.find((s) => s.activities.some((a) => a.id === active));
+  const task = stage?.activities.find((a) => a.id === active);
+  const history = (data?.history || []).filter((h) => h.activity === active);
+  async function start() {
+    setBusy(true); setError('');
+    try {
+      await request(base, profile, url + '/start', { method: 'POST' });
+      setVersion((n) => n + 1); await refresh();
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+  function goToPreliminary() {
+    const target = document.getElementById('preliminary-' + cycle.id);
+    if (!target) return;
+    target.open = true;
+    const button = target.querySelector('summary');
+    button.focus(); target.scrollIntoView({ block: 'start' });
+  }
+  return <section>
+    {editable && summary && <p>Jornada · {summary.done} de {summary.total} atividades resolvidas.
+      {summary.next && <> Próxima atividade · {summary.next.name}{summary.next.due && ' · ' + dateLabel(summary.next.due)}</>}
+    </p>}
+    <button type="button" onClick={() => {
+      setActive(summary?.next?.id || data?.next?.id || data?.stages[0].activities[0].id || ''); setOpen(true);
+      if (open) panel.current?.scrollIntoView({ block: 'start' });
+    }}>{editable && summary ? 'Continuar Jornada' : 'Abrir Jornada'}</button>
+    {open && <section ref={panel} aria-label="Jornada do ciclo">
+      <h5>Jornada · {cycle.name}</h5>
+      {notice && <p role="status">{notice}</p>}
+      {error && <p role="alert">{error}</p>}
+      {data && <>
+        {data.startedAt ? <p>Iniciada em {new Date(data.startedAt).toLocaleDateString('pt-BR')} por {data.starter} · {data.done} de {data.total} atividades resolvidas.</p>
+          : editable && <button type="button" disabled={busy} onClick={start}>Iniciar Jornada neste ciclo</button>}
+        <label>Etapa e atividade<select value={active} onChange={(e) => setActive(e.target.value)}>
+          {data.stages.map((s) => <optgroup key={s.name} label={s.name}>
+            {s.activities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </optgroup>)}
+        </select></label>
+        {stage && task && <>
+          <details><summary>{stage.name} · orientações da etapa</summary>
+            <p>{stage.purpose}</p><p>Resultado esperado · {stage.outcome}</p>
+            <p>Fundamento do roteiro {data.version} · {stage.basis}</p>
+            <p>Exemplo · {stage.example}</p><p>Erro a evitar · {stage.mistake}</p>
+          </details>
+          <h5>{task.name}</h5><p>{task.guide}</p><p>Exemplo de evidência · {task.evidence}</p>
+          {task.name === 'Levantar perigos evidentes' && <button type="button" id={'journey-preliminary-' + cycle.id} onClick={goToPreliminary}>Abrir levantamento preliminar</button>}
+          {editable && <ActivityForm key={task.id + '-' + (history[0]?.revision || 0)} task={task} current={history[0]}
+            cache={'rumo.journey.' + profile.token + '.' + cycle.id + '.' + task.id} save={async (fields) => {
+              await request(base, profile, url + '/activities', { method: 'POST', body: fields });
+              setNotice('Andamento salvo.'); setVersion((n) => n + 1); await refresh();
+            }} reload={() => setVersion((n) => n + 1)} />}
+          <details><summary>Histórico da atividade ({history.length})</summary>
+            {history.map((h, i) => <article key={h.revision}><strong>{statuses[h.status]}{history[i+1]?.status === 'completed' && h.status !== 'completed' ? ' · Reabertura' : ''}</strong>
+              <p>Revisão {h.revision} · {h.author} · {new Date(h.at).toLocaleString('pt-BR')}</p>
+              {h.responsible && <p>Responsável · {h.responsible}</p>}{h.due && <p>Prazo · {dateLabel(h.due)}</p>}
+              {h.started && <p>Início · {dateLabel(h.started)}</p>}{h.finished && <p>Conclusão · {dateLabel(h.finished)}</p>}{h.note && <p>{h.note}</p>}
+            </article>)}
+          </details>
+        </>}
+      </>}
+      <button type="button" onClick={() => setOpen(false)}>Fechar Jornada</button>
+    </section>}
+  </section>;
+}
+
+function ActivityForm({ task, current, cache, save, reload }) {
+  const [fields, setFields] = useState(null);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const initial = () => Object.fromEntries(Object.keys(empty).map((k) => [k, current?.[k] ?? empty[k]]));
+  function edit() {
+    let draft;
+    try { draft = JSON.parse(sessionStorage.getItem(cache)); } catch { /* Storage optional. */ }
+    if (draft && draft.revision !== (current?.revision || 0)) {
+      setMessage('Há uma edição mais recente. Confira o histórico e reaplique as alterações do rascunho.');
+      setFields({ ...draft, revision: current?.revision || 0 });
+    } else { setFields(draft || initial()); setMessage(''); }
+  }
+  function update(name, value) {
+    const next = { ...fields, [name]: value };
+    if (name === 'status' && value !== 'completed') next.finished = '';
+    setFields(next);
+    try { sessionStorage.setItem(cache, JSON.stringify(next)); } catch { /* In-memory draft remains available. */ }
+  }
+  function clear() {
+    try { sessionStorage.removeItem(cache); } catch { /* No stored draft. */ }
+    setFields(null);
+  }
+  return <div>
+    {message && <p role="status">{message}</p>}
+    {!fields ? <button type="button" onClick={edit}>Editar andamento ou retomar rascunho</button> :
+      <form onSubmit={async (e) => {
+        e.preventDefault(); setBusy(true);
+        try { await save({ ...fields, activity: task.id }); clear(); setMessage('Andamento salvo.'); }
+        catch (err) { setMessage(err.message); if (err.status === 409) reload(); }
+        finally { setBusy(false); }
+      }}>
+        <label>Situação<select value={fields.status} onChange={(e) => update('status',e.target.value)}>
+          {Object.entries(statuses).map(([code,name]) => <option key={code} value={code}>{name}</option>)}
+        </select></label>
+        <label>Responsável ou contato institucional<input value={fields.responsible} maxLength={200} onChange={(e) => update('responsible',e.target.value)} /></label>
+        {[['due','Prazo'],['started','Início efetivo'],['finished','Conclusão efetiva']].map(([k,label]) => <label key={k}>{label}
+          <input type="date" value={fields[k]} required={fields.status === 'completed' && k !== 'due'}
+            disabled={k === 'finished' && fields.status !== 'completed'} onChange={(e) => update(k,e.target.value)} />
+        </label>)}
+        <label>Observações e justificativa<textarea value={fields.note} maxLength={2000}
+          required={fields.status === 'inapplicable' || (current?.status === 'completed' && fields.status !== 'completed')}
+          onChange={(e) => update('note',e.target.value)} /></label>
+        <button disabled={busy}>Salvar andamento</button>
+        <button type="button" disabled={busy} onClick={() => { if (window.confirm('Descartar as alterações desta atividade?')) clear(); }}>Descartar alterações</button>
+      </form>}
+  </div>;
+}

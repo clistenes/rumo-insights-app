@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import JourneyPanel from './journey-panel';
 import PreliminaryPanel from './preliminary-panel';
 import AssessmentPanel from './assessment-panel';
 import { QRCodeSVG } from 'qrcode.react';
@@ -173,6 +174,7 @@ export default function CyclePanel({ base, profile, org }) {
           <p><strong>{cycle.completed}</strong> concluídos{cycle.eligible != null && ` de ${cycle.eligible} elegíveis`}
             {cycle.eligible > 0 && ` (${(100 * cycle.completed / cycle.eligible).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%)`}
           </p>
+          {cycle.mode === 'official' && profile.mode !== 'monitor' && <JourneyPanel base={base} cycle={cycle} profile={profile} path={`${path}/${cycle.id}`} refresh={refresh} />}
           {cycle.mode === 'official' && profile.mode !== 'monitor' && <PreliminaryPanel base={base} profile={profile} cycleId={cycle.id} path={`${path}/${cycle.id}/preliminary`} />}
           {cycle.mode === 'official' && profile.mode !== 'monitor' && (cycle.status === 'closed'
             ? <AssessmentPanel base={base} profile={profile} path={`${path}/${cycle.id}/assessment`} />
@@ -299,6 +301,8 @@ function DraftSettings({ settings, busy, save }) {
 }
 
 const eventLabels = {
+  'journey.started': 'Jornada iniciada', 'journey.activity_updated': 'Andamento registrado', 'journey.reopened': 'Atividade reaberta',
+  'preliminary.recorded': 'Perigo preliminar registrado',
   'assessment.released': 'Produto liberado', 'assessment.withheld': 'Liberação retirada', 'matrix.reviewed': 'Revisão técnica registrada',
   'report_action.updated': 'Medida de encaminhamento registrada', 'report_action.completed': 'Encaminhamento concluído com evidência',
   created: 'Ciclo preparado', configured: 'Configuração revisada', open: 'Coleta oficial aberta',

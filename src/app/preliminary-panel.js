@@ -53,6 +53,10 @@ export default function PreliminaryPanel({ base, profile, path, cycleId }) {
     {open && <>
       <p>Registre os perigos evidentes e as providências adotadas. O levantamento pode começar antes da coleta.</p>
       <p role="status">{message || (rows === null ? 'Consultando levantamento…' : '')}</p>
+      {typeof document !== 'undefined' && document.getElementById('journey-preliminary-' + cycleId) && <button type="button" onClick={() => {
+        const origin = document.getElementById('journey-preliminary-' + cycleId);
+        origin?.focus(); origin?.scrollIntoView({ block: 'center' });
+      }}>Voltar à atividade da Jornada</button>}
       {rows?.length === 0 && <p>Nenhuma observação registrada neste ciclo.</p>}
       {rows?.map((r) => <article key={r.id} id={'observation-' + cycleId + '-' + r.id}>
         <h5>{r.location}</h5><p>{r.observation}</p><p>Fonte · {r.source}</p><p>Providência · {r.response}</p>
