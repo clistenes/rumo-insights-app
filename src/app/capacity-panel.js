@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import {ChannelDesk} from './external-channel';
 import {ContractEditor} from './contract-access';
 import { request } from './demo-request';
 
@@ -58,6 +59,7 @@ export default function CapacityPanel({ base, profile, organizations, assignment
         </select></label>
       </>}
       {org && view && <>
+        <ChannelDesk key={org} base={base} profile={profile} org={org}/>
         {view.length === 0 && <p>Nenhum contrato de capacidade cadastrado.</p>}
         {view.map(c => <article key={c.id}>
           <h4>{c.reference} · {c.terms[0].label}</h4>

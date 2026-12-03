@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { request } from './demo-request';
 import styles from './assessment-panel.module.css';
 import { useModule } from './module-menu';
+import {ChannelLink} from './external-channel';
 import ListeningPanel from './listening-panel';
 
 const reports = { D20: 'Assédio sexual', D21: 'Ameaças de violência', D22: 'Violência física', D23: 'Assédio moral' };
@@ -82,7 +83,7 @@ export function Assessment({base,profile,path,page}) {
       </p>)}
       {data.participation && <p>Empresa toda · {data.participation.completed} concluídos · {data.participation.excluded} excluídos da pontuação · {data.participation.valid} válidos.
         {data.participation.completed * 2 < data.participation.eligible && ' Adesão inferior a 50%. Interprete os resultados com cautela.'}</p>}
-      {!matrix && data.actions?.length > 0 && <section><h5>Plano de ação obrigatório</h5>
+      {!matrix && data.actions?.length > 0 && <section><h5>Plano de ação obrigatório</h5><ChannelLink channel={data.supportChannel}/>
         {data.actions.map((action) => <div key={action.id} className={styles.card}>
           <strong>{reports[action.type]} · {action.scope}</strong>
           <p>Prioridade {action.priority} · Prazo {new Date(action.due).toLocaleDateString('pt-BR')} · {action.completed ? 'Concluída' : 'Pendente'}</p>

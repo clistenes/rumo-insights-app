@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import {ChannelLink} from '../external-channel';
 import styles from './survey.module.css';
 
 const base = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -84,6 +85,7 @@ function Survey({ token }) {
             term.current.querySelector('summary').focus();
           }}>{part.slice(1, -1)}</button> : <RichText key={index} text={part} />)}</div>
       <details ref={term}><summary>{texts.termoTitulo}</summary><RichText text={texts.termo} /></details>
+      <ChannelLink channel={data.supportChannel}/>
       <p>{texts.aceite}</p>
       <form onSubmit={(e) => { e.preventDefault(); setPhase('questions'); }}>
         {data.presetSectorId ? <p>Setor: {data.sectors[0]?.name}</p> : data.sectors.length > 0 &&
@@ -100,6 +102,7 @@ function Survey({ token }) {
       onDone={() => { setPhase('done'); window.scrollTo(0, 0); }} onUnavailable={restart} />}
     {phase === 'done' && <>
       <RichText text={data.closingMessage || texts.apoio} />
+      <ChannelLink channel={data.supportChannel}/>
       <button onClick={restart}>Iniciar para outra pessoa</button>
     </>}
   </>;
