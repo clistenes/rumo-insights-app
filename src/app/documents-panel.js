@@ -39,6 +39,11 @@ function Documents({ base, profile, path }) {
     const id = emissions.current[key] ||= crypto.randomUUID();
     if (await save('/'+kind,{id,pathwayRevision:revision})) delete emissions.current[key];
   }
+  async function registerEvidence(plan,measure,execution) {
+    const key=[path,plan,measure,execution].join('/');
+    const id=emissions.current[key] ||= crypto.randomUUID();
+    if(await save('/evidence',{id,plan,measure,execution})) delete emissions.current[key];
+  }
   async function download(doc,f) {
     try {
       const file=await request(base,profile,path+'/'+doc.id+'/'+f.format,{binary:true});
@@ -78,7 +83,7 @@ function Documents({ base, profile, path }) {
       {admin && <SelectionPanel base={base} profile={profile} path={path} documents={view.documents} refresh={revision} />}
       {view.documents.map((d) => <article key={d.id}><h5>{d.title} · versão {d.version}</h5>
         <p>Revisão de enquadramento {d.pathwayRevision} · {d.author} · {new Date(d.at).toLocaleString('pt-BR')}</p>
-        {d.kind==='plan' && <PlanPreview details={d.details} />}
+        {d.kind==='plan' && <PlanPreview details={d.details} busy={busy} registerEvidence={admin ? (m,e) => registerEvidence(d.id,m,e) : undefined} />}
         {d.formats.map((f) => <div key={f.format}><button type="button" onClick={() => download(d,f)}>Baixar {f.name}</button>
           <details><summary>Integridade do original</summary><p>{f.size} bytes · SHA-256 <code style={{overflowWrap:'anywhere'}}>{f.sha256}</code></p></details></div>)}
       </article>)}
