@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ModulePanels, useModule } from './module-menu';
+import ParticipationPanel from './participation-panel';
 import {ScopeEditor} from './structure-panel';
 import ExecutionPlan, { PlanCounts } from './execution-plan';
 import FeedbackPanel from './feedback-panel';
@@ -185,6 +186,7 @@ export default function CyclePanel({ base, profile, org,label }) {
           <p><strong>{cycle.completed}</strong> concluídos{cycle.eligible != null && ` de ${cycle.eligible} elegíveis`}
             {cycle.eligible > 0 && ` (${(100 * cycle.completed / cycle.eligible).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%)`}
           </p>
+          {cycle.mode==='official' && cycle.openedAt && (manage || profile.mode==='monitor') && <ParticipationPanel base={base} profile={profile} path={path+'/'+cycle.id}/>}
           {cycle.mode === 'official' && profile.mode !== 'monitor' && <ModulePanels panels={{
             v7journey: label => <JourneyPanel label={label} base={base} cycle={cycle} profile={profile} path={`${path}/${cycle.id}`} refresh={refresh}/>,
             relatorio: () => profile.mode!=='consultant' && cycle.status==='closed' && <><FeedbackPanel base={base} profile={profile} path={`${path}/${cycle.id}`}/>
@@ -290,6 +292,7 @@ function DraftSettings({ settings, busy, save }) {
   function edit() {
     setDraft({
       revision: settings.revision ?? 1,
+      target: settings.participationTarget ?? '',
       closingMessage: settings.closingMessage ?? '',
       questions: (settings.additionalQuestions ?? []).map((q) => q.texto).join('\n'),
     });
@@ -298,13 +301,14 @@ function DraftSettings({ settings, busy, save }) {
   return <form onSubmit={async (event) => {
     event.preventDefault();
     const saved = await save({ revision: draft.revision, closingMessage: draft.closingMessage,
-      additionalQuestions: questionLines(draft.questions) });
+      additionalQuestions: questionLines(draft.questions),participationTarget:draft.target===''?null:Number(draft.target),clearTarget:draft.target==='' });
     if (saved) setDraft(null);
   }}>
     <label>Perguntas complementares (opcionais, uma por linha)
       <textarea rows="3" value={draft.questions}
         onChange={(e) => setDraft({ ...draft, questions: e.target.value })} />
     </label>
+    <label>Meta de participação, se definida (%) <input type="number" min="1" max="100" value={draft.target} onChange={e=>setDraft({...draft,target:e.target.value})}/></label>
     <label>Mensagem final personalizada
       <textarea maxLength={2000} value={draft.closingMessage}
         onChange={(e) => setDraft({ ...draft, closingMessage: e.target.value })} />
