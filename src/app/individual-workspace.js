@@ -5,6 +5,7 @@ import JourneyFiles from './journey-files';
 import AssignmentForm from './journey-assignment-form';
 import PreliminaryRecords from './preliminary-records';
 import ActivityForm, {statuses as progress,allowJourneyNavigation} from './journey-activity-form';
+import IndividualDocuments from './individual-documents';
 import IndividualInvitations from './individual-invitations';
 import {useRecord,individualJSON} from './individual-request';
 import {useCallback,useState} from 'react';
@@ -55,6 +56,7 @@ function Cycle({base,path}){
       {measures && <IndividualProject base={base} path={path.replace('/dashboard/','/plans/')} sourcePath={data.preliminaryAvailable?path+'/preliminary':null}
         editable={data.canWrite} onChange={()=>setVersion(v=>v+1)}/>}
     </details>}
+    {data.documentsAvailable && <IndividualDocuments base={base} path={path+'/documents'} editable={data.canWrite}/>}
     <h3>Visão geral</h3><p>Coleta · {states[data.status]}</p>
     {j && <p>Jornada · {j.done} de {j.total} atividades resolvidas.</p>}
     {plan && <p>Plano de ação · {plan.measures} medidas · {plan.completed} de {plan.executions} execuções concluídas · {plan.overdue} atrasadas · {plan.pendingProof} com evidência pendente.</p>}
