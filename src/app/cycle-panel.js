@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ModulePanels, useModule } from './module-menu';
-import ParticipationPanel from './participation-panel';
+import {openCycleResults} from './results-desk';
 import {ScopeEditor} from './structure-panel';
 import ExecutionPlan, { PlanCounts } from './execution-plan';
 import FeedbackPanel from './feedback-panel';
@@ -11,7 +11,6 @@ import DocumentsPanel from './documents-panel';
 import PreventionPanel from './prevention-panel';
 import JourneyPanel from './journey-panel';
 import PreliminaryPanel from './preliminary-panel';
-import AssessmentPanel from './assessment-panel';
 import { QRCodeSVG } from 'qrcode.react';
 import { request } from './demo-request';
 import styles from './cycle-panel.module.css';
@@ -186,7 +185,7 @@ export default function CyclePanel({ base, profile, org,label }) {
           <p><strong>{cycle.completed}</strong> concluídos{cycle.eligible != null && ` de ${cycle.eligible} elegíveis`}
             {cycle.eligible > 0 && ` (${(100 * cycle.completed / cycle.eligible).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%)`}
           </p>
-          {cycle.mode==='official' && cycle.openedAt && (manage || profile.mode==='monitor') && <ParticipationPanel base={base} profile={profile} path={path+'/'+cycle.id}/>}
+          {cycle.mode==='official' && cycle.openedAt && (manage || profile.mode==='monitor') && <button type="button" onClick={()=>openCycleResults(org,cycle.id,'participation')}>Ver adesão à coleta</button>}
           {cycle.mode === 'official' && profile.mode !== 'monitor' && <ModulePanels panels={{
             v7journey: label => <JourneyPanel label={label} base={base} cycle={cycle} profile={profile} path={`${path}/${cycle.id}`} refresh={refresh}/>,
             relatorio: () => profile.mode!=='consultant' && cycle.status==='closed' && <><FeedbackPanel base={base} profile={profile} path={`${path}/${cycle.id}`}/>
@@ -194,8 +193,7 @@ export default function CyclePanel({ base, profile, org,label }) {
             fiscal: label => profile.mode!=='consultant' && <DocumentsPanel label={label} base={base} profile={profile} path={`${path}/${cycle.id}`}/>,
             plano: label => profile.mode==='consultant' ? <PartnerExecutions label={label} base={base} profile={profile} path={`${path}/${cycle.id}`}/> : manage && <>{cycle.plan && <PlanCounts counts={cycle.plan}/>}<PreventionPanel label={label} refresh={refresh} base={base} profile={profile} cycle={cycle} path={`${path}/${cycle.id}`}/></>,
             inventario: label => <PreliminaryPanel label={label} base={base} profile={profile} cycleId={cycle.id} path={`${path}/${cycle.id}/preliminary`}/>,
-            resultados: label => cycle.status==='closed' ? <AssessmentPanel label={label} base={base} profile={profile} path={`${path}/${cycle.id}/assessment`}/> :
-              <p>Apuração disponível após o encerramento da coleta oficial.</p>
+            resultados: label => <button type="button" onClick={()=>openCycleResults(org,cycle.id,'survey')}>{label}</button>
           }}/>}
           {manage && <>
             {audit && <CycleHistory revision={historyRevision} base={base} profile={profile} path={`${path}/${cycle.id}/history`} />}

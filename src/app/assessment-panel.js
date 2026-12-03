@@ -10,15 +10,9 @@ const reports = { D20: 'Assédio sexual', D21: 'Ameaças de violência', D22: 'V
 const products = { survey_results: 'Resultados do questionário', risk_matrix: 'Matriz e inventário' };
 const levels = ['Baixo', 'Moderado', 'Alto', 'Crítico'];
 
-export default function AssessmentPanel({ base, profile, path, label }) {
-  const [opened, setOpened] = useState(false);
-  return <details className={styles.panel} onToggle={(e) => setOpened(e.currentTarget.open)}>
-    <summary>{label || 'Apuração e encaminhamentos'}</summary>
-    {opened && <Assessment base={base} profile={profile} path={path} />}
-  </details>;
-}
-
-function Assessment({ base, profile, path }) {
+export function Assessment({base,profile,path,page}) {
+  const [filter,setFilter]=useState('');
+  const matrix=page==='matrix';
   const listening=useModule("escuta");
   const [revision, setRevision] = useState(0);
   const [data, setData] = useState(null);
@@ -72,21 +66,23 @@ function Assessment({ base, profile, path }) {
     } catch (err) { setMessage(err.message); setRevision((v) => v + 1); }
   }
 
-  return <div>
+  const scopes=data?.scopes || [];
+  const displayed=scopes.filter(s=>!filter || s.id===filter);
+  return <div className={styles.panel}>
     <p role="status">{message || (!data ? 'Consultando apuração…' : '')}</p>
     {data?.notice && <p><strong>{data.notice}</strong></p>}
     {data && !data.version && !data.notice && <p>Base quantitativa protegida por confidencialidade.</p>}
     {data?.version && <>
       <p>Método {data.version}</p>
-      {listening && profile.mode!=='consultant' && <ListeningPanel label={listening.label} base={base} profile={profile} path={path} scopes={data.scopes || []} />}
+      {!matrix && listening && profile.mode!=='consultant' && <ListeningPanel label={listening.label} base={base} profile={profile} path={path} scopes={data.scopes || []} />}
       {technical && <button type="button" disabled={busy} onClick={() => save('/reprocess')}>Conferir reprocessamento</button>}
-      {Object.entries(products).map(([kind, label]) => <p key={kind}>{label} · {data.release[kind] ? 'Liberado' : 'Aguardando liberação técnica'}{' '}
+      {Object.entries(products).filter(([kind])=>kind===(matrix?'risk_matrix':'survey_results')).map(([kind, label]) => <p key={kind}>{label} · {data.release[kind] ? 'Liberado' : 'Aguardando liberação técnica'}{' '}
         {technical && <button type="button" disabled={busy} onClick={() => save('/release', { kind, release: !data.release[kind] })}>
           {data.release[kind] ? 'Retirar liberação' : 'Liberar'} · {label}</button>}
       </p>)}
       {data.participation && <p>Empresa toda · {data.participation.completed} concluídos · {data.participation.excluded} excluídos da pontuação · {data.participation.valid} válidos.
         {data.participation.completed * 2 < data.participation.eligible && ' Adesão inferior a 50%. Interprete os resultados com cautela.'}</p>}
-      {data.actions?.length > 0 && <section><h5>Plano de ação obrigatório</h5>
+      {!matrix && data.actions?.length > 0 && <section><h5>Plano de ação obrigatório</h5>
         {data.actions.map((action) => <div key={action.id} className={styles.card}>
           <strong>{reports[action.type]} · {action.scope}</strong>
           <p>Prioridade {action.priority} · Prazo {new Date(action.due).toLocaleDateString('pt-BR')} · {action.completed ? 'Concluída' : 'Pendente'}</p>
@@ -97,13 +93,17 @@ function Assessment({ base, profile, path }) {
           {profile.mode==='client' && !action.completed && <ActionForm key={action.revision} action={action} alternatives={data.alternatives} busy={busy} save={save} />}
         </div>)}
       </section>}
-      {data.scopes?.map((scope) => <details key={scope.id || 'company'}>
+      {scopes.length>0 && <div><label>Filtrar recorte <select value={filter} onChange={e=>setFilter(e.target.value)}>
+        <option value="">Todos os recortes divulgáveis</option>{scopes.filter(s=>s.id).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        <button type="button" onClick={()=>setFilter('')}>Limpar filtros</button></div>}
+      {matrix && data.matrixLegend && <MatrixLegend rows={data.matrixLegend}/>}
+      {displayed.map((scope) => <details key={scope.id || 'company'}>
         <summary>{scope.name} · {scope.base} respostas válidas</summary>
-        {scope.reports?.map((r) => <div key={r.type}><strong>{reports[r.type]} · sob apuração</strong>
+        {!matrix && scope.reports?.map((r) => <div key={r.type}><strong>{reports[r.type]} · sob apuração</strong>
           {r.protection && <p>{r.protection}</p>}{r.origins && <ul>{Object.entries(r.origins).map(([label, n]) => <li key={label}>{label} · {n}</li>)}</ul>}
         </div>)}
-        {scope.indicators?.length > 0 && <Indicators rows={scope.indicators} />}
-        {scope.risks?.length > 0 && <section><h5>Matriz e inventário</h5>
+        {!matrix && scope.indicators?.length > 0 && <Indicators rows={scope.indicators} />}
+        {matrix && scope.risks?.length > 0 && <section><h5>Matriz e inventário</h5>
           <p>P é a probabilidade, S é a severidade. P igual a zero indica prevalência desfavorável zero na base válida.</p>
           {scope.risks.map((risk) => {
             const reviews = (data.reviews ?? []).filter((r) => r.sector === (scope.id || '') && r.hazard === risk.name);
@@ -125,6 +125,12 @@ function Assessment({ base, profile, path }) {
   </div>;
 }
 
+function MatrixLegend({rows}){
+  return <div className={styles.legend}><table><caption>Matriz {rows.length} × {rows.length} · probabilidade nas linhas e severidade nas colunas</caption>
+    <thead><tr><th>P / S</th>{rows[0].map((_,i)=><th key={i} scope="col">{i+1}</th>)}</tr></thead><tbody>
+    {rows.map((row,p)=><tr key={p}><th scope="row">{p+1}</th>{row.map((level,s)=><td data-level={level} key={s}>{level}</td>)}</tr>)}</tbody>
+    </table></div>;
+}
 function Indicators({ rows }) {
   const dimensions = rows.filter((r) => r.id.startsWith('V'));
   const exposures = rows.filter((r) => r.direction === 'exposicao');
