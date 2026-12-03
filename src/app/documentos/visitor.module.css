@@ -1,0 +1,8 @@
+.page { max-width: 44rem; margin: 2rem auto; padding: 0 1rem; color: #19352d; font: 1rem/1.5 system-ui, sans-serif; overflow-wrap: anywhere; }
+.page h1 { font-size: clamp(1.6rem, 5vw, 2.25rem); }
+.page section { padding: .7rem 0; border-top: 1px solid #cad7d1; }
+.page button, .page input { font: inherit; min-height: 44px; max-width: 100%; box-sizing: border-box; }
+.page button { padding: .45rem .85rem; margin: .3rem .4rem .3rem 0; border: 1px solid #275043; border-radius: .35rem; color: inherit; background: white; cursor: pointer; }
+.page form { display: grid; gap: .5rem; justify-items: start; margin: 1rem 0; }
+.page input { display: block; width: 17rem; }
+.page summary { padding: .65rem 0; cursor: pointer; }

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { request } from './demo-request';
-import PlanPreview from './plan-preview';
+import InvitationPanel from './invitation-panel';
+import DocumentPreview from './document-preview';
 
 export default function SelectionPanel({ base, profile, path, documents, refresh }) {
   const [selection,setSelection]=useState(null);
@@ -50,11 +51,12 @@ export default function SelectionPanel({ base, profile, path, documents, refresh
     }catch(e){setMessage(e.message);if(e.status===409)setReload((n) => n+1);}
     finally{setBusy(false);}
   }
-  return <details><summary>Documentos compartilhados</summary>
+  return <details><summary>Documentos compartilhados — acesso externo</summary>
     <p role="status">{message}</p>
     {selection && <>
       <p>Selecione a versão e o acesso de cada documento. A apresentação e o ZIP usam a seleção salva.</p>
       {documents.map((d) => <label key={d.id}>{d.title} · versão {d.version}
+        <span>Arquivos · {d.formats.map((f) => f.name).join(', ')}</span>
         <select disabled={busy} value={choices[d.id]||''} onChange={(e) => setChoices({...choices,[d.id]:e.target.value})}>
           <option value="">Fora da seleção</option><option value="read">Leitura da prévia</option>
           <option value="download">Leitura e download</option>
@@ -63,20 +65,11 @@ export default function SelectionPanel({ base, profile, path, documents, refresh
       <button disabled={busy} onClick={save}>Salvar seleção</button>
       <button disabled={busy || !selection.documents.length} onClick={present}>Apresentar seleção salva</button>
       <button disabled={busy || !selection.documents.some((d) => d.download)} onClick={exportZip}>Exportar originais em ZIP</button>
+      <InvitationPanel base={base} profile={profile} path={path} selection={selection}/>
     </>}
     <dialog ref={dialog} onClose={() => setPreview([])} aria-label="Apresentação de documentos" style={{maxWidth:'min(48rem,92vw)',maxHeight:'88vh',overflow:'auto'}}>
       <button autoFocus onClick={() => dialog.current.close()}>Fechar apresentação</button>
       {preview.map((doc) => <DocumentPreview key={doc.id} doc={doc}/>)}
     </dialog>
   </details>;
-}
-
-export function DocumentPreview({ doc }) {
-  return <article><h4>{doc.title} · versão {doc.version}</h4>
-    <p>{new Date(doc.at).toLocaleString('pt-BR')}</p>
-    {doc.kind==='plan' && <PlanPreview details={doc.details}/>}
-    {doc.kind==='inventory' && <p>Abrangência · {doc.details.scopes.join(', ')}</p>}
-    {doc.kind==='aep' && <p>{doc.details.pathway==='pgr'?'Com PGR':'Dispensa registrada'}</p>}
-    {doc.formats.map((f) => <p key={f.format}>{f.name} · {f.size} bytes</p>)}
-  </article>;
 }
