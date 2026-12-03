@@ -1,15 +1,19 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { request } from './demo-request';
 
 const Menu = createContext([]);
+const VisitIds = createContext(null);
+
+export function useJourneyVisitIds(){return useContext(VisitIds);}
 
 export function useModule(code) {
   return useContext(Menu).find(entry => entry.code === code);
 }
 
 export function CompanyModules({ base, profile, org, children }) {
+  const visits=useRef(new Map());
   const [menu, setMenu] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -27,8 +31,9 @@ export function CompanyModules({ base, profile, org, children }) {
     const timer = setInterval(refresh,15000);
     return () => {controller.abort();window.removeEventListener('focus',refresh);clearInterval(timer);};
   }, [base,profile,org]);
-  if (!menu) return <p role="status">{error || 'Consultando módulos da empresa…'}</p>;
-  return <Menu.Provider value={menu}>{children}</Menu.Provider>;
+  return <VisitIds.Provider value={visits.current}><Menu.Provider value={menu || []}>
+    {!menu && <p role="status">{error || 'Consultando módulos da empresa…'}</p>}
+    {children}</Menu.Provider></VisitIds.Provider>;
 }
 
 export function ModulePanels({ panels }) {

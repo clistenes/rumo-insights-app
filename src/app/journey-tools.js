@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import {useJourneyVisitIds} from './module-menu';
 import { request } from './demo-request';
 
 const events = {
@@ -14,16 +15,18 @@ const events = {
 };
 
 export function RecentUpdates({ base, profile, url }) {
+  const visits=useJourneyVisitIds();
   const [updates, setUpdates] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    const id = crypto.randomUUID();
+    const id = visits?.get(url) || crypto.randomUUID();
+    visits?.set(url,id);
     request(base,profile,url + '/visit',{method:'POST',body:{id},signal:controller.signal})
       .then((rows) => { if (!controller.signal.aborted) setUpdates(rows); })
       .catch((err) => { if (!controller.signal.aborted) setError(err.message); });
     return () => controller.abort();
-  },[base,profile,url]);
+  },[base,profile,url,visits]);
   return <section><h5>Atualizações desde seu último acesso</h5>
     {error && <p role="alert">{error}</p>}
     {updates?.length === 0 && <p>Nenhuma atualização desde a última consulta.</p>}

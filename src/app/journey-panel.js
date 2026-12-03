@@ -35,9 +35,9 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
   useEffect(() => {
     function follow() {
       const [module, id, activity] = window.location.hash.slice(1).split('/');
-      if (module === 'jornada' && id === cycle.id && activity) {
-        setOpen(true); setActive(activity);
-        window.requestAnimationFrame(() => panel.current?.scrollIntoView({ block:'start' }));
+      if (module === 'jornada' && id === cycle.id) {
+        setOpen(true); if(activity)setActive(activity);
+        window.requestAnimationFrame(() => {panel.current?.focus();panel.current?.scrollIntoView({ block:'start' });});
       }
     }
     follow(); window.addEventListener('hashchange',follow);
@@ -87,7 +87,7 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
     }}>{summary ? 'Continuar Jornada' : 'Abrir Jornada'}</button>
     {admin && summary && <button type="button" onClick={() => setPreview(true)}>Resumo do programa</button>}
     {admin && <ProgramSummary base={base} profile={profile} url={url} opened={preview} close={() => setPreview(false)} />}
-    {open && <section ref={panel} aria-label="Jornada do ciclo">
+    {open && <section ref={panel} tabIndex={-1} aria-label="Jornada do ciclo">
       <h5>Jornada · {cycle.name}</h5>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}

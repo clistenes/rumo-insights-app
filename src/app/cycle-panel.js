@@ -81,6 +81,7 @@ export default function CyclePanel({ base, profile, org,label }) {
       if (target.endsWith('/revoke-invites') || target.endsWith('/cancel-schedule')) setInvite(null);
       setHistoryRevision((revision) => revision + 1);
       saved = true;
+      window.dispatchEvent(new Event('rumo-cycle-changed'));
       setMessage(success);
     } catch (err) {
       setMessage(err.message);
@@ -187,7 +188,7 @@ export default function CyclePanel({ base, profile, org,label }) {
           </p>
           {cycle.mode==='official' && cycle.openedAt && (manage || profile.mode==='monitor') && <button type="button" onClick={()=>openCycleResults(org,cycle.id,'participation')}>Ver adesão à coleta</button>}
           {cycle.mode === 'official' && profile.mode !== 'monitor' && <ModulePanels panels={{
-            v7journey: label => <JourneyPanel label={label} base={base} cycle={cycle} profile={profile} path={`${path}/${cycle.id}`} refresh={refresh}/>,
+            v7journey: label => <JourneyPanel label={label} base={base} cycle={cycle} profile={profile} path={`${path}/${cycle.id}`} refresh={async()=>{await refresh();window.dispatchEvent(new Event('rumo-cycle-changed'));}}/>,
             relatorio: () => profile.mode!=='consultant' && cycle.status==='closed' && <><FeedbackPanel base={base} profile={profile} path={`${path}/${cycle.id}`}/>
               {profile.mode==='reviewer' && <ReportPanel base={base} profile={profile} path={`${path}/${cycle.id}`}/>}</>,
             fiscal: label => profile.mode!=='consultant' && <DocumentsPanel label={label} base={base} profile={profile} path={`${path}/${cycle.id}`}/>,
