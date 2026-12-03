@@ -22,7 +22,7 @@ export default function PartnerPanel({base,profile,onChange}){
     catch(err){setMessage(err.message);}finally{setBusy(false);}
   }
   return <section><h3>Gestão da carteira parceira</h3><p role="status">{message}</p>
-    {portfolios.map(p=><section key={p.id}><h4>{p.name} · {p.clients.length} cliente(s)</h4>
+    {portfolios.map(p=><section key={p.id}><h4>{p.name} · {p.clients.length} cliente(s)</h4><p>Identificador para pedidos de transferência · {p.id}</p>
       <details><summary>Cadastrar cliente da parceira</summary><form onSubmit={e=>{
         const f=new FormData(e.currentTarget);
         save(e,'/partner/portfolio',{partner:p.id,name:f.get('name'),document:f.get('document'),whiteLabel:f.get('brand')==='private'});
