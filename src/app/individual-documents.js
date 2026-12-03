@@ -2,6 +2,7 @@
 
 import {useRef,useState} from 'react';
 import {individualJSON,useRecord} from './individual-request';
+import PlanPreview from './plan-preview';
 import {AEPForm,PathwayForm} from './document-forms';
 
 export default function IndividualDocuments({base,path,editable}){
@@ -25,6 +26,11 @@ function Documents({base,path,editable}){
     pending.current[revision] ||= crypto.randomUUID();
     if(await save('/plan',{id:pending.current[revision],pathwayRevision:revision}))delete pending.current[revision];
   }
+  async function registerEvidence(plan,measure,execution){
+    const key=[plan,measure,execution].join('/');
+    pending.current[key] ||= crypto.randomUUID();
+    if(await save('/evidence',{id:pending.current[key],plan,measure,execution}))delete pending.current[key];
+  }
   async function download(doc,file){
     try{
       const blob=await individualJSON(base,path+'/'+doc.id+'/'+encodeURIComponent(file.format),{binary:true});
@@ -46,7 +52,9 @@ function Documents({base,path,editable}){
         <p>O extrato aguarda {source==='aep'?'a AEP':'o inventário'} do enquadramento atual.</p>:
         <button disabled={busy} onClick={generate}>Gerar extrato do Plano em PDF</button>}</>}</>}
     {data.documents.map(d=><article key={d.id}><h5>{d.title} · versão {d.version}</h5>
-      <p>{d.author} · {new Date(d.at).toLocaleString('pt-BR')}</p>{d.formats?.map(f=><div key={f.format}>
+      <p>{d.author} · {new Date(d.at).toLocaleString('pt-BR')}</p>
+      {d.plan && <PlanPreview details={d.plan} busy={busy} registerEvidence={editable && data.evidenceAvailable?(m,e)=>registerEvidence(d.id,m,e):undefined}/>}
+      {d.formats?.map(f=><div key={f.format}>
         <button onClick={()=>download(d,f)}>Baixar {f.name}</button>
         <details><summary>Integridade do original</summary><p>{f.size} bytes · SHA-256 <code style={{overflowWrap:'anywhere'}}>{f.sha256}</code></p></details></div>)}</article>)}
   </>}</>;
