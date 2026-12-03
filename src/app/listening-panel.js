@@ -1,0 +1,93 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { request } from './demo-request';
+import styles from './assessment-panel.module.css';
+
+const additionalSources = ['Entrevista', 'Observação', 'Grupo de discussão', 'Análise documental'];
+
+export default function ListeningPanel({ base, profile, path }) {
+  const [open, setOpen] = useState(false);
+  return <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>Escuta qualitativa</summary>
+    {open && <Listening key={profile.token + path} base={base} profile={profile} path={path + '/listening'} />}
+  </details>;
+}
+
+function Listening({ base, profile, path }) {
+  const technical = profile.mode === 'reviewer';
+  const [rows, setRows] = useState(null);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let sequence = 0;
+    async function load() {
+      const current = ++sequence;
+      try {
+        const next = await request(base, profile, path, { signal: controller.signal });
+        if (!controller.signal.aborted && current === sequence) setRows(next);
+      } catch (error) {
+        if (!controller.signal.aborted && current === sequence) {
+          setRows(null);
+          setMessage(error.message);
+        }
+      }
+    }
+    load();
+    const timer = setInterval(load, 15000);
+    return () => { controller.abort(); clearInterval(timer); };
+  }, [base, profile, path, refresh]);
+
+  async function change(row, action, fields = {}) {
+    setBusy(true);
+    try {
+      await request(base, profile, path, { method: 'POST', body: {
+        sector: row.sector, theme: row.theme, revision: row.revision, action, ...fields,
+      } });
+      setMessage({ review: 'Revisão salva. A síntese aguarda liberação.', release: 'Síntese liberada para a cliente.', withhold: 'Liberação retirada.' }[action]);
+    } catch (error) { setMessage(error.message); }
+    finally { setRefresh((n) => n + 1); setBusy(false); }
+  }
+
+  return <section>
+    <p role="status">{message || (rows === null ? 'Consultando a escuta…' : '')}</p>
+    {rows?.length === 0 && <p>{technical ? 'Nenhum tema com base divulgável neste ciclo.' : 'Nenhuma síntese liberada para consulta.'}</p>}
+    {technical && rows?.length > 0 && <p>O agrupamento local identifica menções por palavras-chave. Confira o contexto, inclusive elogios e negações, antes de liberar a síntese.</p>}
+    {rows?.map((row) => <article className={styles.card} key={row.sector + row.theme}>
+      <h5>{row.theme} · {row.scope}</h5>
+      <p>{row.people} de {row.writers} pessoas que escreveram mencionaram o tema. O recorte teve {row.completed} questionários concluídos.</p>
+      {row.synthesis && <><p>{row.synthesis}</p><p>Fontes da revisão · {row.sources.join(', ')}</p></>}
+      {technical && <>
+        <p>{row.released ? 'Síntese liberada' : row.revision ? 'Revisada, aguardando liberação' : 'Aguardando revisão humana'}</p>
+        <Review key={row.revision} row={row} busy={busy} change={change} />
+        {row.revision > 0 && <button disabled={busy} type="button" onClick={() => change(row, row.released ? 'withhold' : 'release')}>
+          {row.released ? 'Retirar liberação da síntese' : 'Liberar síntese para a cliente'}
+        </button>}
+      </>}
+    </article>)}
+  </section>;
+}
+
+function Review({ row, busy, change }) {
+  return <details><summary>Revisar síntese</summary>
+    <form onSubmit={(event) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      change(row, 'review', { synthesis: data.get('synthesis'), sources: data.getAll('source') });
+    }}>
+      <label>Síntese para a cliente
+        <textarea name="synthesis" required maxLength={2000} defaultValue={row.synthesis} />
+      </label>
+      <p>Descreva o contexto coletivo e as sugestões. Omita nomes, citações literais e detalhes que identifiquem pessoas.</p>
+      <fieldset><legend>Outras fontes consideradas na revisão</legend>
+        {additionalSources.map((source) => <label key={source}>
+          <input type="checkbox" name="source" value={source} defaultChecked={row.sources?.includes(source)} /> {source}
+        </label>)}
+      </fieldset>
+      <button disabled={busy}>Salvar revisão</button>
+    </form>
+  </details>;
+}
