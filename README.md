@@ -37,7 +37,7 @@ Carregue os [dados da demonstração](../bd/README.md#dados-fictícios-da-etapa-
 
 1. Selecione **Consultoria Horizonte**. Na carga inicial, a carteira mostra a **Empresa Alfa**.
 2. Selecione **Administração Rumo** e revogue o vínculo entre a consultoria e Alfa. Abra novamente a visão da consultoria ou clique em **Atualizar acesso** em outra aba que já o exiba. A lista deixa de mostrar Alfa.
-3. Para restaurar o cenário de demonstração, volte a **Administração Rumo**, selecione Horizonte e Alfa e clique em **Vincular à carteira**.
+3. Para restaurar o cenário de demonstração, volte a **Administração Rumo**, selecione Horizonte e Alfa e clique em **Vincular à carteira**. Na carga da etapa 6, abra **Gestão da Horizonte** e atribua o acesso cadastral à consultora no novo vínculo. Cada vínculo tem seu próprio histórico de atribuições.
 4. Selecione **Administração Alfa** ou **Administração Beta** para consultar e cadastrar contatos da respectiva empresa fictícia.
 
 ## Conferir a coleta e a adesão

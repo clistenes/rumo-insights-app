@@ -51,12 +51,12 @@ export default function ExecutionPlan({ base, profile, path, onChange }) {
   return <section aria-label="Execuções do plano">
     <p role="status">{message || (!data ? 'Consultando execuções…' : '')}</p>
     {data && <>
-      {data.admin && <MeasureDecisions base={base} profile={profile} path={path} refresh={async () => {
+      {data.admin && !data.partnerEditor && <MeasureDecisions base={base} profile={profile} path={path} refresh={async () => {
         setVersion((v) => v + 1); await onChange?.();
       }} />}
       <PlanCounts counts={data.summary} />
       <button type="button" onClick={() => download('/export','extrato-plano.html')}>Baixar extrato do Plano</button>
-      {data.admin && <ProjectAccess key={data.revision} data={data} busy={busy} save={save} />}
+      {data.admin && !data.partnerEditor && <ProjectAccess key={data.revision} data={data} busy={busy} save={save} />}
       {data.measures.map((m) => <details key={m.id}><summary>{m.title} · {data.rows.filter((r) => r.measure === m.id).length} execução(ões)</summary>
         {data.admin && !['defer','decline'].includes(m.decision) && <details><summary>Programar execução</summary>
           <ExecutionForm data={data} measure={m.id} busy={busy} save={save} /></details>}
@@ -66,7 +66,7 @@ export default function ExecutionPlan({ base, profile, path, onChange }) {
           {row.planned && <p>Início previsto · {date(row.planned)}</p>}{row.started && <p>Início efetivo · {date(row.started)}</p>}
           {row.finished && <p>Conclusão efetiva · {date(row.finished)}</p>}<p>Revisão {row.revision} · {row.author}</p>
           {row.proof && (data.admin || data.mode === 'general' || row.mine) && <button type="button" onClick={() => download('/executions/' + m.id + '/' + row.id + '/evidence',row.proof)}>Baixar {row.proof}</button>}
-          {(data.admin || data.mode === 'general' || row.mine) && <details><summary>Atualizar execução</summary>
+          {!data.partnerReadOnly && (data.admin || data.mode === 'general' || row.mine) && <details><summary>Atualizar execução</summary>
             <ExecutionForm key={row.revision} data={data} measure={m.id} row={row} busy={busy} save={save} /></details>}
         </article>)}
       </details>)}

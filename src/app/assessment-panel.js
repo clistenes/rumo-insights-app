@@ -27,7 +27,7 @@ function Assessment({ base, profile, path }) {
   const [preliminary, setPreliminary] = useState([]);
   const technical = profile.mode === 'reviewer';
   useEffect(() => {
-    if (!technical) return;
+    if (!technical && profile.mode!=='consultant') return;
     const controller = new AbortController();
     request(base, profile, path.replace(/\/assessment$/, '/preliminary'), { signal: controller.signal })
       .then((rows) => { if (!controller.signal.aborted) setPreliminary(rows); })
@@ -78,7 +78,7 @@ function Assessment({ base, profile, path }) {
     {data && !data.version && !data.notice && <p>Base quantitativa protegida por confidencialidade.</p>}
     {data?.version && <>
       <p>Método {data.version}</p>
-      {listening && <ListeningPanel label={listening.label} base={base} profile={profile} path={path} scopes={data.scopes || []} />}
+      {listening && profile.mode!=='consultant' && <ListeningPanel label={listening.label} base={base} profile={profile} path={path} scopes={data.scopes || []} />}
       {technical && <button type="button" disabled={busy} onClick={() => save('/reprocess')}>Conferir reprocessamento</button>}
       {Object.entries(products).map(([kind, label]) => <p key={kind}>{label} · {data.release[kind] ? 'Liberado' : 'Aguardando liberação técnica'}{' '}
         {technical && <button type="button" disabled={busy} onClick={() => save('/release', { kind, release: !data.release[kind] })}>
@@ -93,8 +93,8 @@ function Assessment({ base, profile, path }) {
           {action.protection && <p>{action.protection}</p>}
           {action.origins && <ul>{Object.entries(action.origins).map(([origin, count]) => <li key={origin}>{origin} · {count}</li>)}</ul>}
           {action.responsible && <p>Responsável: {action.responsible}. Medida: {action.measure}</p>}
-          {action.completed && <button onClick={() => download(`/actions/${action.id}/evidence`, action.evidence)}>Baixar evidência</button>}
-          {!technical && !action.completed && <ActionForm key={action.revision} action={action} alternatives={data.alternatives} busy={busy} save={save} />}
+          {profile.mode!=='consultant' && action.completed && <button onClick={() => download(`/actions/${action.id}/evidence`, action.evidence)}>Baixar evidência</button>}
+          {profile.mode==='client' && !action.completed && <ActionForm key={action.revision} action={action} alternatives={data.alternatives} busy={busy} save={save} />}
         </div>)}
       </section>}
       {data.scopes?.map((scope) => <details key={scope.id || 'company'}>
@@ -112,7 +112,7 @@ function Assessment({ base, profile, path }) {
               {reviews.map((r) => <p key={r.revision}>Revisão {r.revision} · {r.author} · {new Date(r.at).toLocaleString('pt-BR')} · {r.level}
                 <br />{r.source} · {r.justification}<br />Evidência: {r.evidence}</p>)}
               <Inventory preliminary={preliminary} scope={scope} risk={risk} entries={(data.inventory || []).filter((e) => e.sector === (scope.id || '') && e.hazard === risk.name)}
-                technical={technical} busy={busy} save={save} />
+                technical={technical || data.partnerEditor} busy={busy} save={save} />
               {technical && <ReviewForm key={reviews[0]?.revision || 0} scope={scope} risk={risk} last={reviews[0]} busy={busy} save={save} />}
             </details>;
           })}

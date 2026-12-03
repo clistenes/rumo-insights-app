@@ -1,0 +1,59 @@
+'use client';
+
+import { useEffect,useState } from 'react';
+import { request } from './demo-request';
+
+const modes={revoked:'Sem acesso',directory:'Cadastro',read:'Leitura técnica',edit:'Edição técnica'};
+
+export default function PartnerPanel({base,profile,onChange}){
+  const [portfolios,setPortfolios]=useState([]);
+  const [version,setVersion]=useState(0);
+  const [message,setMessage]=useState('');
+  const [busy,setBusy]=useState(false);
+  useEffect(()=>{
+    const c=new AbortController();
+    request(base,profile,'/partner/portfolio',{signal:c.signal}).then(rows=>{if(!c.signal.aborted)setPortfolios(rows);})
+      .catch(e=>{if(!c.signal.aborted){setPortfolios([]);setMessage(e.message);}});
+    return ()=>c.abort();
+  },[base,profile,version]);
+  async function save(e,path,body){
+    e.preventDefault();setBusy(true);setMessage('');
+    try{await request(base,profile,path,{method:'POST',body});setVersion(n=>n+1);await onChange();setMessage('Carteira atualizada.');}
+    catch(err){setMessage(err.message);}finally{setBusy(false);}
+  }
+  return <section><h3>Gestão da carteira parceira</h3><p role="status">{message}</p>
+    {portfolios.map(p=><section key={p.id}><h4>{p.name} · {p.clients.length} cliente(s)</h4>
+      <details><summary>Cadastrar cliente da parceira</summary><form onSubmit={e=>{
+        const f=new FormData(e.currentTarget);
+        save(e,'/partner/portfolio',{partner:p.id,name:f.get('name'),document:f.get('document'),whiteLabel:f.get('brand')==='private'});
+      }}>
+        <label>Nome da cliente <input name="name" maxLength={200} required/></label>
+        <label>CNPJ <input name="document" maxLength={32}/></label>
+        <label>Marca contratada <select name="brand" required defaultValue=""><option value="">Selecione</option>
+          <option value="private">Marca própria da parceira</option><option value="rumo">Marca Rumo</option></select></label>
+        <button disabled={busy}>Cadastrar na carteira</button>
+      </form></details>
+      {p.clients.map(c=><details key={c.assignment}><summary>{c.name} · {c.whiteLabel?'Marca própria':'Marca Rumo'}</summary>
+        <form key={c.brandRevision} onSubmit={e=>{
+          const f=new FormData(e.currentTarget);save(e,'/partner/portfolio/'+c.assignment,
+            {whiteLabel:!c.whiteLabel,revision:c.brandRevision,reason:f.get('reason')});
+        }}>
+          <label>Justificativa da alteração de marca <input name="reason" required maxLength={1000}/></label>
+          <button disabled={busy}>Alterar para {c.whiteLabel?'marca Rumo':'marca própria'}</button>
+        </form>
+        {p.consultants.map(person=>{
+          const seat=c.seats.find(s=>s.account===person.id);
+          return <form key={person.id+':'+(seat?.revision||0)} onSubmit={e=>{
+            const f=new FormData(e.currentTarget);save(e,'/partner/portfolio/'+c.assignment,
+              {account:person.id,mode:f.get('mode'),revision:seat?.revision||0,reason:f.get('reason')});
+          }}>
+            <label>{person.name} · acesso nesta cliente <select name="mode" defaultValue={seat?.mode||'revoked'}>
+              {Object.entries(modes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+            <label>Justificativa da atribuição <input name="reason" required maxLength={1000}/></label>
+            <button disabled={busy}>Salvar acesso individual</button>
+          </form>;
+        })}
+      </details>)}
+    </section>)}
+  </section>;
+}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ModulePanels, useModule } from './module-menu';
-import { PlanCounts } from './execution-plan';
+import ExecutionPlan, { PlanCounts } from './execution-plan';
 import FeedbackPanel from './feedback-panel';
 import ReportPanel from './report-panel';
 import DocumentsPanel from './documents-panel';
@@ -183,10 +183,10 @@ export default function CyclePanel({ base, profile, org,label }) {
           </p>
           {cycle.mode === 'official' && profile.mode !== 'monitor' && <ModulePanels panels={{
             v7journey: label => <JourneyPanel label={label} base={base} cycle={cycle} profile={profile} path={`${path}/${cycle.id}`} refresh={refresh}/>,
-            relatorio: () => cycle.status==='closed' && <><FeedbackPanel base={base} profile={profile} path={`${path}/${cycle.id}`}/>
+            relatorio: () => profile.mode!=='consultant' && cycle.status==='closed' && <><FeedbackPanel base={base} profile={profile} path={`${path}/${cycle.id}`}/>
               {profile.mode==='reviewer' && <ReportPanel base={base} profile={profile} path={`${path}/${cycle.id}`}/>}</>,
-            fiscal: label => <DocumentsPanel label={label} base={base} profile={profile} path={`${path}/${cycle.id}`}/>,
-            plano: label => manage && <>{cycle.plan && <PlanCounts counts={cycle.plan}/>}<PreventionPanel label={label} refresh={refresh} base={base} profile={profile} cycle={cycle} path={`${path}/${cycle.id}`}/></>,
+            fiscal: label => profile.mode!=='consultant' && <DocumentsPanel label={label} base={base} profile={profile} path={`${path}/${cycle.id}`}/>,
+            plano: label => profile.mode==='consultant' ? <PartnerExecutions label={label} base={base} profile={profile} path={`${path}/${cycle.id}`}/> : manage && <>{cycle.plan && <PlanCounts counts={cycle.plan}/>}<PreventionPanel label={label} refresh={refresh} base={base} profile={profile} cycle={cycle} path={`${path}/${cycle.id}`}/></>,
             inventario: label => <PreliminaryPanel label={label} base={base} profile={profile} cycleId={cycle.id} path={`${path}/${cycle.id}/preliminary`}/>,
             resultados: label => cycle.status==='closed' ? <AssessmentPanel label={label} base={base} profile={profile} path={`${path}/${cycle.id}/assessment`}/> :
               <p>Apuração disponível após o encerramento da coleta oficial.</p>
@@ -350,4 +350,10 @@ function CycleHistory({ base, profile, path, revision }) {
         {event.details.deadline && <div>Novo prazo: {new Date(event.details.deadline).toLocaleString('pt-BR')}</div>}
       </li>)}</ol>}
   </details>;
+}
+
+function PartnerExecutions({label,...props}){
+  const [open,setOpen]=useState(false);
+  return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
+    <summary>{label}</summary>{open && <ExecutionPlan {...props}/>}</details>;
 }

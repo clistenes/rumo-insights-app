@@ -6,6 +6,7 @@ import { MemberPlans } from './execution-plan';
 import { MemberJourneys } from './journey-panel';
 import { EditionAdmin, EditionReviews } from './journey-editions';
 import { HelpAdmin, HelpPanel } from './help-panel';
+import PartnerPanel from './partner-panel';
 import ModuleDesk, { CompanyModules, ModulePanels } from './module-menu';
 import CapacityPanel from './capacity-panel';
 import MethodPanel from './method-panel';
@@ -16,6 +17,8 @@ import CyclePanel from './cycle-panel';
 import { request } from './demo-request';
 
 const profiles = [
+  { name: 'Gestão da Horizonte', token:'rumo-demo-gestor-parceira', mode:'partner-admin' },
+  { name: 'Consultor técnico Horizonte', token:'rumo-demo-consultor',mode:'consultant' },
   { name: 'Consultoria Horizonte', token: 'rumo-demo-parceira', mode: 'partner' },
   { name: 'Administração metodológica', token: 'rumo-demo-method', mode: 'method' },
   { name: 'Curadoria da biblioteca', token: 'rumo-demo-curator', mode: 'curator' },
@@ -30,7 +33,7 @@ const profiles = [
 ];
 
 export default function AccessDemo({ apiBaseURL }) {
-  const [profile, setProfile] = useState(profiles[0]);
+  const [profile, setProfile] = useState(profiles.find(p=>p.mode==='partner'));
   return (
     <section className={styles.section} aria-labelledby="access-title">
       <h2 id="access-title">Empresas e carteira</h2>
@@ -49,6 +52,7 @@ export default function AccessDemo({ apiBaseURL }) {
 
 function Workspace({ profile, apiBaseURL }) {
   const [snapshot, setSnapshot] = useState(null);
+  const [selectedCompany,setSelectedCompany] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(true);
   const managesPortfolio = profile.mode === 'rumo';
@@ -92,7 +96,8 @@ function Workspace({ profile, apiBaseURL }) {
   }
 
   const { organizations, assignments, people } = snapshot ?? {};
-  const clientID = organizations?.[0]?.id;
+  const canSelectCompany=['partner','consultant','partner-admin'].includes(profile.mode);
+  const clientID = canSelectCompany && organizations?.some(o=>o.id===selectedCompany) ? selectedCompany : organizations?.[0]?.id;
 
   return (
     <>
@@ -100,6 +105,7 @@ function Workspace({ profile, apiBaseURL }) {
       <p role="status">{busy ? 'Consultando…' : message}</p>
       {snapshot && (
         <>
+          {profile.mode==='partner-admin' && <PartnerPanel base={apiBaseURL} profile={profile} onChange={()=>run(async()=>{})}/>}
           {managesPortfolio && <EditionAdmin base={apiBaseURL} profile={profile}/>}
           {managesPortfolio && <HelpAdmin base={apiBaseURL} profile={profile} organizations={organizations}/>}
           {managesPortfolio && <ModuleDesk base={apiBaseURL} profile={profile} organizations={organizations}/>}
@@ -135,17 +141,19 @@ function Workspace({ profile, apiBaseURL }) {
               </form>
             </>
           )}
+          {canSelectCompany && organizations.length>1 && <label>Empresa da carteira <select value={clientID} onChange={e=>setSelectedCompany(e.target.value)}>
+            {organizations.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>}
           {profile.mode === 'curator' && <LibraryPanel base={apiBaseURL} profile={profile}/>}
           {clientID && !managesPortfolio && <CompanyModules key={clientID} base={apiBaseURL} profile={profile} org={clientID}>
             <ModulePanels panels={{
               v7help: label => <HelpPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
-              ciclo: label => ['client','monitor','reviewer'].includes(profile.mode) && <CyclePanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
+              ciclo: label => ['client','monitor','reviewer','consultant'].includes(profile.mode) && <CyclePanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               v7journey: () => profile.monitoring ? <EditionReviews base={apiBaseURL} profile={profile} org={clientID}/> : profile.mode==='member' && <MemberJourneys base={apiBaseURL} profile={profile} org={clientID}/>,
               plano: () => profile.mode==='member' && <MemberPlans base={apiBaseURL} profile={profile} org={clientID}/>,
               v7monitor: label => (managesPeople || profile.monitoring) && <MonitoringPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               v8comparar: label => (managesPeople || profile.monitoring) && <ComparisonPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               v8pulso: label => (managesPeople || profile.monitoring) && <details><summary>{label}</summary><p>Pesquisas curtas para acompanhar temas específicos e medidas de prevenção. A coleta está prevista para uma etapa futura.</p></details>,
-              v8library: label => ['client','reviewer','partner'].includes(profile.mode) && <LibraryPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>
+              v8library: label => ['client','reviewer','partner','consultant','partner-admin'].includes(profile.mode) && <LibraryPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>
             }}/>
           </CompanyModules>}
           {managesPeople && clientID && (
