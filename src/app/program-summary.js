@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import JourneyMail from './journey-mail';
 import { request } from './demo-request';
 
 const statuses = { pending: 'Pendente', underway: 'Em andamento', completed: 'Realizada', inapplicable: 'Não se aplica' };
@@ -55,6 +56,7 @@ export default function ProgramSummary({ base, profile, url, opened, close }) {
         </p>)}
       </details>)}
       <button type="button" disabled={busy} onClick={download}>Baixar PDF desta versão</button>
+      <JourneyMail base={base} profile={profile} url={url} summary={doc.id}/>
     </>}
     <button type="button" onClick={close}>Fechar prévia</button>
   </section>;

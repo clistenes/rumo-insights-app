@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AssignmentNotice, RecentUpdates, Structure } from './journey-tools';
+import JourneyMail from './journey-mail';
 import ProgramSummary from './program-summary';
 import JourneyEvidence from './journey-evidence';
 import { EditionNotice } from './journey-editions';
@@ -140,6 +141,7 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
             }} />}
           {admin && <AssignmentNotice key={active + ':' + data.accessRevision + ':' + (history[0]?.revision || 0)} cycle={cycle} task={task}
             due={history[0]?.due} responsible={data.assignments.filter((a) => a.activity === active).map((a) => a.name).join(', ') || history[0]?.responsible} />}
+          {admin && data.startedAt && <JourneyMail base={base} profile={profile} url={url} activity={active} revision={history[0]?.revision || 0}/>}
           {data.assignments.filter((a) => a.activity === active).map((a) => <p key={a.account}>Pessoa designada · {a.name}</p>)}
           {admin && <Assignments key={active + ':' + data.accessRevision} base={base} profile={profile} path={path} data={data} task={task}
             changed={() => setVersion((n) => n + 1)} />}
