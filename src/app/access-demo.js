@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import styles from './access-demo.module.css';
 import { MemberPlans } from './execution-plan';
 import { MemberJourneys } from './journey-panel';
+import ComparisonPanel from './comparison-panel';
 import MonitoringPanel from './monitoring-panel';
 import CyclePanel from './cycle-panel';
 import { request } from './demo-request';
@@ -121,7 +122,7 @@ function Workspace({ profile, apiBaseURL }) {
               </form>
             </>
           )}
-          {(managesPeople || profile.monitoring) && clientID && <MonitoringPanel base={apiBaseURL} profile={profile} org={clientID}/>}
+          {(managesPeople || profile.monitoring) && clientID && <><MonitoringPanel base={apiBaseURL} profile={profile} org={clientID}/><ComparisonPanel base={apiBaseURL} profile={profile} org={clientID}/></>}
           {profile.mode === 'member' && clientID && <MemberPlans base={apiBaseURL} profile={profile} org={clientID} />}
           {profile.mode === 'member' && clientID && <MemberJourneys base={apiBaseURL} profile={profile} org={clientID} />}
           {(managesPeople || profile.mode === 'monitor' || profile.mode === 'reviewer') && clientID && (
