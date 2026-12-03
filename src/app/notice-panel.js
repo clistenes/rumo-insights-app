@@ -14,7 +14,7 @@ export default function NoticePanel({base,profile,org,label}) {
 }
 
 function Settings({base,profile,org}) {
-  const path='/organizations/'+org+'/notifications';
+  const path=org?'/organizations/'+org+'/notifications':'/me/notifications';
   const [view,setView]=useState(null),[inbox,setInbox]=useState([]);
   const [message,setMessage]=useState(''),[version,setVersion]=useState(0);
   useEffect(()=>{

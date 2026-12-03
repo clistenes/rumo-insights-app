@@ -125,6 +125,7 @@ function Workspace({ profile, apiBaseURL }) {
           {managesPeople && companyModules && <ModulePanels panels={{v8dashboard:label=><ExecutiveDashboard label={label} base={apiBaseURL} profile={profile} org={clientID} writable={writable}/>}}/>}
           {(managesPortfolio || commercial || profile.mode==='partner-admin') && <AuditPanel base={apiBaseURL} profile={profile}/>}
           {(managesPortfolio || profile.mode==='partner-admin') && <TransferPanel base={apiBaseURL} profile={profile}/>}
+          {['partner-admin','consultant'].includes(profile.mode) && <NoticePanel base={apiBaseURL} profile={profile} label="Avisos da consultoria"/>}
           {profile.mode==='partner-admin' && <PartnerPanel base={apiBaseURL} profile={profile} onChange={()=>run(async()=>{})}/>}
           {managesPortfolio && <EditionAdmin base={apiBaseURL} profile={profile}/>}
           {managesPortfolio && <HelpAdmin base={apiBaseURL} profile={profile} organizations={organizations}/>}

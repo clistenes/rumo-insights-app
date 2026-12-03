@@ -9,6 +9,7 @@ import FeedbackPanel from './feedback-panel';
 import ReportPanel from './report-panel';
 import DocumentsPanel from './documents-panel';
 import PreventionPanel from './prevention-panel';
+import ReevaluationPanel from './reevaluation-panel';
 import JourneyPanel from './journey-panel';
 import PreliminaryPanel from './preliminary-panel';
 import { QRCodeSVG } from 'qrcode.react';
@@ -187,6 +188,7 @@ export default function CyclePanel({ base, profile, org,label }) {
             {cycle.eligible > 0 && ` (${(100 * cycle.completed / cycle.eligible).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%)`}
           </p>
           {cycle.mode==='official' && cycle.openedAt && (manage || profile.mode==='monitor') && <button type="button" onClick={()=>openCycleResults(org,cycle.id,'participation')}>Ver adesão à coleta</button>}
+          {cycle.mode==='official' && cycle.status==='closed' && profile.mode!=='monitor' && <ReevaluationPanel base={base} profile={profile} url={path+'/'+cycle.id+'/reevaluation'}/>}
           {cycle.mode === 'official' && profile.mode !== 'monitor' && <ModulePanels panels={{
             v7journey: label => <JourneyPanel label={label} base={base} cycle={cycle} profile={profile} path={`${path}/${cycle.id}`} refresh={async()=>{await refresh();window.dispatchEvent(new Event('rumo-cycle-changed'));}}/>,
             relatorio: () => profile.mode!=='consultant' && cycle.status==='closed' && <><FeedbackPanel base={base} profile={profile} path={`${path}/${cycle.id}`}/>
