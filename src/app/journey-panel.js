@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import ProgramSummary from './program-summary';
 import JourneyEvidence from './journey-evidence';
 import { request } from './demo-request';
 
@@ -12,6 +13,7 @@ function dateLabel(value) {
 
 export default function JourneyPanel({ base, profile, cycle, path, refresh }) {
   const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState(false);
   const [data, setData] = useState(null);
   const [active, setActive] = useState('');
   const [error, setError] = useState('');
@@ -67,6 +69,8 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh }) {
       setActive(summary?.next?.id || data?.next?.id || data?.stages[0].activities[0].id || ''); setOpen(true);
       if (open) panel.current?.scrollIntoView({ block: 'start' });
     }}>{summary ? 'Continuar Jornada' : 'Abrir Jornada'}</button>
+    {admin && summary && <button type="button" onClick={() => setPreview(true)}>Resumo do programa</button>}
+    {admin && <ProgramSummary base={base} profile={profile} url={url} opened={preview} close={() => setPreview(false)} />}
     {open && <section ref={panel} aria-label="Jornada do ciclo">
       <h5>Jornada · {cycle.name}</h5>
       {notice && <p role="status">{notice}</p>}
@@ -74,6 +78,21 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh }) {
       {data && <>
         {data.startedAt ? <p>Iniciada em {new Date(data.startedAt).toLocaleDateString('pt-BR')} por {data.starter} · {data.done} de {data.total} atividades resolvidas.</p>
           : admin && <button type="button" disabled={busy} onClick={start}>Iniciar Jornada neste ciclo</button>}
+        {data.startedAt && <p>Responsável geral · {data.coordinator || 'A definir'}</p>}
+        {admin && data.startedAt && <>
+          <button type="button" onClick={() => setPreview(true)}>Resumo para o comitê</button>
+          <details><summary>Definir responsável geral</summary><form key={data.coordinationRevision} onSubmit={async (e) => {
+            e.preventDefault(); const coordinator = new FormData(e.currentTarget).get('coordinator');
+            setBusy(true);
+            try { await request(base, profile, url + '/coordinator', {method:'POST',body:{coordinator,revision:data.coordinationRevision}});
+              setNotice('Responsável geral salvo.'); }
+            catch (err) { setError(err.message); }
+            finally { setBusy(false); setVersion((n) => n+1); }
+          }}>
+            <label>Responsável geral pelo programa<input name="coordinator" required maxLength={200} defaultValue={data.coordinator}/></label>
+            <button disabled={busy}>Salvar responsável geral</button>
+          </form></details>
+        </>}
         <label>Etapa e atividade<select value={active} onChange={(e) => setActive(e.target.value)}>
           {data.stages.map((s) => <optgroup key={s.name} label={s.name}>
             {s.activities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
