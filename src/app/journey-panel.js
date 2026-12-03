@@ -89,7 +89,7 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
     {admin && summary && <button type="button" onClick={() => setPreview(true)}>Resumo do programa</button>}
     {admin && <ProgramSummary base={base} profile={profile} url={url} opened={preview} close={() => setPreview(false)} />}
     {open && <section ref={panel} tabIndex={-1} aria-label="Jornada do ciclo">
-      <h5>Jornada · {cycle.name}</h5>
+      <h5>Jornada · {cycle.name}</h5>{data?.showFarol && <p>Método FAROL</p>}
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {data && <>

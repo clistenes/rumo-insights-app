@@ -46,7 +46,7 @@ export default function ProgramSummary({ base, profile, url, opened, close }) {
     <p role="status">{message || (!busy && !doc ? 'Gere o primeiro resumo para conferir as atividades deste ciclo.' : '')}</p>
     <button type="button" disabled={busy} onClick={generate}>{doc ? 'Gerar versão atualizada' : 'Gerar resumo'}</button>
     {doc && <>
-      <h5>{doc.organization} · {doc.cycle}</h5>
+      <h5>{doc.organization} · {doc.cycle}</h5>{doc.showFarol && <p>Método FAROL</p>}
       <p>Início do programa · {doc.start} · Responsável geral · {doc.coordinator}</p>
       <p>Gerado em {doc.generated} · {doc.done} de {doc.total} atividades resolvidas · {doc.version}</p>
       {[...new Set(doc.activities.map((a) => a.stage))].map((stage) => <details key={stage}>

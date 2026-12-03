@@ -25,6 +25,7 @@ import MethodPanel from './method-panel';
 import LibraryPanel from './library-panel';
 import ComparisonPanel from './comparison-panel';
 import MonitoringPanel from './monitoring-panel';
+import MethodBrand from './method-brand';
 import SellerCatalog from './seller-catalog';
 import CycleRequests from './cycle-requests';
 import CyclePanel from './cycle-panel';
@@ -133,6 +134,7 @@ function Workspace({ profile, apiBaseURL }) {
           {(managesPortfolio || commercial) && <><CycleRequests base={apiBaseURL} profile={profile}/><NoticePanel base={apiBaseURL} profile={profile} label="Avisos comerciais"/></>}
           {['partner-admin','consultant'].includes(profile.mode) && <NoticePanel base={apiBaseURL} profile={profile} label="Avisos da consultoria"/>}
           {profile.mode==='partner-admin' && <PartnerPanel base={apiBaseURL} profile={profile} onChange={()=>run(async()=>{})}/>}
+          {managesPortfolio && <MethodBrand base={apiBaseURL} profile={profile}/>}
           {managesPortfolio && <EditionAdmin base={apiBaseURL} profile={profile}/>}
           {managesPortfolio && <HelpAdmin base={apiBaseURL} profile={profile} organizations={organizations}/>}
           {managesPortfolio && <ModuleDesk base={apiBaseURL} profile={profile} organizations={organizations}/>}
