@@ -1,5 +1,6 @@
 'use client';
 
+import IndividualWorkspace from './individual-workspace';
 import {useCallback,useEffect,useRef,useState} from 'react';
 
 const roleNames={rumo_admin:'Administração Rumo',partner_admin:'Gestão da parceira',partner_consultant:'Consultoria',
@@ -21,9 +22,25 @@ export default function IndividualAccess({base}){
   },[base]);
   useEffect(()=>{
     function refresh(){query.current?.abort();query.current=new AbortController();load(query.current.signal);}
-    refresh();window.addEventListener('focus',refresh);window.addEventListener('pageshow',refresh);
-    return ()=>{query.current?.abort();window.removeEventListener('focus',refresh);window.removeEventListener('pageshow',refresh);};
+    const timer=setInterval(refresh,60000);refresh();window.addEventListener('focus',refresh);window.addEventListener('pageshow',refresh);
+    return ()=>{clearInterval(timer);query.current?.abort();window.removeEventListener('focus',refresh);window.removeEventListener('pageshow',refresh);};
   },[load]);
+  const account=profile?.account;
+  useEffect(()=>{
+    if(!account)return;
+    let last=0;const c=new AbortController();
+    async function active(event){
+      const now=Date.now();if(!event.isTrusted || document.hidden || now-last<60000)return;
+      last=now;
+      try{
+        const response=await fetch(new URL('/auth/activity',base),{method:'POST',credentials:'include',signal:c.signal});
+        if(!c.signal.aborted && response.status===401){setProfile(null);setMessage('Sua sessão expirou. Entre novamente.');}
+      }catch{ /* A consulta periódica de sessão mostra a falha de conexão. */ }
+    }
+    const events=['pointerdown','keydown','wheel'];
+    events.forEach(type=>window.addEventListener(type,active,{passive:true}));
+    return ()=>{c.abort();events.forEach(type=>window.removeEventListener(type,active));};
+  },[base,account]);
   async function logout(all){
     query.current?.abort();setBusy(true);
     try{
@@ -36,7 +53,7 @@ export default function IndividualAccess({base}){
     {!ready && <p>Consultando sessão…</p>}
     {ready && !profile && <form action={new URL('/auth/login',base).href} method="post">
       <button>Entrar com minha conta</button></form>}
-    {profile && <><p>{profile.name}</p><h3>Acessos ativos</h3>
+    {profile && <><p>{profile.name}</p><IndividualWorkspace base={base} grants={profile.grants}/><h3>Acessos ativos</h3>
       <ul>{profile.grants.map(g=><li key={g.organization+g.role}>{g.name} · {roleNames[g.role] || g.role}</li>)}</ul>
       <button disabled={busy} onClick={()=>logout(false)}>Sair deste dispositivo</button>
       <button disabled={busy} onClick={()=>logout(true)}>Sair de todos os dispositivos</button>
