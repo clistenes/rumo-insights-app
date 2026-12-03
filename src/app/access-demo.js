@@ -11,6 +11,7 @@ const profiles = [
   { name: 'Consultoria Horizonte', token: 'rumo-demo-parceira', mode: 'partner' },
   { name: 'Administração Rumo', token: 'rumo-demo-admin', mode: 'rumo' },
   { name: 'Administração Alfa', token: 'rumo-demo-alfa', mode: 'client' },
+  { name: 'Assinatura técnica Alfa · demonstração', token: 'rumo-demo-signer-alfa', mode: 'reviewer' },
   { name: 'Revisão técnica Alfa', token: 'rumo-demo-review-alfa', mode: 'reviewer' },
   { name: 'RH de acompanhamento Alfa', token: 'rumo-demo-rh-alfa', mode: 'monitor' },
   { name: 'Carlos · Empresa Alfa', token: 'rumo-demo-carlos', mode: 'member' },

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import SelectionPanel from './selection-panel';
+import { ReportPreview } from './report-panel';
 import PlanPreview from './plan-preview';
 import { request } from './demo-request';
 
@@ -82,7 +83,8 @@ function Documents({ base, profile, path }) {
       </>}
       {admin && <SelectionPanel base={base} profile={profile} path={path} documents={view.documents} refresh={revision} />}
       {view.documents.map((d) => <article key={d.id}><h5>{d.title} · versão {d.version}</h5>
-        <p>Revisão de enquadramento {d.pathwayRevision} · {d.author} · {new Date(d.at).toLocaleString('pt-BR')}</p>
+        <p>{d.pathwayRevision && 'Revisão de enquadramento '+d.pathwayRevision+' · '}{d.details.state==='signed' && 'Assinado · '}{d.author} · {new Date(d.at).toLocaleString('pt-BR')}</p>
+        {d.details.report && <ReportPreview report={d.details.report}/>}
         {d.kind==='plan' && <PlanPreview details={d.details} busy={busy} registerEvidence={admin ? (m,e) => registerEvidence(d.id,m,e) : undefined} />}
         {d.formats.map((f) => <div key={f.format}><button type="button" onClick={() => download(d,f)}>Baixar {f.name}</button>
           <details><summary>Integridade do original</summary><p>{f.size} bytes · SHA-256 <code style={{overflowWrap:'anywhere'}}>{f.sha256}</code></p></details></div>)}
