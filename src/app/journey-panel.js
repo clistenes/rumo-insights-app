@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import JourneyEvidence from './journey-evidence';
 import { request } from './demo-request';
 
 const statuses = { pending: 'Pendente', underway: 'Em andamento', completed: 'Realizada', inapplicable: 'Não se aplica' };
@@ -94,6 +95,8 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh }) {
               await request(base, profile, url + '/activities', { method: 'POST', body: fields });
               setNotice('Andamento salvo.'); setVersion((n) => n + 1); await refresh();
             }} reload={() => setVersion((n) => n + 1)} />}
+          {(admin || member) && <JourneyEvidence key={task.id} base={base} profile={profile} url={url} task={task} stages={data.stages}
+            editable={editable} accessRevision={data.accessRevision} selectTask={setActive} />}
           <details><summary>Histórico da atividade ({history.length})</summary>
             {history.map((h, i) => <article key={h.revision}><strong>{statuses[h.status]}{history[i+1]?.status === 'completed' && h.status !== 'completed' ? ' · Reabertura' : ''}</strong>
               <p>Revisão {h.revision} · {h.author} · {new Date(h.at).toLocaleString('pt-BR')}</p>
