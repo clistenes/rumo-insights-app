@@ -1,0 +1,12 @@
+export default function PlanPreview({ details }) {
+  return <details><summary>Ver execuções desta versão</summary>
+    <p>Documento de origem · {details.source}</p>
+    <p>{details.counts.measures} medidas · {details.counts.executions} execuções · {details.counts.completed} concluídas · {details.counts.overdue} atrasadas</p>
+    {details.measures.map((m) => <section key={m.id}><h5>{m.title}</h5><p>{m.decision}</p>
+      {m.executions.length===0 && <p>Sem execução registrada.</p>}
+      {m.executions.map((r,i) => <div key={i}><strong>{r.scope} · {r.status}{r.overdue && ' · Atrasada'}</strong>
+        <p>Responsáveis · {r.owners}<br/>Prazo · {r.due.split('-').reverse().join('/')}<br/>Evidência · {r.proof ? 'Registrada' : 'Pendente'}</p>
+      </div>)}
+    </section>)}
+  </details>;
+}

@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import SelectionPanel from './selection-panel';
+import PlanPreview from './plan-preview';
 import { request } from './demo-request';
 
 export default function DocumentsPanel({ base, profile, path }) {
@@ -73,6 +75,7 @@ function Documents({ base, profile, path }) {
           <label>Arquivo original da AEP<input type="file" name="file" required/></label>
           <button disabled={busy}>Guardar original da AEP</button></form></details>}
       </>}
+      {admin && <SelectionPanel base={base} profile={profile} path={path} documents={view.documents} refresh={revision} />}
       {view.documents.map((d) => <article key={d.id}><h5>{d.title} · versão {d.version}</h5>
         <p>Revisão de enquadramento {d.pathwayRevision} · {d.author} · {new Date(d.at).toLocaleString('pt-BR')}</p>
         {d.kind==='plan' && <PlanPreview details={d.details} />}
@@ -94,17 +97,4 @@ function PathwayForm({ current,busy,save }) {
     <label>Fundamento e referência<textarea name="grounds" required={value==='dispensa'} maxLength={2000} defaultValue={current?.grounds}/></label>
     <button disabled={busy}>Salvar enquadramento</button>
   </form></details>;
-}
-
-export function PlanPreview({ details }) {
-  return <details><summary>Ver execuções desta versão</summary>
-    <p>Documento de origem · {details.source}</p>
-    <p>{details.counts.measures} medidas · {details.counts.executions} execuções · {details.counts.completed} concluídas · {details.counts.overdue} atrasadas</p>
-    {details.measures.map((m) => <section key={m.id}><h5>{m.title}</h5><p>{m.decision}</p>
-      {m.executions.length===0 && <p>Sem execução registrada.</p>}
-      {m.executions.map((r,i) => <div key={i}><strong>{r.scope} · {r.status}{r.overdue && ' · Atrasada'}</strong>
-        <p>Responsáveis · {r.owners}<br/>Prazo · {r.due.split('-').reverse().join('/')}<br/>Evidência · {r.proof ? 'Registrada' : 'Pendente'}</p>
-      </div>)}
-    </section>)}
-  </details>;
 }
