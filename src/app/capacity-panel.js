@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import {ContractEditor} from './contract-access';
 import { request } from './demo-request';
 
 const bases = { per_opening: 'Por abertura oficial', headcount: 'População ativa cadastrada' };
@@ -64,6 +65,7 @@ export default function CapacityPanel({ base, profile, organizations, assignment
           <p>Vigência de {c.terms[0].starts} a {c.terms[0].ends}.</p>
           {!!c.alerts.length && <ul>{c.alerts.map(a => <li key={a.threshold+'-'+a.limit}>Alerta de {a.threshold}% · {a.used} elegíveis para o limite de {a.limit}</li>)}</ul>}
           <details><summary>Histórico das condições</summary><ol>{c.terms.map(t => <li key={t.revision}>Versão {t.revision} · {t.label} · {t.starts} a {t.ends} · {t.limit} elegíveis · {conditions[t.overage]} · {t.reason}</li>)}</ol></details>
+          {manage && <ContractEditor base={base} profile={profile} org={org} contract={c.id}/>}
           {manage && <button type="button" onClick={() => setEdit(c)}>Alterar condições</button>}
         </article>)}
         {manage && <><button type="button" onClick={() => setEdit({id:crypto.randomUUID()})}>Novo contrato</button>

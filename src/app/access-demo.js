@@ -11,6 +11,7 @@ import AuditPanel from './audit-panel';
 import DirectoryPanel from './directory-panel';
 import PartnerPanel from './partner-panel';
 import ModuleDesk, { CompanyModules, ModulePanels } from './module-menu';
+import {ContractNotice,SignedDownloads} from './contract-access';
 import CapacityPanel from './capacity-panel';
 import MethodPanel from './method-panel';
 import LibraryPanel from './library-panel';
@@ -102,7 +103,9 @@ function Workspace({ profile, apiBaseURL }) {
     };
   }
 
-  const { organizations, assignments, people } = snapshot ?? {};
+  const { organizations, assignments, people, contract } = snapshot ?? {};
+  const restricted=['signed_only','expired'].includes(contract?.access);
+  const writable=!contract || ['active','warning'].includes(contract.access);
   const canSelectCompany=['partner','consultant','partner-admin'].includes(profile.mode);
   const clientID = canSelectCompany && organizations?.some(o=>o.id===selectedCompany) ? selectedCompany : organizations?.[0]?.id;
 
@@ -117,7 +120,9 @@ function Workspace({ profile, apiBaseURL }) {
           {managesPortfolio && <EditionAdmin base={apiBaseURL} profile={profile}/>}
           {managesPortfolio && <HelpAdmin base={apiBaseURL} profile={profile} organizations={organizations}/>}
           {managesPortfolio && <ModuleDesk base={apiBaseURL} profile={profile} organizations={organizations}/>}
-          {(managesPortfolio || commercial || managesPeople) && <CapacityPanel base={apiBaseURL} profile={profile} organizations={organizations} assignments={assignments}/>}
+          {managesPeople && <ContractNotice view={contract}/>}
+          {contract?.access==='signed_only' && <SignedDownloads base={apiBaseURL} profile={profile} org={clientID}/>}
+          {(managesPortfolio || commercial || (managesPeople && !restricted)) && <CapacityPanel base={apiBaseURL} profile={profile} organizations={organizations} assignments={assignments}/>}
           {(profile.mode==='method' || profile.monitoring) && <MethodPanel base={apiBaseURL} profile={profile}/>}
           {directory && <DirectoryPanel base={apiBaseURL} profile={profile} onSelect={canSelectCompany?setSelectedCompany:null}/>}
           {!directory && <><h3>Organizações disponíveis ({organizations.length})</h3>
@@ -153,7 +158,7 @@ function Workspace({ profile, apiBaseURL }) {
           {canSelectCompany && organizations.length>1 && <label>Empresa da carteira <select value={clientID} onChange={e=>setSelectedCompany(e.target.value)}>
             {organizations.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>}
           {profile.mode === 'curator' && <LibraryPanel base={apiBaseURL} profile={profile}/>}
-          {clientID && (canSelectCompany || managesPeople || ['monitor','member','reviewer'].includes(profile.mode)) && <CompanyModules key={clientID} base={apiBaseURL} profile={profile} org={clientID}>
+          {!restricted && clientID && (canSelectCompany || managesPeople || ['monitor','member','reviewer'].includes(profile.mode)) && <CompanyModules key={clientID} base={apiBaseURL} profile={profile} org={clientID}>
             <ModulePanels panels={{
               fiscal: () => managesPeople && <PortabilityPanel base={apiBaseURL} profile={profile} org={clientID}/>,
               auditoria: label => managesPeople && <AuditPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
@@ -167,15 +172,15 @@ function Workspace({ profile, apiBaseURL }) {
               v8library: label => ['client','reviewer','partner','consultant','partner-admin'].includes(profile.mode) && <LibraryPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>
             }}/>
           </CompanyModules>}
-          {managesPeople && clientID && (
+          {managesPeople && clientID && !restricted && (
             <>
               <h3>Pessoas</h3>
               <ul>{people.map((item) => <li key={item.id}>{item.name}{item.email && ` · ${item.email}`}</li>)}</ul>
-              <form onSubmit={submit(`/organizations/${clientID}/people`, 'Contato cadastrado.')}>
+              {writable && <form onSubmit={submit(`/organizations/${clientID}/people`, 'Contato cadastrado.')}>
                 <label>Nome do contato <input name="name" required maxLength={200} /></label>
                 <label>E-mail <input name="email" type="email" maxLength={254} /></label>
                 <button disabled={busy}>Cadastrar contato</button>
-              </form>
+              </form>}
             </>
           )}
         </>
@@ -200,7 +205,8 @@ function OrganizationSelect({ organizations, kind, label }) {
 async function loadWorkspace(base, profile, signal) {
   const organizations = await request(base, profile, '/organizations', { signal });
   const assignments = ['rumo','commercial'].includes(profile.mode) ? await request(base, profile, '/portfolio', { signal }) : [];
-  const people = profile.mode === 'client' && organizations.length
+  const contract = profile.mode==='client' && organizations.length ? await request(base,profile,`/organizations/${organizations[0].id}/contract-access`,{signal}) : null;
+  const people = contract && !['signed_only','expired'].includes(contract.access)
     ? await request(base, profile, `/organizations/${organizations[0].id}/people`, { signal }) : [];
-  return { organizations, assignments, people };
+  return { organizations, assignments, people, contract };
 }
