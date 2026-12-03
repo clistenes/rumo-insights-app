@@ -1,6 +1,8 @@
 'use client';
 
 import {allowJourneyNavigation} from './journey-activity-form';
+import MethodRegistry from './method-registry';
+import {individualJSON} from './individual-request';
 import IndividualPlans from './individual-plans';
 import IndividualParticipation from './individual-participation';
 import IndividualWorkspace from './individual-workspace';
@@ -34,6 +36,7 @@ export default function IndividualAccess({base}){
     const timer=setInterval(refresh,60000);refresh();window.addEventListener('focus',refresh);window.addEventListener('pageshow',refresh);
     return ()=>{clearInterval(timer);query.current?.abort();window.removeEventListener('focus',refresh);window.removeEventListener('pageshow',refresh);};
   },[load]);
+  const methods=useCallback((route,options)=>individualJSON(base,'/auth/methods'+route,options),[base]);
   const account=profile?.account;
   useEffect(()=>{
     if(!account)return;
@@ -64,7 +67,7 @@ export default function IndividualAccess({base}){
     {ready && (!profile || invitation) && <form action={new URL('/auth/login',base).href} method="post">
       {invitation && <><input type="hidden" name="invitation" value={invitation}/><p>Para aceitar, entre no provedor com o endereço de e-mail que recebeu o convite.</p></>}
       <button>{invitation?'Aceitar convite e entrar':'Entrar com minha conta'}</button></form>}
-    {profile && <><p>{profile.name}</p><IndividualWorkspace key={profile.account} base={base} grants={profile.grants}/><IndividualPlans key={'plan-'+profile.account} base={base} grants={profile.grants}/><IndividualParticipation key={'rh-'+profile.account} base={base} grants={profile.grants}/><h3>Acessos ativos</h3>
+    {profile && <><p>{profile.name}</p><IndividualWorkspace key={profile.account} base={base} grants={profile.grants}/><IndividualPlans key={'plan-'+profile.account} base={base} grants={profile.grants}/><IndividualParticipation key={'rh-'+profile.account} base={base} grants={profile.grants}/>{profile.grants.some(g=>['method_admin','method_reviewer'].includes(g.role)) && <MethodRegistry key={'methods-'+profile.account} access={methods} individual/>}<h3>Acessos ativos</h3>
       <ul>{profile.grants.map(g=><li key={g.organization+g.role}>{g.name} · {roleNames[g.role] || g.role}</li>)}</ul>
       <button disabled={busy} onClick={()=>logout(false)}>Sair deste dispositivo</button>
       <button disabled={busy} onClick={()=>logout(true)}>Sair de todos os dispositivos</button>
