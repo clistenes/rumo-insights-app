@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect,useState } from 'react';
+import CycleRequests from './cycle-requests';
 import ReportLogo from './report-logo';
 import {ChannelDesk} from './external-channel';
 import { request } from './demo-request';
@@ -37,6 +38,7 @@ export default function PartnerPanel({base,profile,onChange}){
         <button disabled={busy}>Cadastrar na carteira</button>
       </form></details>
       {p.clients.map(c=><details key={c.assignment}><summary>{c.name} · {c.whiteLabel?'Marca própria':'Marca Rumo'}</summary>
+        <CycleRequests base={base} profile={profile} org={c.id}/>
         <ChannelDesk key={c.id} base={base} profile={profile} org={c.id}/>
         <form key={c.brandRevision} onSubmit={e=>{
           const f=new FormData(e.currentTarget);save(e,'/partner/portfolio/'+c.assignment,

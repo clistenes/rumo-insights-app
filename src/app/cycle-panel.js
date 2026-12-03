@@ -9,6 +9,7 @@ import FeedbackPanel from './feedback-panel';
 import ReportPanel from './report-panel';
 import DocumentsPanel from './documents-panel';
 import PreventionPanel from './prevention-panel';
+import CycleRequests from './cycle-requests';
 import ReevaluationPanel from './reevaluation-panel';
 import JourneyPanel from './journey-panel';
 import PreliminaryPanel from './preliminary-panel';
@@ -146,6 +147,7 @@ export default function CyclePanel({ base, profile, org,label }) {
   return (
     <section className={styles.panel} aria-labelledby="cycles-heading">
       <h3 id="cycles-heading">{label || 'Ciclos e adesão'}</h3>
+      {(manage || profile.mode==='consultant') && <CycleRequests base={base} profile={profile} org={org}/>}
       {manage && <details>
         <summary>Preparar novo ciclo</summary>
         <form onSubmit={create}>
