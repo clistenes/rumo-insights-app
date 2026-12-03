@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AssignmentNotice, RecentUpdates, Structure } from './journey-tools';
 import ProgramSummary from './program-summary';
 import JourneyEvidence from './journey-evidence';
+import { EditionNotice } from './journey-editions';
 import { HelpPanel } from './help-panel';
 import { useModule } from './module-menu';
 import { request } from './demo-request';
@@ -91,6 +92,9 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {data && <>
+        <EditionNotice data={data} busy={busy} canAdopt={admin && cycle.status!=='closed'} onAdopt={async body=>{
+          setBusy(true);try{await request(base,profile,url+'/edition',{method:'POST',body});setVersion(n=>n+1);}finally{setBusy(false);}
+        }}/>
         <RecentUpdates base={base} profile={profile} url={url} />
         <label><input type="checkbox" checked={data.receiveUpdates} disabled={busy} onChange={async (e) => {
           const receive = e.target.checked; setBusy(true);
