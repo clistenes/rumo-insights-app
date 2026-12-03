@@ -66,3 +66,5 @@ Aplique a [carga da etapa 3](../bd/README.md#apuração-da-etapa-3). Na página 
 Em um ciclo oficial encerrado, abra **Apuração e encaminhamentos → Escuta qualitativa**. No perfil Revisão técnica Alfa, abra um tema divulgável, registre a síntese coletiva e as fontes consideradas, salve e libere. Na Administração Alfa, confira o texto liberado. Ao salvar nova revisão ou retirar a liberação, a síntese deixa a consulta da cliente. Cada pessoa conta uma vez por tema, inclusive quando o menciona nas duas perguntas abertas.
 
 Em **Escuta qualitativa → Caderno de campo da equipe técnica**, use o mesmo código para uma pessoa em diferentes registros do ciclo. Registre entrevistas, observações, grupos e documentos com notas coletivas. O caderno apresenta o denominador de campo e os participantes distintos por tema.
+
+Em **Matriz e inventário**, expanda o perigo e abra **Caracterização no inventário**. O perfil técnico registra os sete campos da exposição e consulta as revisões anteriores. A cliente vê a caracterização vigente após a liberação de Matriz e inventário. O extrato técnico inclui os mesmos campos.

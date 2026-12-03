@@ -100,6 +100,8 @@ function Assessment({ base, profile, path }) {
               <p>Cálculo original: {risk.level} · P {risk.probability} × S {risk.severity} · prevalência {risk.prevalence}%</p>
               {reviews.map((r) => <p key={r.revision}>Revisão {r.revision} · {r.author} · {new Date(r.at).toLocaleString('pt-BR')} · {r.level}
                 <br />{r.source} · {r.justification}<br />Evidência: {r.evidence}</p>)}
+              <Inventory scope={scope} risk={risk} entries={(data.inventory || []).filter((e) => e.sector === (scope.id || '') && e.hazard === risk.name)}
+                technical={technical} busy={busy} save={save} />
               {technical && <ReviewForm key={reviews[0]?.revision || 0} scope={scope} risk={risk} last={reviews[0]} busy={busy} save={save} />}
             </details>;
           })}
@@ -170,4 +172,34 @@ function ActionForm({ action, alternatives, busy, save }) {
     <button disabled={busy} value="save">Salvar medida</button><button disabled={busy} value="complete">Concluir com evidência</button>
     {error && <p role="alert">{error}</p>}
   </form>;
+}
+
+const inventoryFields = {
+  source: 'Fonte do perigo', circumstances: 'Circunstâncias de exposição', activities: 'Atividades',
+  groups: 'Grupos expostos', harm: 'Agravos potenciais', controls: 'Controles existentes', evidence: 'Referência de evidência',
+};
+
+function Inventory({ scope, risk, entries, technical, busy, save }) {
+  const current = entries[0];
+  return <details><summary>Caracterização no inventário</summary>
+    {entries.length === 0 && <p>Caracterização pendente.</p>}
+    {entries.map((item) => <section key={item.revision}>
+      <h5>Revisão {item.revision} · {item.author}</h5>
+      <p>{new Date(item.at).toLocaleString('pt-BR')}</p>
+      <dl>{Object.entries(inventoryFields).map(([name, label]) => <div key={name}>
+        <dt>{label}</dt><dd>{item.fields[name]}</dd>
+      </div>)}</dl>
+    </section>)}
+    {technical && <form key={current?.revision || 0} onSubmit={(event) => {
+      event.preventDefault();
+      save('/inventory', { sector: scope.id || '', hazard: risk.name, revision: current?.revision || 0,
+        fields: Object.fromEntries(new FormData(event.currentTarget)) });
+    }}>
+      <p>Registre a exposição coletiva. Ao salvar, a matriz e o inventário aguardam nova liberação.</p>
+      {Object.entries(inventoryFields).map(([name, label]) => <label key={name}>{label}
+        <textarea required maxLength={2000} name={name} defaultValue={current?.fields[name]} />
+      </label>)}
+      <button disabled={busy}>Salvar caracterização</button>
+    </form>}
+  </details>;
 }
