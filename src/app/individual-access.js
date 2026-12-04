@@ -7,6 +7,7 @@ import LibraryPanel from './library-panel';
 import AuditPanel from './audit-panel';
 import NoticePanel from './notice-panel';
 import {individualAPI,individualJSON} from './individual-request';
+import IndividualResources from './individual-resources';
 import IndividualMonitoring from './individual-monitoring';
 import IndividualPlans from './individual-plans';
 import IndividualParticipation from './individual-participation';
@@ -83,7 +84,7 @@ export default function IndividualAccess({base}){
     {ready && (!profile || invitation) && <form action={new URL('/auth/login',base).href} method="post">
       {invitation && <><input type="hidden" name="invitation" value={invitation}/><p>Para aceitar, entre no provedor com o endereço de e-mail que recebeu o convite.</p></>}
       <button>{invitation?'Aceitar convite e entrar':'Entrar com minha conta'}</button></form>}
-    {profile && <><p>{profile.name}</p><IndividualWorkspace key={profile.account} base={base} grants={profile.grants}/><IndividualPlans key={'plan-'+profile.account} base={base} grants={profile.grants}/><IndividualMonitoring key={'monitor-'+profile.account} base={base} grants={profile.grants}/><IndividualCommercial key={'commercial-'+profile.account} base={base} grants={profile.grants}/><IndividualPartners key={'portfolio-'+profile.account} base={base} profile={profile}/><IndividualAssessments base={base} grants={profile.grants}/><IndividualParticipation key={'rh-'+profile.account} base={base} grants={profile.grants}/>{profile.grants.some(g=>['method_admin','method_reviewer'].includes(g.role)) && <MethodRegistry key={'methods-'+profile.account} access={methods} individual/>}<IndividualDirectory base={base} grants={profile.grants}/>
+    {profile && <><p>{profile.name}</p><IndividualWorkspace key={profile.account} base={base} grants={profile.grants}/><IndividualPlans key={'plan-'+profile.account} base={base} grants={profile.grants}/><IndividualMonitoring key={'monitor-'+profile.account} base={base} grants={profile.grants}/><IndividualCommercial key={'commercial-'+profile.account} base={base} grants={profile.grants}/><IndividualPartners key={'portfolio-'+profile.account} base={base} profile={profile}/><IndividualAssessments base={base} grants={profile.grants}/><IndividualParticipation key={'rh-'+profile.account} base={base} grants={profile.grants}/>{profile.grants.some(g=>['method_admin','method_reviewer'].includes(g.role)) && <MethodRegistry key={'methods-'+profile.account} access={methods} individual/>}<IndividualResources base={base} grants={profile.grants}/><IndividualDirectory base={base} grants={profile.grants}/>
       {profile.grants.some(g=>['rumo_admin','commercial','finance','partner_admin','client_admin'].includes(g.role)) && <AuditPanel base={base} request={individualAPI}/>}
       {profile.grants.some(g=>g.role==='library_curator') && <LibraryPanel key={'curator-'+profile.account} base={base} profile={curatorProfile} request={individualAPI} label="Curadoria da biblioteca"/>}
       <NoticePanel base={base} request={individualAPI} label="Meus avisos"/><h3>Acessos ativos</h3>

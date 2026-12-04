@@ -1,6 +1,7 @@
 'use client';
 
 import {useMemo,useRef,useState} from 'react';
+import {HelpAdmin,HelpPanel} from './help-panel';
 import ModuleDesk,{CompanyModules,ModulePanels} from './module-menu';
 import LibraryPanel from './library-panel';
 import NoticePanel from './notice-panel';
@@ -49,6 +50,7 @@ function CommercialDesk({base,admin}){
       <label>Tipo<select name="kind"><option value="client">Cliente direta</option><option value="partner">Parceira</option></select></label>
       <button disabled={busy}>Salvar cadastro</button></form></details>}
     <SellerCatalog base={base} profile={profile} request={individualAPI}/><CycleRequests base={base} profile={profile} request={individualAPI}/>
+    {admin && data && <HelpAdmin base={base} profile={profile} organizations={data} request={individualAPI}/>}
     {admin && data && <ModuleDesk base={base} profile={profile} organizations={data} request={individualAPI}/>}
     {data && <CapacityPanel base={base} profile={profile} organizations={data} request={individualAPI}/>}
   </>;
@@ -61,6 +63,7 @@ function ClientContract({base,org,name}){
     {['active','warning','export','read_only'].includes(data.access) && <><CompanyModules base={base} org={org} profile={profile} request={individualAPI}>
         <ModulePanels panels={{
           v8library:label=><LibraryPanel base={base} org={org} profile={profile} label={label} request={individualAPI} canWrite={['active','warning'].includes(data.access)}/>,
+          v7help:label=><HelpPanel base={base} org={org} profile={profile} label={label} request={individualAPI}/>,
           notif:label=><NoticePanel base={base} org={org} label={label} request={individualAPI} manage/>
         }}/>
       </CompanyModules><PortabilityPanel key={org} base={base} profile={profile} request={individualAPI} org={org} canRestore={['active','warning'].includes(data.access)}/><AssistedQuotes base={base} profile={profile} org={org} request={individualAPI}/><CapacityPanel base={base} organizations={[{id:org,kind:'client',name}]} profile={profile} request={individualAPI}/></>}

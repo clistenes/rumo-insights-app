@@ -1,6 +1,7 @@
 'use client';
 
 import {useState} from 'react';
+import {CompanyResources} from './individual-resources';
 import SellerCatalog from './seller-catalog';
 import CycleRequests from './cycle-requests';
 import TransferPanel from './transfer-panel';
@@ -32,7 +33,7 @@ function PartnerClients({base,admin}){
     {data?.length===0 && <p>Nenhuma cliente atribuída à conta.</p>}
     {company && <><label>Cliente atribuída <select value={company.organization} onChange={e=>setChoice(e.target.value)}>
       {data.map(g=><option key={g.organization} value={g.organization}>{g.name}</option>)}</select></label>
-      <p>{accessNames[company.mode]}</p>
+      <p>{accessNames[company.mode]}</p><CompanyResources key={company.organization} base={base} org={company.organization}/>
       {!admin && company.mode==='edit' && <CycleRequests base={base} org={company.organization} request={individualAPI}/>}
       {company.mode!=='directory' && <AssessmentCycles key={company.organization+company.mode} base={base} org={company.organization} partner partnerEdit={company.mode==='edit'}/>}</>}
   </>;

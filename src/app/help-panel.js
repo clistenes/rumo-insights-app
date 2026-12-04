@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { request } from './demo-request';
+import { request as demoRequest } from './demo-request';
 
 const audiences = {all:'Todos os perfis da empresa',client_admin:'Administração da cliente',client_monitor:'RH de acompanhamento',
   cycle_reviewer:'Revisão técnica',journey_member:'Responsável da Jornada',partner_consultant:'Consultoria atribuída'};
@@ -22,14 +22,14 @@ function Video({ content }) {
 
 const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
 
-export function HelpPanel({base,profile,org,label='Ajuda',stage}) {
+export function HelpPanel({base,profile,org,label='Ajuda',stage,request=demoRequest}) {
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.currentTarget===e.target)setOpen(e.currentTarget.open);}}>
     <summary>{label}</summary>
-    {open && <HelpList base={base} profile={profile} org={org} stage={stage}/>}
+    {open && <HelpList request={request} base={base} profile={profile} org={org} stage={stage}/>}
   </details>;
 }
-function HelpList({base,profile,org,stage}) {
+function HelpList({base,profile,org,stage,request}) {
   const [items,setItems]=useState(null);
   const [query,setQuery]=useState('');
   const [message,setMessage]=useState('');
@@ -45,7 +45,7 @@ function HelpList({base,profile,org,stage}) {
     }
     refresh();window.addEventListener('focus',refresh);
     return ()=>{c.abort();window.removeEventListener('focus',refresh);};
-  },[base,profile,org]);
+  },[base,profile,org,request]);
   const filtered=items?.filter(i=>(!stage || i.stage===stage) && fold([i.content.title,i.content.description,i.content.transcript,i.module].join(' ')).includes(fold(query)));
   return <>
     {message && <p role="alert">{message}</p>}
@@ -55,12 +55,12 @@ function HelpList({base,profile,org,stage}) {
   </>;
 }
 
-export function HelpAdmin({base,profile,organizations}) {
+export function HelpAdmin({base,profile,organizations,request=demoRequest}) {
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.currentTarget===e.target)setOpen(e.currentTarget.open);}}><summary>Gestão de tutoriais e vídeos</summary>
-    {open && <HelpEditor base={base} profile={profile} partners={organizations.filter(o=>o.kind==='partner')}/>}</details>;
+    {open && <HelpEditor request={request} base={base} profile={profile} partners={organizations.filter(o=>o.kind==='partner')}/>}</details>;
 }
-function HelpEditor({base,profile,partners}){
+function HelpEditor({base,profile,partners,request}){
   const [items,setItems]=useState([]);
   const [modules,setModules]=useState([]);
   const [plans,setPlans]=useState([]);
@@ -74,7 +74,7 @@ function HelpEditor({base,profile,partners}){
       .then(([items,menu,plans])=>{if(!c.signal.aborted){setItems(items);setModules(menu.modules);setPlans(plans);}})
       .catch(e=>{if(!c.signal.aborted)setStatus(e.message);});
     return ()=>c.abort();
-  },[base,profile,reload]);
+  },[base,profile,reload,request]);
   async function send(body){
     setBusy(true);
     try{await request(base,profile,'/commercial/help',{method:'POST',body});setReload(n=>n+1);setEditing(null);setStatus('Versão registrada.');}
