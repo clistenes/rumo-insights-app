@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {request} from './demo-request';
+import {request as demoRequest} from './demo-request';
 
 export function ChannelLink({channel}) {
   if(!channel)return null;
@@ -9,14 +9,14 @@ export function ChannelLink({channel}) {
     {' · '+(channel.service==='provider'?'Canal do prestador externo':'Canal externo da empresa')}</p>;
 }
 
-export function ChannelDesk({base,profile,org}) {
+export function ChannelDesk({base,profile,org,request=demoRequest}) {
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Canal externo da empresa</summary>
-    {open && <Settings base={base} profile={profile} org={org}/>}
+    {open && <Settings request={request} base={base} profile={profile} org={org}/>}
   </details>;
 }
-function Settings({base,profile,org}) {
+function Settings({base,profile,org,request}) {
   const [view,setView]=useState(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
   const path='/organizations/'+org+'/channel';
   useEffect(()=>{
@@ -24,7 +24,7 @@ function Settings({base,profile,org}) {
     request(base,profile,path,{signal:c.signal}).then(v=>{if(!c.signal.aborted)setView(v);})
       .catch(e=>{if(!c.signal.aborted)setMessage(e.message);});
     return ()=>c.abort();
-  },[base,profile,path]);
+  },[base,profile,path,request]);
   async function save(e,term){
     e.preventDefault();const f=new FormData(e.currentTarget);
     const body=term?{starts:f.get('starts'),ends:f.get('ends'),reference:f.get('reference'),enabled:f.has('enabled'),revision:view.term?.revision || 0}:

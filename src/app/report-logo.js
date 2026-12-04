@@ -1,23 +1,23 @@
 'use client';
 
 import {useState,useEffect} from 'react';
-import {request} from './demo-request';
+import {request as demoRequest} from './demo-request';
 
-export default function ReportLogo({base,profile,org}){
+export default function ReportLogo({base,profile,org,request=demoRequest}){
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Logomarca nos relatórios</summary>
-    {open && <LogoForm key={org} base={base} profile={profile} path={'/organizations/'+org+'/report-logo'}/>}
+    {open && <LogoForm request={request} key={org} base={base} profile={profile} path={'/organizations/'+org+'/report-logo'}/>}
   </details>;
 }
-function LogoForm({base,profile,path}){
+function LogoForm({base,profile,path,request}){
   const [view,setView]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
   useEffect(()=>{
     const c=new AbortController();
     request(base,profile,path,{signal:c.signal}).then(v=>{if(!c.signal.aborted)setView(v);})
       .catch(e=>{if(!c.signal.aborted)setMessage(e.message);});
     return ()=>c.abort();
-  },[base,profile,path]);
+  },[base,profile,path,request]);
   async function save(file){
     if(file && (!file.size || file.size>524288)){setMessage('Escolha um PNG de até 512 KiB.');return;}
     setBusy(true);setMessage('');

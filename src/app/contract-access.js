@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {request} from './demo-request';
+import {request as demoRequest} from './demo-request';
 
 const statuses={
   active:'Acesso ativo',warning:'Pagamento em atraso · aviso',
@@ -18,7 +18,7 @@ export function ContractNotice({view}) {
     {change?.state==='arrears' && <p>Ocorrência registrada em {change.effective.split('-').reverse().join('/')}.</p>}
   </aside>;
 }
-export function ContractEditor({base,profile,org,contract}) {
+export function ContractEditor({base,profile,org,contract,request=demoRequest}) {
   const [view,setView]=useState(null);
   const [state,setState]=useState('arrears');
   const [open,setOpen]=useState(false);
@@ -30,7 +30,7 @@ export function ContractEditor({base,profile,org,contract}) {
     const c=new AbortController();
     request(base,profile,path,{signal:c.signal}).then(setView).catch(e=>{if(!c.signal.aborted)setMessage(e.message);});
     return ()=>c.abort();
-  },[base,profile,path,open]);
+  },[base,profile,path,open,request]);
   async function submit(e) {
     e.preventDefault();
     const form=e.currentTarget, fields=Object.fromEntries(new FormData(form));
@@ -58,14 +58,14 @@ export function ContractEditor({base,profile,org,contract}) {
   </details>;
 }
 
-export function SignedDownloads({base,profile,org}) {
+export function SignedDownloads({base,profile,org,request=demoRequest}) {
   const [files,setFiles]=useState(null),[message,setMessage]=useState('');
   const path='/organizations/'+org+'/signed-documents';
   useEffect(()=>{
     const c=new AbortController();
     request(base,profile,path,{signal:c.signal}).then(setFiles).catch(e=>{if(!c.signal.aborted)setMessage(e.message);});
     return ()=>c.abort();
-  },[base,profile,path]);
+  },[base,profile,path,request]);
   async function save(f){
     try{
       const blob=await request(base,profile,path+'/'+f.cycle+'/'+f.document+'/'+f.format,{binary:true});

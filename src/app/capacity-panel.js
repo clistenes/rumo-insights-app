@@ -5,12 +5,12 @@ import AssistedQuotes from './assisted-quotes';
 import { useEffect, useState } from 'react';
 import {ChannelDesk} from './external-channel';
 import {ContractEditor} from './contract-access';
-import { request } from './demo-request';
+import { request as demoRequest } from './demo-request';
 
 const bases = { per_opening: 'Por abertura oficial', headcount: 'População ativa cadastrada' };
 const conditions = { prepurchase: 'Compra prévia', upgrade: 'Ampliação do plano', authorized: 'Excedente autorizado em contrato' };
 
-export default function CapacityPanel({ base, profile, organizations, assignments }) {
+export default function CapacityPanel({ base, profile, organizations, assignments=[], request=demoRequest }) {
   const manage = ['rumo','commercial'].includes(profile.mode);
   const direct = organizations.filter(o => o.kind === 'client' && !assignments.some(a => a.clientId === o.id));
   const [selected, setSelected] = useState('');
@@ -36,7 +36,7 @@ export default function CapacityPanel({ base, profile, organizations, assignment
       if (!controller.signal.aborted) { setView(contracts); setPlans(catalog); }
     }).catch(error => { if (!controller.signal.aborted) setStatus(error.message); });
     return () => controller.abort();
-  }, [base, profile, org, open, counter, manage]);
+  }, [base, profile, org, open, counter, manage, request]);
 
   async function save(path, body, message) {
     setBusy(true);
@@ -61,8 +61,8 @@ export default function CapacityPanel({ base, profile, organizations, assignment
         </select></label>
       </>}
       {org && view && <>
-        {manage && <AssistedQuotes base={base} profile={profile} org={org}/>}
-        <ChannelDesk key={org} base={base} profile={profile} org={org}/>
+        {manage && !profile.individual && <AssistedQuotes base={base} profile={profile} org={org}/>}
+        <ChannelDesk request={request} key={org} base={base} profile={profile} org={org}/>
         {view.length === 0 && <p>Nenhum contrato de capacidade cadastrado.</p>}
         {view.map(c => <article key={c.id}>
           <h4>{c.reference} · {c.terms[0].label}</h4>
@@ -70,7 +70,7 @@ export default function CapacityPanel({ base, profile, organizations, assignment
           <p>Vigência de {c.terms[0].starts} a {c.terms[0].ends}.</p>
           {!!c.alerts.length && <ul>{c.alerts.map(a => <li key={a.threshold+'-'+a.limit}>Alerta de {a.threshold}% · {a.used} elegíveis para o limite de {a.limit}</li>)}</ul>}
           <details><summary>Histórico das condições</summary><ol>{c.terms.map(t => <li key={t.revision}>Versão {t.revision} · {t.label} · {t.starts} a {t.ends} · {t.limit} elegíveis · {conditions[t.overage]} · {t.reason}</li>)}</ol></details>
-          {manage && <ContractEditor base={base} profile={profile} org={org} contract={c.id}/>}
+          {manage && <ContractEditor request={request} base={base} profile={profile} org={org} contract={c.id}/>}
           {manage && <button type="button" onClick={() => setEdit(c)}>Alterar condições</button>}
         </article>)}
         {manage && <><button type="button" onClick={() => setEdit({id:crypto.randomUUID()})}>Novo contrato</button>

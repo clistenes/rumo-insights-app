@@ -1,5 +1,6 @@
 'use client';
 
+import ReportLogo from './report-logo';
 import TransferPanel from './transfer-panel';
 import {IndividualProject} from './individual-plans';
 import JourneyUpdates from './journey-updates';
@@ -28,7 +29,7 @@ export default function IndividualWorkspace({base,grants}){
     {companies.length>1?<label>Empresa <select value={org.organization} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {companies.map(o=><option key={o.organization} value={o.organization}>{o.name}</option>)}</select></label>:<p>{org.name}</p>}
     <Cycles key={org.organization+org.role} base={base} team={team} path={'/auth/organizations/'+org.organization+(team?'/journeys':'/dashboard')}/>
-    {!team && <><IndividualInvitations base={base} org={org.organization}/><TransferPanel key={org.organization} base={base} org={org.organization} request={individualAPI}/></>}
+    {!team && <><IndividualInvitations base={base} org={org.organization}/><ReportLogo key={'logo-'+org.organization} base={base} org={org.organization} request={individualAPI}/><TransferPanel key={org.organization} base={base} org={org.organization} request={individualAPI}/></>}
   </section>;
 }
 function Cycles({base,path,team}){

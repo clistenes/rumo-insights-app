@@ -41,7 +41,7 @@ export default function PartnerPanel({base,profile,onChange,request=demoRequest,
   }
   return <section><h3>Gestão da carteira parceira</h3><p role="status">{message}</p>
     {portfolios.map(p=><section key={p.id}><h4>{p.name} · {p.clients.length} cliente(s)</h4><p>Identificador para pedidos de transferência · {p.id}</p>
-      {!individual && <ReportLogo base={base} profile={profile} org={p.id}/>}
+      <ReportLogo request={request} base={base} profile={profile} org={p.id}/>
       <details><summary>Cadastrar cliente da parceira</summary><form onSubmit={e=>{
         const f=new FormData(e.currentTarget);
         save(e,'/partner/portfolio',{partner:p.id,name:f.get('name'),document:f.get('document'),whiteLabel:f.get('brand')==='private'});
@@ -55,7 +55,8 @@ export default function PartnerPanel({base,profile,onChange,request=demoRequest,
       {p.clients.map(c=><details key={c.assignment}><summary>{c.name} · {c.whiteLabel?'Marca própria':'Marca Rumo'}</summary>
         {!individual && <><AssistedQuotes base={base} profile={profile} org={c.id}/>
         <CycleRequests base={base} profile={profile} org={c.id}/>
-        <ChannelDesk key={c.id} base={base} profile={profile} org={c.id}/></>}
+        </>}
+        <ChannelDesk request={request} key={c.id} base={base} profile={profile} org={c.id}/>
         <form key={c.brandRevision} onSubmit={e=>{
           const f=new FormData(e.currentTarget);save(e,'/partner/portfolio/'+c.assignment,
             {whiteLabel:!c.whiteLabel,revision:c.brandRevision,reason:f.get('reason')});
