@@ -1,19 +1,19 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {request} from './demo-request';
+import {request as demoRequest} from './demo-request';
 
 const empty={actor:'',action:'',from:'',through:''};
 const labels={previous:'Anterior',current:'Novo',reason:'Motivo'};
 const valueText=v=>typeof v==='object'?JSON.stringify(v):String(v);
 
-export default function AuditPanel({base,profile,org,label='Trilha de auditoria'}){
+export default function AuditPanel({base,profile,org,request=demoRequest,label='Trilha de auditoria'}){
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
-    <summary>{label}</summary>{open && <Timeline base={base} profile={profile} org={org}/>}</details>;
+    <summary>{label}</summary>{open && <Timeline request={request} base={base} profile={profile} org={org}/>}</details>;
 }
 
-function Timeline({base,profile,org}){
+function Timeline({base,profile,org,request}){
   const [scopes,setScopes]=useState([]);
   const [selected,setSelected]=useState('');
   const [filters,setFilters]=useState(empty);
@@ -29,7 +29,7 @@ function Timeline({base,profile,org}){
       if(!c.signal.aborted){setScopes(rows);if(rows.length===1)setSelected(rows[0].id);}
     }).catch(e=>{if(!c.signal.aborted)setMessage(e.message);});
     return ()=>c.abort();
-  },[base,profile,org]);
+  },[base,profile,org,request]);
   const qs=new URLSearchParams(filters).toString();
   const path='/organizations/'+active+'/audit';
   useEffect(()=>{
@@ -45,7 +45,7 @@ function Timeline({base,profile,org}){
     }
     load();window.addEventListener('focus',load);
     return ()=>{c.abort();window.removeEventListener('focus',load);};
-  },[base,profile,active,path,qs,page]);
+  },[base,profile,active,path,qs,page,request]);
   async function download(format){
     setExporting(true);
     try{

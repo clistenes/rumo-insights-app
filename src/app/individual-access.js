@@ -2,6 +2,8 @@
 
 import {allowJourneyNavigation} from './journey-activity-form';
 import MethodRegistry from './method-registry';
+import DirectoryPanel from './directory-panel';
+import AuditPanel from './audit-panel';
 import NoticePanel from './notice-panel';
 import {individualAPI,individualJSON} from './individual-request';
 import IndividualMonitoring from './individual-monitoring';
@@ -17,6 +19,13 @@ const roleNames={rumo_admin:'Administração Rumo',partner_admin:'Gestão da par
   client_admin:'Administração da cliente',client_monitor:'Acompanhamento da coleta',cycle_reviewer:'Revisão técnica',effect_reviewer:'Revisão de eficácia',
   journey_member:'Equipe da Jornada',plan_member:'Equipe do plano',commercial:'Comercial',finance:'Financeiro',library_curator:'Curadoria',
   method_admin:'Administração metodológica',method_reviewer:'Revisão metodológica',support_directory:'Suporte',method_directory:'Consulta metodológica'};
+
+function IndividualDirectory({base,grants}){
+  const [open,setOpen]=useState(false);
+  if(!grants.some(g=>['rumo_admin','commercial','finance','support_directory','method_directory','partner_admin','partner_consultant','client_admin','cycle_reviewer','client_monitor'].includes(g.role)))return null;
+  return <details onToggle={e=>{if(e.currentTarget===e.target)setOpen(e.currentTarget.open);}}>
+    <summary>Consultar empresas</summary>{open && <DirectoryPanel base={base} request={individualAPI}/>}</details>;
+}
 
 export default function IndividualAccess({base}){
   const [profile,setProfile]=useState(null),[ready,setReady]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
@@ -72,7 +81,9 @@ export default function IndividualAccess({base}){
     {ready && (!profile || invitation) && <form action={new URL('/auth/login',base).href} method="post">
       {invitation && <><input type="hidden" name="invitation" value={invitation}/><p>Para aceitar, entre no provedor com o endereço de e-mail que recebeu o convite.</p></>}
       <button>{invitation?'Aceitar convite e entrar':'Entrar com minha conta'}</button></form>}
-    {profile && <><p>{profile.name}</p><IndividualWorkspace key={profile.account} base={base} grants={profile.grants}/><IndividualPlans key={'plan-'+profile.account} base={base} grants={profile.grants}/><IndividualMonitoring key={'monitor-'+profile.account} base={base} grants={profile.grants}/><IndividualCommercial key={'commercial-'+profile.account} base={base} grants={profile.grants}/><IndividualPartners key={'portfolio-'+profile.account} base={base} profile={profile}/><IndividualAssessments base={base} grants={profile.grants}/><IndividualParticipation key={'rh-'+profile.account} base={base} grants={profile.grants}/>{profile.grants.some(g=>['method_admin','method_reviewer'].includes(g.role)) && <MethodRegistry key={'methods-'+profile.account} access={methods} individual/>}<NoticePanel base={base} request={individualAPI} label="Meus avisos"/><h3>Acessos ativos</h3>
+    {profile && <><p>{profile.name}</p><IndividualWorkspace key={profile.account} base={base} grants={profile.grants}/><IndividualPlans key={'plan-'+profile.account} base={base} grants={profile.grants}/><IndividualMonitoring key={'monitor-'+profile.account} base={base} grants={profile.grants}/><IndividualCommercial key={'commercial-'+profile.account} base={base} grants={profile.grants}/><IndividualPartners key={'portfolio-'+profile.account} base={base} profile={profile}/><IndividualAssessments base={base} grants={profile.grants}/><IndividualParticipation key={'rh-'+profile.account} base={base} grants={profile.grants}/>{profile.grants.some(g=>['method_admin','method_reviewer'].includes(g.role)) && <MethodRegistry key={'methods-'+profile.account} access={methods} individual/>}<IndividualDirectory base={base} grants={profile.grants}/>
+      {profile.grants.some(g=>['rumo_admin','commercial','finance','partner_admin','client_admin'].includes(g.role)) && <AuditPanel base={base} request={individualAPI}/>}
+      <NoticePanel base={base} request={individualAPI} label="Meus avisos"/><h3>Acessos ativos</h3>
       <ul>{profile.grants.map(g=><li key={g.organization+g.role}>{g.name} · {roleNames[g.role] || g.role}</li>)}</ul>
       <button disabled={busy} onClick={()=>logout(false)}>Sair deste dispositivo</button>
       <button disabled={busy} onClick={()=>logout(true)}>Sair de todos os dispositivos</button>

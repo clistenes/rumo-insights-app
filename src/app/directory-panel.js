@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {request} from './demo-request';
+import {request as demoRequest} from './demo-request';
 import styles from './directory-panel.module.css';
 
 const states={none:'Sem ciclo disponível',draft:'Em preparação',scheduled:'Agendado',open:'Aberto',
@@ -9,7 +9,7 @@ const states={none:'Sem ciclo disponível',draft:'Em preparação',scheduled:'Ag
 const pageSize=12;
 const defaults={q:'',kind:'',state:'',sort:'name',page:1};
 
-export default function DirectoryPanel({base,profile,onSelect}){
+export default function DirectoryPanel({base,profile,onSelect,request=demoRequest}){
   const [filters,setFilters]=useState(defaults);
   const [cards,setCards]=useState(false);
   const [view,setView]=useState(null);
@@ -32,7 +32,7 @@ export default function DirectoryPanel({base,profile,onSelect}){
     }
     load();window.addEventListener('focus',load);
     return ()=>{c.abort();window.removeEventListener('focus',load);};
-  },[base,profile,filters]);
+  },[base,profile,filters,request]);
   return <section className={styles.panel} aria-labelledby="directory-heading">
     <h3 id="directory-heading">Carteira de empresas</h3>
     <div className={styles.filters}>
