@@ -2,7 +2,8 @@
 
 import {useRef,useState} from 'react';
 import {QRCodeSVG} from 'qrcode.react';
-import {individualJSON,useRecord} from './individual-request';
+import {ScopeEditor} from './structure-panel';
+import {individualAPI,individualJSON,useRecord} from './individual-request';
 
 const prompts={suspend:'Suspender a coleta e interromper o recebimento de respostas?',close:'Encerrar esta coleta e iniciar a apuração?',
   'revoke-invites':'Revogar todos os convites deste ciclo?', 'rotate-invite':'Substituir o convite coletivo deste ciclo?',
@@ -12,7 +13,7 @@ const states={draft:'Em preparação',scheduled:'Agendada',open:'Aberta',suspend
 function inviteKey(){
   return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 }
-export default function IndividualCollection({base,path,refresh}){
+export default function IndividualCollection({base,path,refresh,org}){
   const [version,setVersion]=useState(0),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[link,setLink]=useState(null);
   const {data}=useRecord(base,path,version);
   const pending=useRef(null);
@@ -34,6 +35,13 @@ export default function IndividualCollection({base,path,refresh}){
       setMessage('Operação registrada.');refresh();
     }catch(e){setMessage(e.message);}finally{setBusy(false);setVersion(v=>v+1);}
   }
+  async function saveScope(body){
+    setBusy(true);
+    try{
+      await individualJSON(base,path.replace(/commands$/,'scope'),{method:'POST',body});
+      setMessage('Abrangência atualizada.');refresh();
+    }catch(e){setMessage(e.message);}finally{setBusy(false);setVersion(v=>v+1);}
+  }
   if(!data)return null;
   const state=data.status, collecting=state==='open' || state==='suspended';
   return <details><summary>Gerenciar coleta</summary><fieldset disabled={busy}>
@@ -41,6 +49,7 @@ export default function IndividualCollection({base,path,refresh}){
     <p>Prazo · {new Date(data.deadline).toLocaleString('pt-BR')}</p>
     {data.scheduled && state==='scheduled' && <p>Abertura prevista · {new Date(data.scheduled).toLocaleString('pt-BR')}</p>}
     {data.test && <p>Teste aberto · {data.test.completed} questionários de teste concluídos</p>}
+    {state==='draft' && data.draftSettings && <ScopeEditor request={individualAPI} base={base} org={org} cycle={data} save={saveScope} busy={busy}/>}
     {state==='draft' && !data.expired && <>
       <button onClick={()=>{if(!data.test || window.confirm('Reiniciar o teste e encerrar o link anterior?'))run('test');}}>{data.test?'Reiniciar teste':'Iniciar teste do questionário'}</button>
       <button onClick={()=>run('open')}>Abrir coleta oficial</button>

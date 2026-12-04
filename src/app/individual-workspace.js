@@ -1,5 +1,6 @@
 'use client';
 
+import StructurePanel from './structure-panel';
 import CycleRequests from './cycle-requests';
 import ReportLogo from './report-logo';
 import TransferPanel from './transfer-panel';
@@ -29,11 +30,11 @@ export default function IndividualWorkspace({base,grants}){
   return <section aria-label={title}><h2>{title}</h2>
     {companies.length>1?<label>Empresa <select value={org.organization} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {companies.map(o=><option key={o.organization} value={o.organization}>{o.name}</option>)}</select></label>:<p>{org.name}</p>}
-    <Cycles key={org.organization+org.role} base={base} team={team} path={'/auth/organizations/'+org.organization+(team?'/journeys':'/dashboard')}/>
-    {!team && <><CycleRequests request={individualAPI} base={base} org={org.organization}/><IndividualInvitations base={base} org={org.organization}/><ReportLogo key={'logo-'+org.organization} base={base} org={org.organization} request={individualAPI}/><TransferPanel key={org.organization} base={base} org={org.organization} request={individualAPI}/></>}
+    <Cycles key={org.organization+org.role} base={base} team={team} org={org.organization} path={'/auth/organizations/'+org.organization+(team?'/journeys':'/dashboard')}/>
+    {!team && <><StructurePanel key={'structure-'+org.organization} base={base} org={org.organization} request={individualAPI}/><CycleRequests request={individualAPI} base={base} org={org.organization}/><IndividualInvitations base={base} org={org.organization}/><ReportLogo key={'logo-'+org.organization} base={base} org={org.organization} request={individualAPI}/><TransferPanel key={org.organization} base={base} org={org.organization} request={individualAPI}/></>}
   </section>;
 }
-function Cycles({base,path,team}){
+function Cycles({base,path,team,org}){
   const [choice,setChoice]=useState(''),[version,setVersion]=useState(0);
   const {data,message}=useRecord(base,path,version);
   const cycle=data?.find(c=>c.id===choice) || data?.[0];
@@ -43,9 +44,9 @@ function Cycles({base,path,team}){
     {cycle && <><label>Ciclo do painel <select value={cycle.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       {team?<Journey key={cycle.id} team base={base} path={path+'/'+cycle.id} version={version} refresh={()=>setVersion(v=>v+1)}/>:
-        <Cycle key={cycle.id} base={base} path={path+'/'+cycle.id}/>}</>}</>;
+        <Cycle key={cycle.id} base={base} org={org} path={path+'/'+cycle.id}/>}</>}</>;
 }
-function Cycle({base,path}){
+function Cycle({base,path,org}){
   const [measures,setMeasures]=useState(false);
   const preliminary=useCallback(options=>individualJSON(base,path+'/preliminary',options),[base,path]);
   const [version,setVersion]=useState(0);
@@ -62,7 +63,7 @@ function Cycle({base,path}){
     {j && <IndividualProgram base={base} path={path+'/journey'} editable={data.canWrite} coordinator={j.coordinator}
       revision={j.coordinationRevision} refresh={()=>setVersion(v=>v+1)}/>}
   </section>}
-    {data.canWrite && <IndividualCollection base={base} path={path.replace('/dashboard/','/cycles/')+'/commands'} refresh={()=>setVersion(v=>v+1)}/>}
+    {data.canWrite && <IndividualCollection org={org} base={base} path={path.replace('/dashboard/','/cycles/')+'/commands'} refresh={()=>setVersion(v=>v+1)}/>}
     {data.preliminaryAvailable && <PreliminaryRecords access={preliminary} editable={data.canWrite} cycleId={data.id} poll/>}
     {plan && <details onToggle={e=>{if(e.target===e.currentTarget)setMeasures(e.currentTarget.open);}}>
       <summary>Medidas e execuções do plano</summary>

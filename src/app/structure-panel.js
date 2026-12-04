@@ -1,25 +1,25 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {request} from './demo-request';
+import {request as demoRequest} from './demo-request';
 
 const names={unit:'Unidade',sector:'Setor',job:'Função',group:'Grupo de exposição'};
 
-export default function StructurePanel({base,profile,org}) {
+export default function StructurePanel({request=demoRequest,base,profile,org}) {
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Estrutura e população da empresa</summary>
-    {open && <Catalog base={base} profile={profile} path={'/organizations/'+org+'/structure'}/>}
+    {open && <Catalog request={request} base={base} profile={profile} path={'/organizations/'+org+'/structure'}/>}
   </details>;
 }
-function Catalog({base,profile,path}) {
+function Catalog({request,base,profile,path}) {
   const [view,setView]=useState(null),[edit,setEdit]=useState(null),[history,setHistory]=useState(null);
   const [message,setMessage]=useState(''),[version,setVersion]=useState(0),[busy,setBusy]=useState(false);
   useEffect(()=>{
     const c=new AbortController();
-    request(base,profile,path,{signal:c.signal}).then(data=>{if(!c.signal.aborted)setView(data);}).catch(e=>{if(!c.signal.aborted)setMessage(e.message);});
+    request(base,profile,path,{signal:c.signal}).then(data=>{if(!c.signal.aborted)setView(data);}).catch(e=>{if(!c.signal.aborted){setView(null);setHistory(null);setEdit(null);setMessage(e.message);}});
     return ()=>c.abort();
-  },[base,profile,path,version]);
+  },[base,profile,path,version,request]);
   async function save(item){
     setBusy(true);
     try{
@@ -65,12 +65,12 @@ function Element({item,items,busy,save,cancel}){
   </form>;
 }
 
-export function ScopeEditor({base,profile,org,cycle,save,busy}) {
+export function ScopeEditor({request=demoRequest,base,profile,org,cycle,save,busy}) {
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}><summary>Revisar abrangência e elegíveis</summary>
-    {open && <ScopeForm key={cycle.draftSettings.revision || 1} base={base} profile={profile} org={org} cycle={cycle} save={save} busy={busy}/>}</details>;
+    {open && <ScopeForm request={request} key={cycle.draftSettings.revision || 1} base={base} profile={profile} org={org} cycle={cycle} save={save} busy={busy}/>}</details>;
 }
-function ScopeForm({base,profile,org,cycle,save,busy}){
+function ScopeForm({request,base,profile,org,cycle,save,busy}){
   const [items,setItems]=useState([]);
   const [message,setMessage]=useState('');
   const [kind,setKind]=useState(cycle.draftSettings.scope?.kind || (cycle.sectors.length?'sectors':'company'));
@@ -79,7 +79,7 @@ function ScopeForm({base,profile,org,cycle,save,busy}){
     const c=new AbortController();
     request(base,profile,'/organizations/'+org+'/structure',{signal:c.signal}).then(v=>{if(!c.signal.aborted)setItems(v.items.filter(i=>!i.archived));})
       .catch(e=>{if(!c.signal.aborted)setMessage(e.message);});return ()=>c.abort();
-  },[base,profile,org]);
+  },[base,profile,org,request]);
   const sourceKind={units:'unit',groups:'group',sectors:'sector'};
   const sources=items.filter(i=>i.kind===sourceKind[kind]);
   const sectors=items.filter(s=>s.kind==='sector' && (kind==='sectors'?selected.includes(s.id):
