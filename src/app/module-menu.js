@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { request } from './demo-request';
+import { request as demoRequest } from './demo-request';
 
 const Menu = createContext([]);
 const VisitIds = createContext(null);
@@ -12,7 +12,7 @@ export function useModule(code) {
   return useContext(Menu).find(entry => entry.code === code);
 }
 
-export function CompanyModules({ base, profile, org, children }) {
+export function CompanyModules({ base, profile, org, children,request=demoRequest }) {
   const visits=useRef(new Map());
   const [menu, setMenu] = useState(null);
   const [error, setError] = useState('');
@@ -27,10 +27,10 @@ export function CompanyModules({ base, profile, org, children }) {
       } catch (e) { if (!controller.signal.aborted && sequence === last) {setMenu(null);setError(e.message);} }
     }
     refresh();
-    window.addEventListener('focus', refresh);
+    window.addEventListener('focus', refresh);window.addEventListener('rumo-menu-published',refresh);
     const timer = setInterval(refresh,15000);
-    return () => {controller.abort();window.removeEventListener('focus',refresh);clearInterval(timer);};
-  }, [base,profile,org]);
+    return () => {controller.abort();window.removeEventListener('focus',refresh);window.removeEventListener('rumo-menu-published',refresh);clearInterval(timer);};
+  }, [base,profile,org,request]);
   return <VisitIds.Provider value={visits.current}><Menu.Provider value={menu || []}>
     {!menu && <p role="status">{error || 'Consultando módulos da empresa…'}</p>}
     {children}</Menu.Provider></VisitIds.Provider>;
@@ -40,15 +40,15 @@ export function ModulePanels({ panels }) {
   return useContext(Menu).map(m => panels[m.code] ? <div key={m.code}>{panels[m.code](m.label)}</div> : null);
 }
 
-export default function ModuleDesk({ base,profile,organizations }) {
+export default function ModuleDesk({ base,profile,organizations,request=demoRequest }) {
   const [open,setOpen] = useState(false);
   return <details onToggle={e => {if(e.currentTarget===e.target)setOpen(e.currentTarget.open);}}>
     <summary>Módulos e menus</summary>
-    {open && <Editor base={base} profile={profile} companies={organizations.filter(o => o.kind==='client')}/>}
+    {open && <Editor request={request} base={base} profile={profile} companies={organizations.filter(o => o.kind==='client')}/>}
   </details>;
 }
 
-function Editor({ base,profile,companies }) {
+function Editor({ base,profile,companies,request }) {
   const [view,setView] = useState(null);
   const [plans,setPlans] = useState([]);
   const [rules,setRules] = useState({});
@@ -67,7 +67,7 @@ function Editor({ base,profile,companies }) {
       .then(([data,catalog]) => {if(!controller.signal.aborted){setView(data);setRules(data.rules);setPlans(catalog);setDirty(false);}})
       .catch(e => {if(!controller.signal.aborted)setMessage(e.message);});
     return () => controller.abort();
-  }, [base,profile,reload]);
+  }, [base,profile,reload,request]);
 
   function change(key,field,value) {
     setDirty(true);setPreview(null);
@@ -78,7 +78,7 @@ function Editor({ base,profile,companies }) {
     try {
       const result=await request(base,profile,path,{method:'POST',body:{operation,revision:view.revision,...extra}});
       if(operation==='preview')setPreview(result);
-      else {setPreview(null);setPrevious('');setReload(n=>n+1);setMessage(operation==='draft'?'Rascunho registrado.':'Configuração publicada.');}
+      else {if(operation!=='draft')window.dispatchEvent(new Event('rumo-menu-published'));setPreview(null);setPrevious('');setReload(n=>n+1);setMessage(operation==='draft'?'Rascunho registrado.':'Configuração publicada.');}
     } catch(e){setMessage(e.message);}
     finally{setBusy(false);}
   }

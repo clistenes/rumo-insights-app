@@ -1,6 +1,7 @@
 'use client';
 
 import {useState} from 'react';
+import {CompanyModules,ModulePanels} from './module-menu';
 import MonitoringPanel from './monitoring-panel';
 import ComparisonPanel from './comparison-panel';
 import {individualAPI} from './individual-request';
@@ -15,8 +16,12 @@ export default function IndividualMonitoring({base,grants}){
     <summary>Gestão contínua</summary>
     {open && <>{companies.length>1?<label>Empresa do acompanhamento <select value={company.organization} onChange={e=>setChoice(e.target.value)}>
       {companies.map(c=><option key={c.organization} value={c.organization}>{c.name}</option>)}</select></label>:<p>{company.name}</p>}
-      <MonitoringPanel key={'monitor-'+company.organization} base={base} org={company.organization} request={individualAPI}/>
-      <ComparisonPanel key={'comparison-'+company.organization} base={base} org={company.organization} request={individualAPI}/>
+      <CompanyModules key={company.organization} base={base} org={company.organization} request={individualAPI}>
+        <ModulePanels panels={{
+          v7monitor:label=><MonitoringPanel base={base} org={company.organization} label={label} request={individualAPI}/>,
+          v8comparar:label=><ComparisonPanel base={base} org={company.organization} label={label} request={individualAPI}/>
+        }}/>
+      </CompanyModules>
     </>}
   </details>;
 }
