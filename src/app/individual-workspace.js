@@ -25,7 +25,7 @@ import {useCallback,useEffect,useState} from 'react';
 
 const states={draft:'Em preparação',scheduled:'Agendada',open:'Aberta',suspended:'Suspensa',expired:'Prazo vencido',closed:'Encerrada'};
 const date=value=>value?.split('-').reverse().join('/');
-export default function IndividualWorkspace({base,grants,target}){
+export default function IndividualWorkspace({base,grants,target,onOpenMatrix}){
   const companies=grants.filter(g=>g.role==='client_admin' || g.role==='journey_member' && !grants.some(a=>a.organization===g.organization && a.role==='client_admin'));
   const [choice,setChoice]=useState(target?.org || '');
   const org=companies.find(g=>g.organization===choice) || companies[0];
@@ -35,11 +35,11 @@ export default function IndividualWorkspace({base,grants,target}){
     {target && !companies.some(c=>c.organization===target.org) && <p role="status">A empresa indicada no aviso está indisponível para esta conta.</p>}
     {companies.length>1?<label>Empresa <select value={org.organization} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {companies.map(o=><option key={o.organization} value={o.organization}>{o.name}</option>)}</select></label>:<p>{org.name}</p>}
-    <Cycles key={org.organization+org.role} base={base} team={team} org={org.organization} target={target?.org===org.organization?target:null} path={'/auth/organizations/'+org.organization+(team?'/journeys':'/dashboard')}/>
+    <Cycles key={org.organization+org.role} base={base} team={team} org={org.organization} onOpenMatrix={onOpenMatrix} target={target?.org===org.organization?target:null} path={'/auth/organizations/'+org.organization+(team?'/journeys':'/dashboard')}/>
     {!team && <><StructurePanel key={'structure-'+org.organization} base={base} org={org.organization} request={individualAPI}/><CycleRequests request={individualAPI} base={base} org={org.organization}/><IndividualContacts base={base} org={org.organization}/><IndividualInvitations base={base} org={org.organization}/><ReportLogo key={'logo-'+org.organization} base={base} org={org.organization} request={individualAPI}/><TransferPanel key={org.organization} base={base} org={org.organization} request={individualAPI}/></>}
   </section>;
 }
-function Cycles({base,path,team,org,target}){
+function Cycles({base,path,team,org,target,onOpenMatrix}){
   const [choice,setChoice]=useState(target?.cycle || ''),[version,setVersion]=useState(0);
   const {data,message}=useRecord(base,path,version);
   const cycle=data?.find(c=>c.id===choice) || data?.[0];
@@ -49,9 +49,9 @@ function Cycles({base,path,team,org,target}){
     {cycle && <><label>Ciclo do painel <select value={cycle.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       {team?<Journey key={cycle.id} team initialActivity={target?.cycle===cycle.id?target.activity:null} base={base} path={path+'/'+cycle.id} version={version} refresh={()=>setVersion(v=>v+1)}/>:
-        <Cycle key={cycle.id} initialActivity={target?.cycle===cycle.id?target.activity:null} base={base} org={org} path={path+'/'+cycle.id}/>}</>}</>;
+        <Cycle key={cycle.id} onOpenMatrix={()=>onOpenMatrix(org,cycle.id)} initialActivity={target?.cycle===cycle.id?target.activity:null} base={base} org={org} path={path+'/'+cycle.id}/>}</>}</>;
 }
-function Cycle({base,path,org,initialActivity}){
+function Cycle({base,path,org,initialActivity,onOpenMatrix}){
   const [measures,setMeasures]=useState(false);
   const preliminary=useCallback(options=>individualJSON(base,path+'/preliminary',options),[base,path]);
   const [version,setVersion]=useState(0);
@@ -80,7 +80,8 @@ function Cycle({base,path,org,initialActivity}){
     <h3>Visão geral</h3><p>Coleta · {states[data.status]}</p>
     {j && <p>Jornada · {j.done} de {j.total} atividades resolvidas.</p>}
     {plan && <p>Plano de ação · {plan.measures} medidas · {plan.completed} de {plan.executions} execuções concluídas · {plan.overdue} atrasadas · {plan.pendingProof} com evidência pendente.</p>}
-    <p>{data.matrixReleased?'Matriz de risco liberada.':'Classificação de risco ainda indisponível.'}</p>
+    {data.matrixReleased && data.matrixLinkAvailable?<button onClick={onOpenMatrix}>Abrir matriz de risco liberada</button>:
+      <p>{data.matrixReleased?'Matriz de risco liberada no histórico do ciclo.':'Classificação de risco ainda indisponível.'}</p>}
   </>;
 }
 function Journey({base,path,version,refresh,preliminary,team=false,initialActivity}){

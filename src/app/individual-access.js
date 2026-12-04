@@ -37,6 +37,7 @@ export default function IndividualAccess({base}){
   const query=useRef(null);
   const [invitation,setInvitation]=useState('');
   const [target,setTarget]=useState(null);
+  const [matrix,setMatrix]=useState(null);
   useEffect(()=>{
     function readDestination(){
       let fragment=window.location.hash;
@@ -83,6 +84,11 @@ export default function IndividualAccess({base}){
   },[load]);
   const methods=useCallback((route,options)=>individualJSON(base,'/auth/methods'+route,options),[base]);
   const account=profile?.account;
+  useEffect(()=>{setMatrix(null);},[account]);
+  function openMatrix(org,cycle){
+    setMatrix(previous=>({account,org,cycle,visit:(previous?.visit || 0)+1}));
+  }
+  const destination=matrix?.account===account?matrix:null;
   useEffect(()=>{
     if(!account)return;
     let last=0;const c=new AbortController();
@@ -112,7 +118,7 @@ export default function IndividualAccess({base}){
     {ready && (!profile || invitation) && <form action={new URL('/auth/login',base).href} method="post">
       {invitation && <><input type="hidden" name="invitation" value={invitation}/><p>Para aceitar, entre no provedor com o endereço de e-mail que recebeu o convite.</p></>}
       <button>{invitation?'Aceitar convite e entrar':'Entrar com minha conta'}</button></form>}
-    {profile && <><p>{profile.name}</p><IndividualWorkspace key={[profile.account,target?.org,target?.cycle,target?.activity].join('/')} base={base} grants={profile.grants} target={target}/><IndividualPlans key={'plan-'+profile.account} base={base} grants={profile.grants}/><IndividualMonitoring key={'monitor-'+profile.account} base={base} grants={profile.grants}/><IndividualCommercial key={'commercial-'+profile.account} base={base} grants={profile.grants}/><IndividualPartners key={'portfolio-'+profile.account} base={base} profile={profile}/><IndividualAssessments base={base} grants={profile.grants}/><IndividualParticipation key={'rh-'+profile.account} base={base} grants={profile.grants}/>{profile.grants.some(g=>['method_admin','method_reviewer'].includes(g.role)) && <MethodRegistry key={'methods-'+profile.account} access={methods} individual/>}<IndividualResources base={base} grants={profile.grants}/><IndividualDirectory base={base} grants={profile.grants}/>
+    {profile && <><p>{profile.name}</p><IndividualWorkspace key={[profile.account,target?.org,target?.cycle,target?.activity].join('/')} base={base} grants={profile.grants} target={target} onOpenMatrix={openMatrix}/><IndividualPlans key={'plan-'+profile.account} base={base} grants={profile.grants}/><IndividualMonitoring key={'monitor-'+profile.account} base={base} grants={profile.grants}/><IndividualCommercial key={'commercial-'+profile.account} base={base} grants={profile.grants}/><IndividualPartners key={'portfolio-'+profile.account} base={base} profile={profile}/><IndividualAssessments key={[account,destination?.visit].join('/')} base={base} grants={profile.grants} target={destination}/><IndividualParticipation key={'rh-'+profile.account} base={base} grants={profile.grants}/>{profile.grants.some(g=>['method_admin','method_reviewer'].includes(g.role)) && <MethodRegistry key={'methods-'+profile.account} access={methods} individual/>}<IndividualResources base={base} grants={profile.grants}/><IndividualDirectory base={base} grants={profile.grants}/>
       {profile.grants.some(g=>['rumo_admin','commercial','finance','partner_admin','client_admin'].includes(g.role)) && <AuditPanel base={base} request={individualAPI}/>}
       {profile.grants.some(g=>g.role==='library_curator') && <LibraryPanel key={'curator-'+profile.account} base={base} profile={curatorProfile} request={individualAPI} label="Curadoria da biblioteca"/>}
       <NoticePanel base={base} request={individualAPI} label="Meus avisos"/><h3>Acessos ativos</h3>
