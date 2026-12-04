@@ -28,7 +28,7 @@ function AssessmentCycles({base,org,reviewer,client}){
   const {data,message}=useRecord(base,root+'/assessments');
   const [choice,setChoice]=useState(''),[page,setPage]=useState('results');
   const cycle=data?.find(c=>c.id===choice) || data?.[0];
-  const profile=useMemo(()=>({mode:reviewer?'reviewer':'client',client,canWrite:cycle?.canWrite}),[reviewer,client,cycle?.canWrite]);
+  const profile=useMemo(()=>({mode:reviewer?'reviewer':'client',client,listening:cycle?.listening,canWrite:cycle?.canWrite}),[reviewer,client,cycle?.listening,cycle?.canWrite]);
   return <>{message && <p role="status">{message}</p>}
     {data?.length===0 && <p>Nenhuma coleta oficial encerrada disponível.</p>}
     {cycle && <><label>Ciclo avaliado <select value={cycle.id} onChange={e=>setChoice(e.target.value)}>

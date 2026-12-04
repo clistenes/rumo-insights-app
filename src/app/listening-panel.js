@@ -1,21 +1,21 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { request } from './demo-request';
+import { request as demoRequest } from './demo-request';
 import styles from './assessment-panel.module.css';
 import FieldworkPanel from './fieldwork-panel';
 
 const additionalSources = ['Entrevista', 'Observação', 'Grupo de discussão', 'Análise documental'];
 
-export default function ListeningPanel({ base, profile, path, scopes, label }) {
+export default function ListeningPanel({ base, profile, path, scopes, label, request=demoRequest }) {
   const [open, setOpen] = useState(false);
   return <details onToggle={(event) => setOpen(event.currentTarget.open)}>
     <summary>{label || 'Escuta qualitativa'}</summary>
-    {open && <Listening key={profile.token + path} base={base} profile={profile} path={path + '/listening'} scopes={scopes} />}
+    {open && <Listening request={request} key={path} base={base} profile={profile} path={path + '/listening'} scopes={scopes} />}
   </details>;
 }
 
-function Listening({ base, profile, path, scopes }) {
+function Listening({ base, profile, path, scopes, request }) {
   const technical = profile.mode === 'reviewer';
   const [rows, setRows] = useState(null);
   const [message, setMessage] = useState('');
@@ -40,7 +40,7 @@ function Listening({ base, profile, path, scopes }) {
     load();
     const timer = setInterval(load, 15000);
     return () => { controller.abort(); clearInterval(timer); };
-  }, [base, profile, path, refresh]);
+  }, [base, profile, path, refresh, request]);
 
   async function change(row, action, fields = {}) {
     setBusy(true);
@@ -55,7 +55,7 @@ function Listening({ base, profile, path, scopes }) {
 
   return <section>
     <p role="status">{message || (rows === null ? 'Consultando a escuta…' : '')}</p>
-    {technical && <FieldworkPanel base={base} profile={profile} path={path} scopes={scopes} />}
+    {technical && <FieldworkPanel request={request} base={base} profile={profile} path={path} scopes={scopes} />}
     {rows?.length === 0 && <p>{technical ? 'Nenhum tema com base divulgável neste ciclo.' : 'Nenhuma síntese liberada para consulta.'}</p>}
     {technical && rows?.length > 0 && <p>O agrupamento local identifica menções por palavras-chave. Confira o contexto, inclusive elogios e negações, antes de liberar a síntese.</p>}
     {rows?.map((row) => <article className={styles.card} key={row.basis + row.sector + row.theme}>
@@ -64,8 +64,8 @@ function Listening({ base, profile, path, scopes }) {
       {row.synthesis && <><p>{row.synthesis}</p><p>Fontes da revisão · {row.sources.join(', ')}</p></>}
       {technical && <>
         <p>{row.needsReview ? 'Fontes de campo atualizadas. Revise a síntese novamente.' : row.released ? 'Síntese liberada' : row.revision ? 'Revisada, aguardando liberação' : 'Aguardando revisão humana'}</p>
-        <Review key={row.revision + ":" + (row.fieldVersion || 0)} row={row} busy={busy} change={change} />
-        {row.revision > 0 && !row.needsReview && <button disabled={busy} type="button" onClick={() => change(row, row.released ? 'withhold' : 'release')}>
+        {profile.canWrite!==false && <Review key={row.revision + ":" + (row.fieldVersion || 0)} row={row} busy={busy} change={change} />}
+        {profile.canWrite!==false && row.revision > 0 && !row.needsReview && <button disabled={busy} type="button" onClick={() => change(row, row.released ? 'withhold' : 'release')}>
           {row.released ? 'Retirar liberação da síntese' : 'Liberar síntese para a cliente'}
         </button>}
       </>}

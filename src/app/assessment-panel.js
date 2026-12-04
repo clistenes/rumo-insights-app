@@ -14,7 +14,8 @@ const levels = ['Baixo', 'Moderado', 'Alto', 'Crítico'];
 export function Assessment({base,profile,path,page,request=demoRequest}) {
   const [filter,setFilter]=useState('');
   const matrix=page==='matrix';
-  const listening=useModule("escuta");
+  const module=useModule("escuta");
+  const listening=profile.listening || module?.label;
   const [revision, setRevision] = useState(0);
   const [data, setData] = useState(null);
   const [message, setMessage] = useState('');
@@ -76,7 +77,7 @@ export function Assessment({base,profile,path,page,request=demoRequest}) {
     {data && !data.version && !data.notice && <p>Base quantitativa protegida por confidencialidade.</p>}
     {data?.version && <>
       <p>Método {data.version}</p>
-      {!matrix && listening && profile.mode!=='consultant' && <ListeningPanel label={listening.label} base={base} profile={profile} path={path} scopes={data.scopes || []} />}
+      {!matrix && listening && profile.mode!=='consultant' && <ListeningPanel label={listening} request={request} base={base} profile={profile} path={path} scopes={data.scopes || []} />}
       {technical && writable && <button type="button" disabled={busy} onClick={() => save('/reprocess')}>Conferir reprocessamento</button>}
       {Object.entries(products).filter(([kind])=>kind===(matrix?'risk_matrix':'survey_results')).map(([kind, label]) => <p key={kind}>{label} · {data.release[kind] ? 'Liberado' : 'Aguardando liberação técnica'}{' '}
         {technical && writable && <button type="button" disabled={busy} onClick={() => save('/release', { kind, release: !data.release[kind] })}>

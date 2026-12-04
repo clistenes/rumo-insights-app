@@ -1,20 +1,20 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { request } from './demo-request';
+import { request as demoRequest } from './demo-request';
 import styles from './assessment-panel.module.css';
 
 const sources = ['Entrevista', 'Observação', 'Grupo de discussão', 'Análise documental'];
 
-export default function FieldworkPanel({ base, profile, path, scopes }) {
+export default function FieldworkPanel({ base, profile, path, scopes, request=demoRequest }) {
   const [opened, setOpened] = useState(false);
   return <details onToggle={(event) => setOpened(event.currentTarget.open)}>
     <summary>Caderno de campo da equipe técnica</summary>
-    {opened && <Fieldwork base={base} profile={profile} path={path + '/fieldwork'} scopes={scopes} />}
+    {opened && <Fieldwork request={request} base={base} profile={profile} path={path + '/fieldwork'} scopes={scopes} />}
   </details>;
 }
 
-function Fieldwork({ base, profile, path, scopes }) {
+function Fieldwork({ base, profile, path, scopes, request }) {
   const [data, setData] = useState(null);
   const [message, setMessage] = useState('');
   const [source, setSource] = useState(sources[0]);
@@ -31,7 +31,7 @@ function Fieldwork({ base, profile, path, scopes }) {
       .then((next) => { if (!controller.signal.aborted) setData(next); })
       .catch((err) => { if (!controller.signal.aborted) { setData(null); setMessage(err.message); } });
     return () => controller.abort();
-  }, [base, profile, path, version]);
+  }, [base, profile, path, version, request]);
 
   async function submit(event) {
     event.preventDefault();
@@ -60,7 +60,7 @@ function Fieldwork({ base, profile, path, scopes }) {
       {data.themes.length > 0 && <ul>{data.themes.map((t) => <li key={t.theme}>
         {t.theme} · {t.people} de {data.participants} participante(s) de campo · {t.sources.join(', ')}
       </li>)}</ul>}
-      <form onSubmit={submit}>
+      {profile.canWrite!==false && <form onSubmit={submit}>
         <label>Fonte<select value={source} onChange={(e) => { setSource(e.target.value); setCodes([]); }}>
           {sources.map((s) => <option key={s}>{s}</option>)}
         </select></label>
@@ -79,7 +79,7 @@ function Fieldwork({ base, profile, path, scopes }) {
         <label>Nota técnica coletiva<textarea name="note" required maxLength={1500} /></label>
         <p>Registre o contexto observado sem nomes ou transcrições identificáveis.</p>
         <button disabled={busy}>Salvar registro de campo</button>
-      </form>
+      </form>}
       {data.notes.map((n) => <details key={n.id} className={styles.card}><summary>{n.source} · {n.theme}</summary>
         <p>{scopes.find((s) => (s.id || '') === n.sector)?.name} · {n.author} · {new Date(n.at).toLocaleString('pt-BR')}</p>
         <p>{n.note}</p>
