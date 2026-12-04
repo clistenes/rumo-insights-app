@@ -1,17 +1,17 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {request} from './demo-request';
+import {request as demoRequest} from './demo-request';
 
 const fields={purpose:'Objetivo e orientação',basis:'Fundamentação',example:'Exemplo prático',mistake:'Erro a evitar'};
 const kindNames={baseline:'Referência original',educational:'Educacional',normative:'Normativa'};
 
-export function EditionAdmin({base,profile}){
+export function EditionAdmin({base,profile,request=demoRequest}){
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
-    <summary>Conteúdo e versões da Jornada</summary>{open && <EditionEditor base={base} profile={profile}/>}</details>;
+    <summary>Conteúdo e versões da Jornada</summary>{open && <EditionEditor request={request} base={base} profile={profile}/>}</details>;
 }
-function EditionEditor({base,profile}){
+function EditionEditor({base,profile,request}){
   const [view,setView]=useState(null);
   const [stage,setStage]=useState(1);
   const [revision,setRevision]=useState(0);
@@ -22,7 +22,7 @@ function EditionEditor({base,profile}){
     const c=new AbortController();
     request(base,profile,path,{signal:c.signal}).then(data=>{if(!c.signal.aborted)setView(data);}).catch(e=>{if(!c.signal.aborted)setNotice(e.message);});
     return ()=>c.abort();
-  },[base,profile,revision]);
+  },[base,profile,revision,request]);
   async function publish(e){
     e.preventDefault();
     const f=Object.fromEntries(new FormData(e.currentTarget));
@@ -78,7 +78,7 @@ export function EditionNotice({data,canAdopt,onAdopt,busy}){
   </>;
 }
 
-export function EditionReviews({base,profile,org}){
+export function EditionReviews({base,profile,org,request=demoRequest}){
   const [open,setOpen]=useState(false);
   const [rows,setRows]=useState([]);
   const [message,setMessage]=useState('');
@@ -89,7 +89,7 @@ export function EditionReviews({base,profile,org}){
     request(base,profile,`/organizations/${org}/edition-reviews`,{signal:c.signal}).then(data=>{if(!c.signal.aborted)setRows(data);})
       .catch(e=>{if(!c.signal.aborted){setRows([]);setMessage(e.message);}});
     return ()=>c.abort();
-  },[base,profile,org,open,refresh]);
+  },[base,profile,org,open,refresh,request]);
   async function review(e,row){
     e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));
     try{await request(base,profile,`/organizations/${org}/cycles/${row.id}/journey/edition`,{method:'POST',

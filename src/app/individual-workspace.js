@@ -5,6 +5,7 @@ import CycleRequests from './cycle-requests';
 import ReportLogo from './report-logo';
 import TransferPanel from './transfer-panel';
 import {IndividualProject} from './individual-plans';
+import {EditionNotice} from './journey-editions';
 import JourneyMail from './journey-mail';
 import JourneyUpdates from './journey-updates';
 import IndividualCollection from './individual-collection';
@@ -102,6 +103,12 @@ function Journey({base,path,version,refresh,preliminary,team=false,initialActivi
   return <section><h4>Jornada · {data.name}</h4>
     {team && <IndividualJourneyVisit base={base} path={path}/>}
     {data.showFarol && <p>Método FAROL</p>}
+    {data.edition && <EditionNotice data={data} canAdopt={!team && data.canAdoptEdition} busy={busy} onAdopt={async body=>{
+      if(!allowJourneyNavigation())throw new Error('A atividade continua em edição.');
+      setBusy(true);
+      try{await individualJSON(base,path.replace('/dashboard/','/cycles/')+'/edition',{method:'POST',body});refresh();}
+      finally{setBusy(false);}
+    }}/>}
     {!data.started && (data.canWrite?<button disabled={busy} onClick={start}>Iniciar Jornada deste ciclo</button>:<p>Jornada ainda não iniciada.</p>)}
     {task && <><label>Atividade <select value={task.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {tasks.map(t=><option key={t.id} value={t.id}>{t.stage} · {t.name}</option>)}</select></label>

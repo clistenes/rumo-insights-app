@@ -2,10 +2,11 @@
 
 import {useMemo,useState} from 'react';
 import ReevaluationPanel from './reevaluation-panel';
+import {EditionReviews} from './journey-editions';
 import FeedbackPanel from './feedback-panel';
 import ReportPanel from './report-panel';
 import {Assessment} from './assessment-panel';
-import {individualJSON,useRecord} from './individual-request';
+import {individualAPI,individualJSON,useRecord} from './individual-request';
 
 function request(base,profile,path,options){
   return individualJSON(base,path,options);
@@ -22,6 +23,7 @@ export default function IndividualAssessments({base,grants}){
     <summary>Resultados e matriz de riscos</summary>
     {open && <>{companies.length>1?<label>Empresa avaliada <select value={org.organization} onChange={e=>setChoice(e.target.value)}>
       {companies.map(g=><option key={g.organization} value={g.organization}>{g.name}</option>)}</select></label>:<p>{org.name}</p>}
+      {roles.includes('cycle_reviewer') && grants.some(g=>g.role==='method_reviewer') && <EditionReviews key={'editions-'+org.organization} base={base} org={org.organization} request={individualAPI}/>}
       <AssessmentCycles key={org.organization} base={base} org={org.organization} reviewer={roles.includes('cycle_reviewer')} client={roles.includes('client_admin')}/></>}
   </details>;
 }
