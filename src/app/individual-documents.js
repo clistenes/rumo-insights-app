@@ -25,10 +25,11 @@ function Documents({base,path,editable}){
       setNotice('Registro salvo.');return true;
     }catch(e){setNotice(e.message);return false;}finally{setBusy(false);setVersion(v=>v+1);}
   }
-  async function generate(){
+  async function generate(kind){
     const revision=data.pathway.revision;
-    pending.current[revision] ||= crypto.randomUUID();
-    if(await save('/plan',{id:pending.current[revision],pathwayRevision:revision}))delete pending.current[revision];
+    const key=kind+'-'+revision;
+    pending.current[key] ||= crypto.randomUUID();
+    if(await save('/'+kind,{id:pending.current[key],pathwayRevision:revision}))delete pending.current[key];
   }
   async function registerEvidence(plan,measure,execution){
     const key=[plan,measure,execution].join('/');
@@ -52,9 +53,11 @@ function Documents({base,path,editable}){
     {data.history.length>0 && <details><summary>Histórico do enquadramento</summary>{data.history.map(h=><p key={h.revision}>
       Revisão {h.revision} · {h.pathway==='pgr'?'Com PGR':'Dispensa registrada'} · {h.author} · {new Date(h.at).toLocaleString('pt-BR')}{h.grounds && ' · '+h.grounds}</p>)}</details>}
     {editable && current && <><AEPForm key={current.revision} pathway={current} save={save} busy={busy} report={setNotice}/>
+      {current.pathway==='pgr' && data.inventoryAvailable && data.documents.some(d=>d.kind==='aep' && d.pathwayRevision===current.revision) &&
+        <button disabled={busy} onClick={()=>generate('inventory')}>Gerar anexo do inventário em Word e Excel</button>}
       {data.planAvailable && <>{!data.documents.some(d=>d.kind===source && d.pathwayRevision===current.revision)?
         <p>O extrato aguarda {source==='aep'?'a AEP':'o inventário'} do enquadramento atual.</p>:
-        <button disabled={busy} onClick={generate}>Gerar extrato do Plano em PDF</button>}</>}</>}
+        <button disabled={busy} onClick={()=>generate('plan')}>Gerar extrato do Plano em PDF</button>}</>}</>}
     <DocumentSelection access={selection} documents={data.documents} refresh={version} editable={editable} poll
       invitation={saved=><InvitationPanel access={invites} selection={saved} editable={editable}/>}/>
     {data.documents.map(d=><article key={d.id}><h5>{d.title} · versão {d.version}</h5>
