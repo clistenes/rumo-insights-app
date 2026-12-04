@@ -1,22 +1,22 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { request } from './demo-request';
+import { request as demoRequest } from './demo-request';
 import { ReportPreview } from './report-panel';
 
 const initial={
   variant:'full',opening:'Apresentamos os riscos identificados, os pontos fortes e as medidas assumidas neste ciclo.',
   next:'',measures:[],
 };
-export default function FeedbackPanel({ base,profile,path }){
+export default function FeedbackPanel({ base,profile,path,request=demoRequest,documentsPath=path+'/documents' }){
   const [open,setOpen]=useState(false);
   return <details onToggle={(e) => {if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Devolutiva aos trabalhadores</summary>
-    {open && <FeedbackEditor base={base} profile={profile} path={path}/>}
+    {open && <FeedbackEditor request={request} documentsPath={documentsPath} base={base} profile={profile} path={path}/>}
   </details>;
 }
 
-function FeedbackEditor({ base,profile,path }) {
+function FeedbackEditor({ base,profile,path,request,documentsPath }) {
   const [available,setAvailable]=useState([]);
   const [previous,setPrevious]=useState([]);
   const [edit,setEdit]=useState(initial);
@@ -27,13 +27,13 @@ function FeedbackEditor({ base,profile,path }) {
   const pending=useRef(null);
   useEffect(() => {
     const controller=new AbortController();const opts={signal:controller.signal};
-    Promise.all([request(base,profile,path+'/feedback',opts),request(base,profile,path+'/documents',opts)])
+    Promise.all([request(base,profile,path+'/feedback',opts),request(base,profile,documentsPath,opts)])
       .then(([choices,view]) => {
         if(controller.signal.aborted)return;
         setAvailable(choices);setPrevious(view.documents.filter((d) => d.kind==='feedback'));
       }).catch((e) => {if(!controller.signal.aborted)setMessage(e.message);});
     return () => controller.abort();
-  },[base,profile,path,reload]);
+  },[base,profile,path,reload,request,documentsPath]);
   function change(data){setEdit(data);setPreview(null);pending.current=null;setMessage('');}
   async function prepare(){
     setBusy(true);setMessage('');
@@ -52,13 +52,13 @@ function FeedbackEditor({ base,profile,path }) {
   }
   async function download(d,f){
     try{
-      const file=await request(base,profile,path+'/documents/'+d.id+'/'+f.format,{binary:true});
+      const file=await request(base,profile,documentsPath+'/'+d.id+'/'+f.format,{binary:true});
       const href=URL.createObjectURL(file);const a=document.createElement('a');a.href=href;a.download=f.name;a.click();
       setTimeout(() => URL.revokeObjectURL(href),1000);
     }catch(e){setMessage(e.message);setReload((n) => n+1);}
   }
   return <section><p role="status">{message}</p>
-    <fieldset disabled={busy}><legend>Redação da devolutiva</legend>
+    <fieldset disabled={busy || profile.canWrite===false}><legend>Redação da devolutiva</legend>
       <label>Formato de comunicação<select value={edit.variant} onChange={(e) => change({...edit,variant:e.target.value})}>
         <option value="full">Completa</option><option value="brief">Resumida</option><option value="text">Comunicado em texto</option>
       </select></label>

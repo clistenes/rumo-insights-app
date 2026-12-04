@@ -1,6 +1,8 @@
 'use client';
 
 import {useMemo,useState} from 'react';
+import FeedbackPanel from './feedback-panel';
+import ReportPanel from './report-panel';
 import {Assessment} from './assessment-panel';
 import {individualJSON,useRecord} from './individual-request';
 
@@ -28,13 +30,15 @@ function AssessmentCycles({base,org,reviewer,client}){
   const {data,message}=useRecord(base,root+'/assessments');
   const [choice,setChoice]=useState(''),[page,setPage]=useState('results');
   const cycle=data?.find(c=>c.id===choice) || data?.[0];
-  const profile=useMemo(()=>({mode:reviewer?'reviewer':'client',client,listening:cycle?.listening,canWrite:cycle?.canWrite}),[reviewer,client,cycle?.listening,cycle?.canWrite]);
+  const profile=useMemo(()=>({individual:true,mode:reviewer?'reviewer':'client',client,listening:cycle?.listening,canWrite:cycle?.canWrite}),[reviewer,client,cycle?.listening,cycle?.canWrite]);
   return <>{message && <p role="status">{message}</p>}
     {data?.length===0 && <p>Nenhuma coleta oficial encerrada disponível.</p>}
     {cycle && <><label>Ciclo avaliado <select value={cycle.id} onChange={e=>setChoice(e.target.value)}>
       {data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <label>Produto <select value={page} onChange={e=>setPage(e.target.value)}><option value="results">Resultados do questionário</option>
         <option value="matrix">Matriz e inventário</option></select></label>
-      <Assessment key={cycle.id} base={base} profile={profile} path={root+'/cycles/'+cycle.id+'/assessment'} page={page} request={request}/></>}
+      <Assessment key={cycle.id} base={base} profile={profile} path={root+'/cycles/'+cycle.id+'/assessment'} page={page} request={request}/>
+      {cycle.reports && <>{reviewer && <ReportPanel base={base} profile={profile} path={root+'/cycles/'+cycle.id} request={request}/>}
+        <FeedbackPanel base={base} profile={profile} path={root+'/cycles/'+cycle.id} documentsPath={root+'/cycles/'+cycle.id+'/feedback/originals'} request={request}/></>}</>}
   </>;
 }
