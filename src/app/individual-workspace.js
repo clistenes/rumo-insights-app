@@ -44,7 +44,7 @@ function Cycles({base,path,team,org,target}){
   const {data,message}=useRecord(base,path,version);
   const cycle=data?.find(c=>c.id===choice) || data?.[0];
   return <>{message && <p role="status">{message}</p>}
-    {!team && <IndividualCycleDraft base={base} path={path.replace(/\/dashboard$/,'/cycles/preparation')} created={id=>{setChoice(id);setVersion(v=>v+1);}}/>}
+    {!team && <IndividualCycleDraft selectedID={cycle?.id} version={version} base={base} path={path.replace(/\/dashboard$/,'/cycles/preparation')} created={id=>{setChoice(id);setVersion(v=>v+1);}}/>}
     {data?.length===0 && <p>Nenhum ciclo oficial disponível.</p>}{target && data && !data.some(c=>c.id===target.cycle) && <p role="status">O ciclo indicado no aviso está indisponível para esta conta.</p>}
     {cycle && <><label>Ciclo do painel <select value={cycle.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>

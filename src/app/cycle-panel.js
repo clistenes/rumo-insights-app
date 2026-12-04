@@ -15,6 +15,7 @@ import JourneyPanel from './journey-panel';
 import PreliminaryPanel from './preliminary-panel';
 import { QRCodeSVG } from 'qrcode.react';
 import { request } from './demo-request';
+import {overlapInPeriodAndSectors} from './cycle-overlap.mjs';
 import {DraftSettings,CycleHistory} from './cycle-settings';
 import PreparationFields,{cycleFields} from './cycle-preparation';
 import styles from './cycle-panel.module.css';
@@ -255,14 +256,10 @@ export default function CyclePanel({ base, profile, org,label }) {
 
 function overlaps(cycle, cycles) {
   if (cycle.mode !== 'official' || cycle.status === 'closed' || cycle.status === 'expired') return false;
-  const start = Date.parse(cycle.scheduledStart || cycle.createdAt);
-  return cycles.some((other) => {
-    if (other.id === cycle.id || other.mode !== 'official' || ['closed', 'expired'].includes(other.status)) return false;
-    if (Date.parse(other.scheduledStart || other.createdAt) >= Date.parse(cycle.deadline) ||
-        start >= Date.parse(other.deadline)) return false;
-    return !cycle.sectors.length || !other.sectors.length ||
-      cycle.sectors.some((s) => other.sectors.some((o) => o.id === s.id));
-  });
+  const windowOf=c=>({start:c.openedAt || c.scheduledStart || c.createdAt,deadline:c.deadline,sectors:c.sectors.map(s=>s.id)});
+  const selected=windowOf(cycle);
+  return cycles.some(other=>other.id!==cycle.id && other.mode==='official' && !['closed','expired'].includes(other.status)
+    && overlapInPeriodAndSectors(selected,windowOf(other)));
 }
 
 
