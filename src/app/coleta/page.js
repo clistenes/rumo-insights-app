@@ -10,7 +10,7 @@ const individual = process.env.NEXT_PUBLIC_RUMO_LOGIN === 'true';
 
 async function surveyRequest(token, path, options = {}) {
   const native=token.startsWith('convite=');
-  const secret=native?token.slice(7):token;
+  const secret=native?token.slice('convite='.length):token;
   const response = await fetch(new URL((native?'/survey':'/v1/survey')+path, base), {
     ...options,
     cache: 'no-store', credentials:'omit',
