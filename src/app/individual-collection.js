@@ -2,6 +2,7 @@
 
 import {useRef,useState} from 'react';
 import {QRCodeSVG} from 'qrcode.react';
+import {DraftSettings} from './cycle-settings';
 import {ScopeEditor} from './structure-panel';
 import {individualAPI,individualJSON,useRecord} from './individual-request';
 
@@ -35,12 +36,12 @@ export default function IndividualCollection({base,path,refresh,org}){
       setMessage('Operação registrada.');refresh();
     }catch(e){setMessage(e.message);}finally{setBusy(false);setVersion(v=>v+1);}
   }
-  async function saveScope(body){
+  async function saveDraft(endpoint,body){
     setBusy(true);
     try{
-      await individualJSON(base,path.replace(/commands$/,'scope'),{method:'POST',body});
-      setMessage('Abrangência atualizada.');refresh();
-    }catch(e){setMessage(e.message);}finally{setBusy(false);setVersion(v=>v+1);}
+      await individualJSON(base,path.replace(/commands$/,endpoint),{method:'POST',body});
+      setMessage(endpoint==='scope'?'Abrangência atualizada.':'Configuração do questionário atualizada.');refresh();return true;
+    }catch(e){setMessage(e.message);return false;}finally{setBusy(false);setVersion(v=>v+1);}
   }
   if(!data)return null;
   const state=data.status, collecting=state==='open' || state==='suspended';
@@ -49,7 +50,7 @@ export default function IndividualCollection({base,path,refresh,org}){
     <p>Prazo · {new Date(data.deadline).toLocaleString('pt-BR')}</p>
     {data.scheduled && state==='scheduled' && <p>Abertura prevista · {new Date(data.scheduled).toLocaleString('pt-BR')}</p>}
     {data.test && <p>Teste aberto · {data.test.completed} questionários de teste concluídos</p>}
-    {state==='draft' && data.draftSettings && <ScopeEditor request={individualAPI} base={base} org={org} cycle={data} save={saveScope} busy={busy}/>}
+    {state==='draft' && data.draftSettings && <><DraftSettings settings={data.draftSettings} busy={busy} save={body=>saveDraft('configure',body)}/><ScopeEditor request={individualAPI} base={base} org={org} cycle={data} save={body=>saveDraft('scope',body)} busy={busy}/></>}
     {state==='draft' && !data.expired && <>
       <button onClick={()=>{if(!data.test || window.confirm('Reiniciar o teste e encerrar o link anterior?'))run('test');}}>{data.test?'Reiniciar teste':'Iniciar teste do questionário'}</button>
       <button onClick={()=>run('open')}>Abrir coleta oficial</button>

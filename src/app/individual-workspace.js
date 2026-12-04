@@ -6,6 +6,7 @@ import ReportLogo from './report-logo';
 import TransferPanel from './transfer-panel';
 import {IndividualProject} from './individual-plans';
 import {EditionNotice} from './journey-editions';
+import {CycleHistory} from './cycle-settings';
 import JourneyMail from './journey-mail';
 import JourneyUpdates from './journey-updates';
 import IndividualCollection from './individual-collection';
@@ -75,6 +76,7 @@ function Cycle({base,path,org,initialActivity}){
         editable={data.canWrite} onChange={()=>setVersion(v=>v+1)}/>}
     </details>}
     {data.documentsAvailable && <IndividualDocuments base={base} path={path+'/documents'} editable={data.canWrite}/>}
+    {data.cycleHistoryAvailable && <CycleHistory base={base} path={path.slice(5).replace('/dashboard/','/cycles/')+'/history'} request={individualAPI} revision={version}/>}
     <h3>Visão geral</h3><p>Coleta · {states[data.status]}</p>
     {j && <p>Jornada · {j.done} de {j.total} atividades resolvidas.</p>}
     {plan && <p>Plano de ação · {plan.measures} medidas · {plan.completed} de {plan.executions} execuções concluídas · {plan.overdue} atrasadas · {plan.pendingProof} com evidência pendente.</p>}
