@@ -15,6 +15,7 @@ import AssignmentForm from './journey-assignment-form';
 import PreliminaryRecords from './preliminary-records';
 import ActivityForm, {statuses as progress,allowJourneyNavigation} from './journey-activity-form';
 import IndividualDocuments from './individual-documents';
+import IndividualContacts from './individual-contacts';
 import IndividualInvitations from './individual-invitations';
 import {useRecord,individualJSON,individualAPI} from './individual-request';
 import {useCallback,useEffect,useState} from 'react';
@@ -31,7 +32,7 @@ export default function IndividualWorkspace({base,grants}){
     {companies.length>1?<label>Empresa <select value={org.organization} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {companies.map(o=><option key={o.organization} value={o.organization}>{o.name}</option>)}</select></label>:<p>{org.name}</p>}
     <Cycles key={org.organization+org.role} base={base} team={team} org={org.organization} path={'/auth/organizations/'+org.organization+(team?'/journeys':'/dashboard')}/>
-    {!team && <><StructurePanel key={'structure-'+org.organization} base={base} org={org.organization} request={individualAPI}/><CycleRequests request={individualAPI} base={base} org={org.organization}/><IndividualInvitations base={base} org={org.organization}/><ReportLogo key={'logo-'+org.organization} base={base} org={org.organization} request={individualAPI}/><TransferPanel key={org.organization} base={base} org={org.organization} request={individualAPI}/></>}
+    {!team && <><StructurePanel key={'structure-'+org.organization} base={base} org={org.organization} request={individualAPI}/><CycleRequests request={individualAPI} base={base} org={org.organization}/><IndividualContacts base={base} org={org.organization}/><IndividualInvitations base={base} org={org.organization}/><ReportLogo key={'logo-'+org.organization} base={base} org={org.organization} request={individualAPI}/><TransferPanel key={org.organization} base={base} org={org.organization} request={individualAPI}/></>}
   </section>;
 }
 function Cycles({base,path,team,org}){
