@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useModule } from './module-menu';
-import { request } from './demo-request';
+import { request as demoRequest } from './demo-request';
 
 const terms='Autorizo o compartilhamento da medida e dos resultados observados, sem identificação ou associação à minha empresa';
 const fields={title:'Título público',risk:'Fator de risco',measure:'Descrição da medida',experience:'Experiência de implementação',difficulties:'Dificuldades',learning:'Aprendizados',observed:'Resultados observados'};
@@ -19,17 +19,18 @@ function Content({ value }){
   return <dl>{Object.entries(fields).filter(([k]) => value?.[k]).map(([k,label]) =>
     <div key={k}><dt>{label}</dt><dd style={{whiteSpace:'pre-wrap'}}>{value[k]}</dd></div>)}</dl>;
 }
-export default function LibraryPanel({ base,profile,org,label }){
+export default function LibraryPanel({ base,profile,org,label,request=demoRequest,canWrite=true }){
   const [open,setOpen]=useState(false);
   return <details onToggle={(e) => {if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>{label || 'Biblioteca colaborativa'}</summary>
-    {open && <Library base={base} profile={profile} org={org}/>}
+    {open && <Library base={base} profile={profile} org={org} request={request} canWrite={canWrite}/>}
   </details>;
 }
-function Library({ base,profile,org }){
+function Library({ base,profile,org,request,canWrite }){
   const company=profile.mode==='client' && org;
   const curator=profile.mode==='curator';
-  const canLink=!!useModule('v7monitor');
+  const monitoringModule=useModule('v7monitor');
+  const canLink=!!monitoringModule || profile.individual;
   const desk=company?'/organizations/'+org+'/library':'/library/curation';
   const [view,setView]=useState(null);
   const [message,setMessage]=useState('');
@@ -38,11 +39,11 @@ function Library({ base,profile,org }){
   useEffect(() => {
     const c=new AbortController();const opts={signal:c.signal};
     Promise.all([request(base,profile,org?`/organizations/${org}/library/catalog`:'/library/catalog',opts),company||curator?request(base,profile,desk,opts):[],
-      company&&canLink?request(base,profile,'/organizations/'+org+'/monitoring',opts):{measures:[]}])
+      company&&canWrite&&canLink?request(base,profile,'/organizations/'+org+'/monitoring',opts).catch(e=>{if(e.status===404)return {measures:[]};throw e;}):{measures:[]}])
       .then(([catalog,rows,monitoring]) => {if(!c.signal.aborted)setView({catalog,rows,measures:monitoring.measures});})
       .catch((e) => {if(!c.signal.aborted){setView(null);setMessage(e.message);}});
     return () => c.abort();
-  },[base,profile,org,desk,company,curator,revision,canLink]);
+  },[base,profile,org,desk,company,curator,revision,canLink,request,canWrite]);
   async function save(suffix,body){
     setBusy(true);setMessage('');
     try{
@@ -52,9 +53,9 @@ function Library({ base,profile,org }){
     finally{setBusy(false);}
   }
   return <section><p role="status">{message}</p>{view && <>
-    {company && <Offer measures={view.measures} save={save} busy={busy} setMessage={setMessage}/>}
+    {company && canWrite && <Offer measures={view.measures} save={save} busy={busy} setMessage={setMessage}/>}
     {(company||curator) && <details><summary>{curator?'Curadoria das contribuições':'Contribuições da empresa'}</summary>
-      {view.rows.map((r) => <Contribution key={r.id+'-'+r.revision} row={r} curator={curator} save={save} busy={busy}/>)}
+      {view.rows.map((r) => <Contribution key={r.id+'-'+r.revision} row={r} curator={curator} canWrite={canWrite} save={save} busy={busy}/>)}
       {view.rows.length===0 && <p>Nenhuma contribuição registrada.</p>}
     </details>}
     <h4>Experiências publicadas</h4><p>Os resultados descrevem observações de cada experiência.</p>
@@ -93,7 +94,7 @@ function Offer({ measures,save,busy,setMessage }){
     </>}
   </details>;
 }
-function Contribution({ row:r,curator,save,busy }){
+function Contribution({ row:r,curator,canWrite,save,busy }){
   const [candidate,setCandidate]=useState(r.candidate||r.source);
   const act=(operation,extra={}) => save('/'+r.id,{operation,revision:r.revision,...extra});
   const pending=['offered','prepared','authorized'].includes(r.state);
@@ -101,7 +102,7 @@ function Contribution({ row:r,curator,save,busy }){
     <details><summary>Autorização e conteúdo enviado</summary><p>{r.representative} · {new Date(r.authorizedAt).toLocaleString('pt-BR')}</p>
       <p>{r.terms}</p><Content value={r.source}/></details>
     {r.candidate && <><h5>Versão para publicação</h5><Content value={r.candidate}/></>}
-    {!curator && <>{r.state==='prepared' && <button disabled={busy} onClick={() => act('authorize')}>Autorizar reutilização desta versão</button>}
+    {!curator && canWrite && <>{r.state==='prepared' && <button disabled={busy} onClick={() => act('authorize')}>Autorizar reutilização desta versão</button>}
       {pending && <button disabled={busy} onClick={() => act('withdraw')}>Retirar antes da publicação</button>}
       {r.state==='published' && <button disabled={busy} onClick={() => act('request_removal')}>Solicitar remoção da publicação</button>}</>}
     {curator && pending && <><details><summary>Preparar versão para publicação</summary><form onSubmit={(e) => {
