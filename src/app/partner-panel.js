@@ -2,33 +2,46 @@
 
 import AssistedQuotes from './assisted-quotes';
 
-import { useEffect,useState } from 'react';
+import { useEffect,useRef,useState } from 'react';
 import CycleRequests from './cycle-requests';
 import ReportLogo from './report-logo';
 import {ChannelDesk} from './external-channel';
-import { request } from './demo-request';
+import { request as demoRequest } from './demo-request';
 
 const modes={revoked:'Sem acesso',directory:'Cadastro',read:'Leitura técnica',edit:'Edição técnica'};
 
-export default function PartnerPanel({base,profile,onChange}){
+export default function PartnerPanel({base,profile,onChange,request=demoRequest,individual=false}){
   const [portfolios,setPortfolios]=useState([]);
   const [version,setVersion]=useState(0);
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
+  const pending=useRef(null);
   useEffect(()=>{
     const c=new AbortController();
-    request(base,profile,'/partner/portfolio',{signal:c.signal}).then(rows=>{if(!c.signal.aborted)setPortfolios(rows);})
-      .catch(e=>{if(!c.signal.aborted){setPortfolios([]);setMessage(e.message);}});
-    return ()=>c.abort();
-  },[base,profile,version]);
+    let sequence=0;
+    async function load(){
+      const current=++sequence;
+      try{
+        const rows=await request(base,profile,'/partner/portfolio',{signal:c.signal});
+        if(!c.signal.aborted && current===sequence)setPortfolios(rows);
+      }catch(e){if(!c.signal.aborted && current===sequence){setPortfolios([]);setMessage(e.message);}}
+    }
+    load();const timer=setInterval(load,15000);window.addEventListener('focus',load);
+    return ()=>{c.abort();clearInterval(timer);window.removeEventListener('focus',load);};
+  },[base,profile,version,request]);
   async function save(e,path,body){
     e.preventDefault();setBusy(true);setMessage('');
-    try{await request(base,profile,path,{method:'POST',body});setVersion(n=>n+1);await onChange();setMessage('Carteira atualizada.');}
+    if(path==='/partner/portfolio'){
+      const key=JSON.stringify(body);
+      if(pending.current?.key!==key) pending.current={key,id:crypto.randomUUID()};
+      body={...body,id:pending.current.id};
+    }
+    try{await request(base,profile,path,{method:'POST',body});pending.current=null;setVersion(n=>n+1);await onChange?.();setMessage('Carteira atualizada.');}
     catch(err){setMessage(err.message);}finally{setBusy(false);}
   }
   return <section><h3>Gestão da carteira parceira</h3><p role="status">{message}</p>
     {portfolios.map(p=><section key={p.id}><h4>{p.name} · {p.clients.length} cliente(s)</h4><p>Identificador para pedidos de transferência · {p.id}</p>
-      <ReportLogo base={base} profile={profile} org={p.id}/>
+      {!individual && <ReportLogo base={base} profile={profile} org={p.id}/>}
       <details><summary>Cadastrar cliente da parceira</summary><form onSubmit={e=>{
         const f=new FormData(e.currentTarget);
         save(e,'/partner/portfolio',{partner:p.id,name:f.get('name'),document:f.get('document'),whiteLabel:f.get('brand')==='private'});
@@ -40,9 +53,9 @@ export default function PartnerPanel({base,profile,onChange}){
         <button disabled={busy}>Cadastrar na carteira</button>
       </form></details>
       {p.clients.map(c=><details key={c.assignment}><summary>{c.name} · {c.whiteLabel?'Marca própria':'Marca Rumo'}</summary>
-        <AssistedQuotes base={base} profile={profile} org={c.id}/>
+        {!individual && <><AssistedQuotes base={base} profile={profile} org={c.id}/>
         <CycleRequests base={base} profile={profile} org={c.id}/>
-        <ChannelDesk key={c.id} base={base} profile={profile} org={c.id}/>
+        <ChannelDesk key={c.id} base={base} profile={profile} org={c.id}/></>}
         <form key={c.brandRevision} onSubmit={e=>{
           const f=new FormData(e.currentTarget);save(e,'/partner/portfolio/'+c.assignment,
             {whiteLabel:!c.whiteLabel,revision:c.brandRevision,reason:f.get('reason')});
@@ -56,7 +69,7 @@ export default function PartnerPanel({base,profile,onChange}){
             const f=new FormData(e.currentTarget);save(e,'/partner/portfolio/'+c.assignment,
               {account:person.id,mode:f.get('mode'),revision:seat?.revision||0,reason:f.get('reason')});
           }}>
-            <label>{person.name} · acesso nesta cliente <select name="mode" defaultValue={seat?.mode||'revoked'}>
+            <label>{person.name} · {modes[seat?.mode||'revoked']} · atribuir acesso <select name="mode" defaultValue={seat?.mode||'read'}>
               {Object.entries(modes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
             <label>Justificativa da atribuição <input name="reason" required maxLength={1000}/></label>
             <button disabled={busy}>Salvar acesso individual</button>

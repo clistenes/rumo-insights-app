@@ -1,0 +1,34 @@
+'use client';
+
+import {useState} from 'react';
+import PartnerPanel from './partner-panel';
+import {AssessmentCycles} from './individual-assessments';
+import {individualJSON,useRecord} from './individual-request';
+
+const accessNames={directory:'Cadastro',read:'Leitura técnica',edit:'Edição técnica'};
+
+function request(base,profile,path,options){return individualJSON(base,'/auth'+path,options);}
+
+export default function IndividualPartners({base,profile}){
+  const [open,setOpen]=useState(false);
+  const admin=profile.grants.some(g=>g.role==='partner_admin');
+  if(!admin && !profile.grants.some(g=>g.role==='partner_consultant'))return null;
+  return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
+    <summary>Carteira da parceira</summary>
+    {open && <>{admin && <PartnerPanel base={base} profile={profile} request={request} individual/>}
+      <PartnerClients base={base}/></>}
+  </details>;
+}
+
+function PartnerClients({base}){
+  const {data,message}=useRecord(base,'/auth/partner/clients');
+  const [choice,setChoice]=useState('');
+  const company=data?.find(g=>g.organization===choice) || data?.[0];
+  return <>{message && <p role="status">{message}</p>}
+    {data?.length===0 && <p>Nenhuma cliente atribuída à conta.</p>}
+    {company && <><label>Cliente atribuída <select value={company.organization} onChange={e=>setChoice(e.target.value)}>
+      {data.map(g=><option key={g.organization} value={g.organization}>{g.name}</option>)}</select></label>
+      <p>{accessNames[company.mode]}</p>
+      {company.mode!=='directory' && <AssessmentCycles key={company.organization+company.mode} base={base} org={company.organization} partner partnerEdit={company.mode==='edit'}/>}</>}
+  </>;
+}

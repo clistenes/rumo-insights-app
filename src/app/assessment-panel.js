@@ -24,7 +24,7 @@ export function Assessment({base,profile,path,page,request=demoRequest}) {
   const writable = profile.canWrite !== false;
   const technical = profile.mode === 'reviewer';
   useEffect(() => {
-    if (!technical && profile.mode!=='consultant') return;
+    if (!technical && (profile.mode!=='consultant' || profile.individual && !profile.partnerEdit)) {setPreliminary([]);return;}
     const controller = new AbortController();
     request(base, profile, path.replace(/\/assessment$/, '/preliminary'), { signal: controller.signal })
       .then((rows) => { if (!controller.signal.aborted) setPreliminary(rows); })
