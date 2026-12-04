@@ -21,8 +21,9 @@ export function useRecord(base,path,version=0){
 }
 
 export async function individualJSON(base,path,options={}){
+  const archive=options.body instanceof Blob;
   const r=await fetch(new URL(path,base),{method:options.method || 'GET',credentials:'include',cache:'no-store',signal:options.signal,
-    ...(options.body && {headers:{'Content-Type':'application/json'},body:JSON.stringify(options.body)})});
+    ...(options.body && {headers:{'Content-Type':archive?'application/zip':'application/json'},body:archive?options.body:JSON.stringify(options.body)})});
   if(!r.ok){
     const e=new Error((await r.text()).trim() || 'Falha ao consultar ou atualizar o ciclo.');
     e.status=r.status;throw e;

@@ -1,17 +1,17 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {request} from './demo-request';
+import {request as demoRequest} from './demo-request';
 
-export default function PortabilityReturn({base,profile,org}) {
+export default function PortabilityReturn({request=demoRequest,base,profile,org,canRestore=true}) {
   const [opened,setOpened]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpened(e.currentTarget.open);}}>
     <summary>Recuperar histórico da empresa</summary>
-    {opened && <History base={base} profile={profile} path={'/organizations/'+org+'/portability'}/>}
+    {opened && <History canRestore={canRestore} request={request} base={base} profile={profile} path={'/organizations/'+org+'/portability'}/>}
   </details>;
 }
 
-function History({base,profile,path}) {
+function History({request,base,profile,path,canRestore}) {
   const [history,setHistory]=useState([]);
   const [file,setFile]=useState(null);
   const [preview,setPreview]=useState(null);
@@ -26,7 +26,7 @@ function History({base,profile,path}) {
       if(!c.signal.aborted)setMessage(e.message);
     });
     return ()=>c.abort();
-  },[base,profile,path,revision]);
+  },[base,profile,path,revision,request]);
   useEffect(()=>{
     if(!selected)return;
     const c=new AbortController();
@@ -34,7 +34,7 @@ function History({base,profile,path}) {
       if(!c.signal.aborted)setView(data);
     }).catch(e=>{if(!c.signal.aborted)setMessage(e.message);});
     return ()=>c.abort();
-  },[base,profile,path,selected]);
+  },[base,profile,path,selected,request]);
   async function upload(confirm) {
     setBusy(true);setMessage('');
     try{
@@ -56,18 +56,18 @@ function History({base,profile,path}) {
   const cycle=view?.cycle;
   const snapshot=cycle?.snapshot;
   return <>
-    <label>Pacote de portabilidade <input type="file" accept=".zip,application/zip" disabled={busy}
+    {canRestore && <><label>Pacote de portabilidade <input type="file" accept=".zip,application/zip" disabled={busy}
       onChange={e=>{setFile(e.target.files[0] || null);setPreview(null);setMessage('');}}/></label>
     <button type="button" disabled={busy || !file} onClick={()=>upload(false)}>Conferir pacote</button>
     {preview && <section><h4>Prévia da recuperação</h4>
       <ul>{preview.cycles.map((c,i)=><li key={i}>{c.name} · {c.originals} arquivo(s) · {c.exists?'Já existe':'Disponível para recuperar'}</li>)}</ul>
-      <button type="button" disabled={busy || !preview.added} onClick={()=>upload(true)}>Confirmar recuperação</button></section>}
+      <button type="button" disabled={busy || !preview.added} onClick={()=>upload(true)}>Confirmar recuperação</button></section>}</>}
     {message && <p role="status">{message}</p>}
     {history.length>0 && <label>Ciclo recuperado <select value={selected} onChange={e=>{setSelected(e.target.value);setView(null);}}>
       <option value="">Selecione</option>{history.map(c=><option key={c.id} value={c.id}>{c.name} · {c.year}</option>)}</select></label>}
     {cycle && <section><h4>{cycle.name}</h4>
       <p>{snapshot.instrument} · {snapshot.instrumentVersion}{snapshot.method && ' · '+snapshot.method}</p>
-      <p>Participação registrada · {snapshot.participation.completed} questionários concluídos · {snapshot.participation.eligible ?? '—'} elegíveis</p>
+      {snapshot.participation && <p>Participação registrada · {snapshot.participation.completed} questionários concluídos · {snapshot.participation.eligible ?? '—'} elegíveis</p>}
       {snapshot.plan && <p>Plano de ação · {snapshot.plan.measures} medidas · {snapshot.plan.completed} de {snapshot.plan.executions} execuções concluídas</p>}
       {cycle.assessment?.scopes?.map(scope=><details key={scope.id || 'company'}><summary>{scope.name} · {scope.base} respostas válidas</summary>
         {scope.indicators?.map(i=><p key={i.id}>{i.name} · {i.class} · {i.unfavorablePercent}% desfavoráveis</p>)}

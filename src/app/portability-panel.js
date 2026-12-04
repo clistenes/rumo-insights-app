@@ -2,17 +2,17 @@
 
 import {useEffect,useState} from 'react';
 import PortabilityReturn from './portability-return';
-import {request} from './demo-request';
+import {request as demoRequest} from './demo-request';
 
-export default function PortabilityPanel({base,profile,org}) {
+export default function PortabilityPanel({request=demoRequest,base,profile,org,canRestore=true}) {
   const [open,setOpen]=useState(false);
   return <><details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Exportar documentação e histórico</summary>
-    {open && <ExportForm base={base} profile={profile} org={org}/>}
-  </details><PortabilityReturn base={base} profile={profile} org={org}/></>;
+    {open && <ExportForm request={request} base={base} profile={profile} org={org}/>}
+  </details><PortabilityReturn request={request} canRestore={canRestore} base={base} profile={profile} org={org}/></>;
 }
 
-function ExportForm({base,profile,org}) {
+function ExportForm({request,base,profile,org}) {
   const path='/organizations/'+org+'/portability';
   const [cycles,setCycles]=useState(null);
   const [all,setAll]=useState(false);
@@ -26,7 +26,7 @@ function ExportForm({base,profile,org}) {
       if(!controller.signal.aborted)setMessage(e.message);
     });
     return ()=>controller.abort();
-  },[base,profile,path]);
+  },[base,profile,path,request]);
   async function issue(e) {
     e.preventDefault();setBusy(true);setMessage('');setTicket(null);
     try {
