@@ -5,13 +5,16 @@ import {ChannelLink} from '../external-channel';
 import styles from './survey.module.css';
 
 const base = process.env.NEXT_PUBLIC_API_BASE_URL;
-const enabled = process.env.NEXT_PUBLIC_RUMO_DEMO === 'true';
+const demo = process.env.NEXT_PUBLIC_RUMO_DEMO === 'true';
+const individual = process.env.NEXT_PUBLIC_RUMO_LOGIN === 'true';
 
 async function surveyRequest(token, path, options = {}) {
-  const response = await fetch(new URL(`/v1/survey${path}`, base), {
+  const native=token.startsWith('convite=');
+  const secret=native?token.slice(7):token;
+  const response = await fetch(new URL((native?'/survey':'/v1/survey')+path, base), {
     ...options,
-    cache: 'no-store',
-    headers: { Authorization: `Survey ${token}`, ...(options.body && { 'Content-Type': 'application/json' }) },
+    cache: 'no-store', credentials:'omit',
+    headers: { Authorization: `Survey ${secret}`, ...(options.body && { 'Content-Type': 'application/json' }) },
   });
   if (!response.ok) {
     const error = new Error((await response.text()).trim() || 'Não foi possível acessar a coleta.');
@@ -36,7 +39,7 @@ export default function SurveyPage() {
   }, []);
 
   return <main className={styles.page}>
-    {enabled && base && token ? <Survey key={token} token={token} /> :
+    {base && token && (token.startsWith('convite=')?individual:demo) && /^(?:convite=)?[A-Za-z0-9_-]{43}$/.test(token) ? <Survey key={token} token={token} /> :
       <p role="status">{token === null ? 'Abrindo coleta…' : 'Abra o convite de coleta fornecido pela empresa.'}</p>}
   </main>;
 }

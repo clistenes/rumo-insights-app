@@ -2,6 +2,7 @@
 
 import {IndividualProject} from './individual-plans';
 import JourneyUpdates from './journey-updates';
+import IndividualCollection from './individual-collection';
 import IndividualCycleDraft from './individual-cycle-draft';
 import IndividualProgram from './individual-program';
 import Structure from './journey-structure';
@@ -58,6 +59,7 @@ function Cycle({base,path}){
     {j && <IndividualProgram base={base} path={path+'/journey'} editable={data.canWrite} coordinator={j.coordinator}
       revision={j.coordinationRevision} refresh={()=>setVersion(v=>v+1)}/>}
   </section>}
+    {data.canWrite && <IndividualCollection base={base} path={path.replace('/dashboard/','/cycles/')+'/commands'} refresh={()=>setVersion(v=>v+1)}/>}
     {data.preliminaryAvailable && <PreliminaryRecords access={preliminary} editable={data.canWrite} cycleId={data.id} poll/>}
     {plan && <details onToggle={e=>{if(e.target===e.currentTarget)setMeasures(e.currentTarget.open);}}>
       <summary>Medidas e execuções do plano</summary>
