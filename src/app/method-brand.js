@@ -1,22 +1,22 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {request} from './demo-request';
+import {request as demoRequest} from './demo-request';
 
-export default function MethodBrand({base,profile}){
+export default function MethodBrand({base,profile,request=demoRequest}){
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
-    <summary>Identidade do Método FAROL por contrato</summary>{open && <Terms base={base} profile={profile}/>}
+    <summary>Identidade do Método FAROL por contrato</summary>{open && <Terms request={request} base={base} profile={profile}/>}
   </details>;
 }
-function Terms({base,profile}){
+function Terms({base,profile,request}){
   const [parties,setParties]=useState([]),[selected,setSelected]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[version,setVersion]=useState(0);
   const path='/commercial/method-brand';
   useEffect(()=>{
     const c=new AbortController();request(base,profile,path,{signal:c.signal}).then(v=>{if(!c.signal.aborted)setParties(v);})
       .catch(e=>{if(!c.signal.aborted){setParties([]);setMessage(e.message);}});
     return ()=>c.abort();
-  },[base,profile,version]);
+  },[base,profile,version,request]);
   const party=parties.find(p=>p.id===selected),term=party?.history[0];
   async function save(e){
     e.preventDefault();setBusy(true);const f=new FormData(e.currentTarget);

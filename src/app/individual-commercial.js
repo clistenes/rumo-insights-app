@@ -3,6 +3,7 @@
 import {useMemo,useRef,useState} from 'react';
 import {HelpAdmin,HelpPanel} from './help-panel';
 import ModuleDesk,{CompanyModules,ModulePanels} from './module-menu';
+import MethodBrand from './method-brand';
 import LibraryPanel from './library-panel';
 import NoticePanel from './notice-panel';
 import PortabilityPanel from './portability-panel';
@@ -50,6 +51,7 @@ function CommercialDesk({base,admin}){
       <label>Tipo<select name="kind"><option value="client">Cliente direta</option><option value="partner">Parceira</option></select></label>
       <button disabled={busy}>Salvar cadastro</button></form></details>}
     <SellerCatalog base={base} profile={profile} request={individualAPI}/><CycleRequests base={base} profile={profile} request={individualAPI}/>
+    {admin && <MethodBrand base={base} profile={profile} request={individualAPI}/>}
     {admin && data && <HelpAdmin base={base} profile={profile} organizations={data} request={individualAPI}/>}
     {admin && data && <ModuleDesk base={base} profile={profile} organizations={data} request={individualAPI}/>}
     {data && <CapacityPanel base={base} profile={profile} organizations={data} request={individualAPI}/>}
