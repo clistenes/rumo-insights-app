@@ -1,6 +1,7 @@
 'use client';
 
 import {useMemo,useRef,useState} from 'react';
+import CycleRequests from './cycle-requests';
 import CapacityPanel from './capacity-panel';
 import {ContractNotice,SignedDownloads} from './contract-access';
 import {individualAPI,individualJSON,useRecord} from './individual-request';
@@ -41,6 +42,7 @@ function CommercialDesk({base,admin}){
       <label>Nome da organização<input name="name" required maxLength={200}/></label>
       <label>Tipo<select name="kind"><option value="client">Cliente direta</option><option value="partner">Parceira</option></select></label>
       <button disabled={busy}>Salvar cadastro</button></form></details>}
+    <CycleRequests base={base} profile={profile} request={individualAPI}/>
     {data && <CapacityPanel base={base} profile={profile} organizations={data} request={individualAPI}/>}
   </>;
 }

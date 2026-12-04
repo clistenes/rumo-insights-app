@@ -1,6 +1,7 @@
 'use client';
 
 import {useState} from 'react';
+import CycleRequests from './cycle-requests';
 import TransferPanel from './transfer-panel';
 import PartnerPanel from './partner-panel';
 import {AssessmentCycles} from './individual-assessments';
@@ -18,11 +19,11 @@ export default function IndividualPartners({base,profile}){
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Carteira da parceira</summary>
     {open && <>{admin && <PartnerPanel base={base} profile={profile} request={individualAPI} individual/>}
-      {(admin || central) && <TransferPanel base={base} profile={profile} request={individualAPI}/>}<PartnerClients base={base}/></>}
+      {(admin || central) && <TransferPanel base={base} profile={profile} request={individualAPI}/>}<PartnerClients base={base} admin={admin}/></>}
   </details>;
 }
 
-function PartnerClients({base}){
+function PartnerClients({base,admin}){
   const {data,message}=useRecord(base,'/auth/partner/clients');
   const [choice,setChoice]=useState('');
   const company=data?.find(g=>g.organization===choice) || data?.[0];
@@ -31,6 +32,7 @@ function PartnerClients({base}){
     {company && <><label>Cliente atribuída <select value={company.organization} onChange={e=>setChoice(e.target.value)}>
       {data.map(g=><option key={g.organization} value={g.organization}>{g.name}</option>)}</select></label>
       <p>{accessNames[company.mode]}</p>
+      {!admin && company.mode==='edit' && <CycleRequests base={base} org={company.organization} request={individualAPI}/>}
       {company.mode!=='directory' && <AssessmentCycles key={company.organization+company.mode} base={base} org={company.organization} partner partnerEdit={company.mode==='edit'}/>}</>}
   </>;
 }
