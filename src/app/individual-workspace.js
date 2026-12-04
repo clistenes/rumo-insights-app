@@ -123,7 +123,7 @@ function Journey({base,path,version,refresh,preliminary,team=false,initialActivi
         save={async (fields,revision)=>{setChoice(task.id);await privateDraft({action:'publish',revision,fields});refresh();}}/>}
       <JourneyFiles key={'files-'+task.id} access={files} activities={tasks} task={task} editable={data.canWrite && task.editable}
         accessRevision={data.accessRevision} selectTask={id=>{if(allowJourneyNavigation())setChoice(id);}} poll/>
-      {!team && data.canWrite && data.started && <JourneyMail key={task.id} base={base} url={path.slice(5)} request={individualAPI} activity={task.id} revision={task.history[0]?.revision || 0}/>}
+      {!team && data.canWrite && data.started && <JourneyMail key={'mail-'+task.id} base={base} url={path.slice(5)} request={individualAPI} activity={task.id} revision={task.history[0]?.revision || 0}/>}
       {!team && data.canWrite && <IndividualPermissions key={'access-'+task.id} base={base} path={path+'/permissions'} task={task} refresh={refresh}/>}
       {task.history.length>0 && <details><summary>Histórico da atividade ({task.history.length})</summary>
         {task.history.map(h=><article key={h.revision}><strong>{progress[h.status]} · revisão {h.revision}</strong>
