@@ -1,6 +1,7 @@
 'use client';
 
 import {useMemo,useRef,useState} from 'react';
+import NoticePanel from './notice-panel';
 import PortabilityPanel from './portability-panel';
 import SellerCatalog from './seller-catalog';
 import AssistedQuotes from './assisted-quotes';
@@ -54,6 +55,6 @@ function ClientContract({base,org,name}){
   const {data,message}=useRecord(base,'/auth/organizations/'+org+'/contract-access');
   const profile=useMemo(()=>({individual:true,mode:'client'}),[]);
   return <>{message && <p role="status">{message}</p>}{data && <><p>{name}</p><ContractNotice view={data}/>
-    {['active','warning','export','read_only'].includes(data.access) && <><PortabilityPanel key={org} base={base} profile={profile} request={individualAPI} org={org} canRestore={['active','warning'].includes(data.access)}/><AssistedQuotes base={base} profile={profile} org={org} request={individualAPI}/><CapacityPanel base={base} organizations={[{id:org,kind:'client',name}]} profile={profile} request={individualAPI}/></>}
+    {['active','warning','export','read_only'].includes(data.access) && <><NoticePanel base={base} org={org} request={individualAPI} manage label="Avisos da empresa"/><PortabilityPanel key={org} base={base} profile={profile} request={individualAPI} org={org} canRestore={['active','warning'].includes(data.access)}/><AssistedQuotes base={base} profile={profile} org={org} request={individualAPI}/><CapacityPanel base={base} organizations={[{id:org,kind:'client',name}]} profile={profile} request={individualAPI}/></>}
     {data.access==='signed_only' && <SignedDownloads base={base} org={org} profile={profile} request={individualAPI}/>}</>}</>;
 }

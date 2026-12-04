@@ -1,30 +1,30 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {request} from './demo-request';
+import {request as demoRequest} from './demo-request';
 
 const cadence={event:'Conforme o evento',daily:'Diária',weekly:'Semanal',monthly:'Mensal'};
 
-export default function NoticePanel({base,profile,org,label}) {
+export default function NoticePanel({base,profile,org,label,request=demoRequest,manage=profile?.mode==='client'}) {
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>{label || 'Notificações'}</summary>
-    {open && <Settings base={base} profile={profile} org={org}/>}
+    {open && <Settings request={request} manage={manage} base={base} profile={profile} org={org}/>}
   </details>;
 }
 
-function Settings({base,profile,org}) {
+function Settings({base,profile,org,request,manage}) {
   const path=org?'/organizations/'+org+'/notifications':'/me/notifications';
   const [view,setView]=useState(null),[inbox,setInbox]=useState([]);
   const [message,setMessage]=useState(''),[version,setVersion]=useState(0);
   useEffect(()=>{
     const c=new AbortController();
-    const settings=profile.mode==='client'?request(base,profile,path,{signal:c.signal}):Promise.resolve(null);
+    const settings=manage?request(base,profile,path,{signal:c.signal}):Promise.resolve(null);
     Promise.all([settings,request(base,profile,path+'/inbox',{signal:c.signal})]).then(([v,items])=>{
       if(!c.signal.aborted){setView(v);setInbox(items);}
-    }).catch(e=>{if(!c.signal.aborted)setMessage(e.message);});
+    }).catch(e=>{if(!c.signal.aborted){setView(null);setInbox([]);setMessage(e.message);}});
     return ()=>c.abort();
-  },[base,profile,path,version]);
+  },[base,profile,path,version,request,manage]);
   async function save(rule,values){
     try{
       await request(base,profile,path+'/'+rule.code,{method:'POST',body:{...values,revision:rule.revision}});
