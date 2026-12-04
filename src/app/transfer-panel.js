@@ -1,7 +1,7 @@
 'use client';
 
-import {useState,useEffect} from 'react';
-import {request} from './demo-request';
+import {useState,useEffect,useRef} from 'react';
+import {request as demoRequest} from './demo-request';
 
 const status={pending:'Em análise',declined:'Recusado',cancelled:'Cancelado',completed:'Transferência concluída'};
 async function readAttachment(file) {
@@ -12,24 +12,32 @@ async function readAttachment(file) {
   return {name:file.name,data};
 }
 
-export default function TransferPanel({base,profile,org}) {
+export default function TransferPanel({base,profile,org,request=demoRequest}) {
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>{org?'Transferência da empresa':'Pedidos de transferência recebidos'}</summary>
-    {open && <Transfers base={base} profile={profile} org={org}/>}
+    {open && <Transfers request={request} base={base} profile={profile} org={org}/>}
   </details>;
 }
-function Transfers({base,profile,org}) {
+function Transfers({base,profile,org,request}) {
   const path=org?'/organizations/'+org+'/transfers':'/portfolio/transfers';
   const [view,setView]=useState(null),[version,setVersion]=useState(0);
+  const pending=useRef(null);
   const [destination,setDestination]=useState('direct');
   const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);
   useEffect(()=>{
     const c=new AbortController();
-    request(base,profile,path,{signal:c.signal}).then(v=>{if(!c.signal.aborted)setView(v);})
-      .catch(e=>{if(!c.signal.aborted)setMessage(e.message);});
-    return ()=>c.abort();
-  },[base,profile,path,version]);
+    let sequence=0;
+    async function load(){
+      const current=++sequence;
+      try{
+        const v=await request(base,profile,path,{signal:c.signal});
+        if(!c.signal.aborted && current===sequence)setView(v);
+      }catch(e){if(!c.signal.aborted && current===sequence){setView(null);setMessage(e.message);}}
+    }
+    load();const timer=setInterval(load,15000);window.addEventListener('focus',load);
+    return ()=>{c.abort();clearInterval(timer);window.removeEventListener('focus',load);};
+  },[base,profile,path,version,request]);
   async function perform(task) {
     setMessage('');setBusy(true);
     try{await task();setVersion(n=>n+1);}catch(e){setMessage(e.message);}finally{setBusy(false);}
@@ -40,9 +48,11 @@ function Transfers({base,profile,org}) {
     const f=new FormData(form);
     await perform(async()=>{
       const file=await readAttachment(f.get('authorization'));
-      const body={id:crypto.randomUUID(),previous:view.current.map(c=>c.id),basis:f.get('basis'),file};
+      const body={previous:view.current.map(c=>c.id),basis:f.get('basis'),file};
       if(destination==='partner'){body.destination=f.get('partner').trim();body.whiteLabel=f.has('whiteLabel');}
-      await request(base,profile,path,{method:'POST',body});form.reset();
+      const fingerprint=JSON.stringify(body);
+      if(pending.current?.fingerprint!==fingerprint)pending.current={fingerprint,id:crypto.randomUUID()};
+      await request(base,profile,path,{method:'POST',body:{...body,id:pending.current.id}});pending.current=null;form.reset();
     });
   }
   async function original(t) {

@@ -1,22 +1,24 @@
 'use client';
 
 import {useState} from 'react';
+import TransferPanel from './transfer-panel';
 import PartnerPanel from './partner-panel';
 import {AssessmentCycles} from './individual-assessments';
-import {individualJSON,useRecord} from './individual-request';
+import {individualAPI,useRecord} from './individual-request';
 
 const accessNames={directory:'Cadastro',read:'Leitura técnica',edit:'Edição técnica'};
 
-function request(base,profile,path,options){return individualJSON(base,'/auth'+path,options);}
 
 export default function IndividualPartners({base,profile}){
   const [open,setOpen]=useState(false);
   const admin=profile.grants.some(g=>g.role==='partner_admin');
+  const central=profile.grants.some(g=>g.role==='rumo_admin');
+  if(central && !admin && !profile.grants.some(g=>g.role==='partner_consultant'))return <TransferPanel base={base} profile={profile} request={individualAPI}/>;
   if(!admin && !profile.grants.some(g=>g.role==='partner_consultant'))return null;
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Carteira da parceira</summary>
-    {open && <>{admin && <PartnerPanel base={base} profile={profile} request={request} individual/>}
-      <PartnerClients base={base}/></>}
+    {open && <>{admin && <PartnerPanel base={base} profile={profile} request={individualAPI} individual/>}
+      {(admin || central) && <TransferPanel base={base} profile={profile} request={individualAPI}/>}<PartnerClients base={base}/></>}
   </details>;
 }
 

@@ -30,3 +30,7 @@ export async function individualJSON(base,path,options={}){
   if(options.binary)return r.blob();
   if(r.status!==204)return r.json();
 }
+
+export function individualAPI(base,profile,path,options){
+  return individualJSON(base,'/auth'+path,options);
+}
