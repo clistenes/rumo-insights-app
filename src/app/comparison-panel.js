@@ -1,19 +1,19 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { request } from './demo-request';
+import { request as demoRequest } from './demo-request';
 
 const percent=(n) => n.toLocaleString('pt-BR',{maximumFractionDigits:2});
 const colors=['#105c47','#864016','#2b547e','#742e65','#57571a','#42405f'];
 
-export default function ComparisonPanel({ base,profile,org,label }){
+export default function ComparisonPanel({ request=demoRequest,base,profile,org,label }){
   const [open,setOpen]=useState(false);
   return <details onToggle={(e) => {if(e.currentTarget===e.target)setOpen(e.currentTarget.open);}}>
     <summary>{label || 'Comparar ciclos da empresa'}</summary>
-    {open && <Compare base={base} profile={profile} path={'/organizations/'+org+'/comparisons'}/>}
+    {open && <Compare request={request} base={base} profile={profile} path={'/organizations/'+org+'/comparisons'}/>}
   </details>;
 }
-function Compare({ base,profile,path }){
+function Compare({ request,base,profile,path }){
   const [cycles,setCycles]=useState([]);
   const [left,setLeft]=useState('');
   const [right,setRight]=useState('');
@@ -23,7 +23,7 @@ function Compare({ base,profile,path }){
     request(base,profile,path,{signal:c.signal}).then((v) => {if(!c.signal.aborted)setCycles(v);})
       .catch((e) => {if(!c.signal.aborted)setMessage(e.message);});
     return () => c.abort();
-  },[base,profile,path]);
+  },[base,profile,path,request]);
   const options=(items) => items.map((c) => <option key={c.id} value={c.id}>{c.name} · {new Date(c.closed).toLocaleDateString('pt-BR')}</option>);
   const followups=cycles.slice(cycles.findIndex((c) => c.id===left)+1);
   return <section><p role="status">{message}</p>
@@ -31,10 +31,10 @@ function Compare({ base,profile,path }){
       <option value="">Selecione</option>{options(cycles.slice(0,-1))}</select></label>
     <label>Ciclo de reavaliação<select disabled={!left} value={right} onChange={(e) => setRight(e.target.value)}>
       <option value="">Selecione</option>{options(followups)}</select></label>
-    {left && right && <Pair key={left+right} base={base} profile={profile} path={[path,left,right].join('/')}/>}
+    {left && right && <Pair request={request} key={left+right} base={base} profile={profile} path={[path,left,right].join('/')}/>}
   </section>;
 }
-function Pair({ base,profile,path }){
+function Pair({ request,base,profile,path }){
   const [view,setView]=useState(null);
   const [message,setMessage]=useState('');
   const [reload,setReload]=useState(0);
@@ -45,7 +45,7 @@ function Pair({ base,profile,path }){
     request(base,profile,path,{signal:c.signal}).then((v) => {if(!c.signal.aborted)setView(v);})
       .catch((e) => {if(!c.signal.aborted)setMessage(e.message);});
     return () => c.abort();
-  },[base,profile,path,reload]);
+  },[base,profile,path,reload,request]);
   async function review(e){
     e.preventDefault();const fields=new FormData(e.currentTarget);setBusy(true);setMessage('');
     try{

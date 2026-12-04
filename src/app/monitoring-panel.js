@@ -1,20 +1,20 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { request } from './demo-request';
+import { request as demoRequest } from './demo-request';
 
 const outcomes={effective:'Eficaz',partial:'Parcialmente eficaz',ineffective:'Ineficaz',insufficient:'Evidências insuficientes'};
 const date=(s) => s.split('-').reverse().join('/');
 
-export default function MonitoringPanel({ base,profile,org,label }){
+export default function MonitoringPanel({ request=demoRequest,base,profile,org,label }){
   const [open,setOpen]=useState(false);
   return <details onToggle={(e) => {if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>{label || 'Monitoramento e eficácia das medidas'}</summary>
-    {open && <Monitoring base={base} profile={profile} path={'/organizations/'+org+'/monitoring'}/>}
+    {open && <Monitoring request={request} base={base} profile={profile} path={'/organizations/'+org+'/monitoring'}/>}
   </details>;
 }
 
-function Monitoring({ base,profile,path }){
+function Monitoring({ request,base,profile,path }){
   const [view,setView]=useState(null);
   const [selected,setSelected]=useState('');
   const [message,setMessage]=useState('');
@@ -25,7 +25,7 @@ function Monitoring({ base,profile,path }){
     request(base,profile,path,{signal:c.signal}).then((v) => {if(!c.signal.aborted)setView(v);})
       .catch((e) => {if(!c.signal.aborted){setView(null);setMessage(e.message);}});
     return () => c.abort();
-  },[base,profile,path,revision]);
+  },[base,profile,path,revision,request]);
   const m=view?.measures.find((m) => m.id===selected);
   async function save(op,body){
     setBusy(true);setMessage('');
@@ -83,7 +83,7 @@ function MeasureMonitoring({ m,view,busy,save,download,setMessage }){
         <label>Prazo<input type="date" name="due" required defaultValue={target?.due}/></label><button disabled={busy}>Salvar meta</button>
       </form>
     </details>}
-    {target && <details><summary>Registrar acompanhamento</summary><form onSubmit={observe}>
+    {target && view.canObserve && <details><summary>Registrar acompanhamento</summary><form onSubmit={observe}>
       <label>Meta observada<select name="targetRevision">{m.targets.map((t) => <option key={t.revision} value={t.revision}>Revisão {t.revision} · {t.target}</option>)}</select></label>
       <label>Data da observação<input type="date" name="observed" required/></label>
       <label>Evidências quantitativas<textarea name="quantitative" maxLength={4000}/></label>

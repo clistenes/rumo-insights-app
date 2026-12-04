@@ -1,24 +1,24 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {request} from './demo-request';
+import {request as demoRequest} from './demo-request';
 
 function day(value){return value?.split('-').reverse().join('/');}
 
-export default function ReevaluationPanel({base,profile,url}){
+export default function ReevaluationPanel({request=demoRequest,base,profile,url}){
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
-    <summary>Reavaliação do ciclo</summary>{open && <Schedule base={base} profile={profile} url={url}/>}
+    <summary>Reavaliação do ciclo</summary>{open && <Schedule request={request} base={base} profile={profile} url={url}/>}
   </details>;
 }
-function Schedule({base,profile,url}){
+function Schedule({request,base,profile,url}){
   const [view,setView]=useState(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[version,setVersion]=useState(0);
   useEffect(()=>{
     const c=new AbortController();
     request(base,profile,url,{signal:c.signal}).then(v=>{if(!c.signal.aborted)setView(v);})
       .catch(e=>{if(!c.signal.aborted){setView(null);setMessage(e.message);}});
     return ()=>c.abort();
-  },[base,profile,url,version]);
+  },[base,profile,url,version,request]);
   const current=view?.history[0];
   async function save(e){
     e.preventDefault();const data=new FormData(e.currentTarget);

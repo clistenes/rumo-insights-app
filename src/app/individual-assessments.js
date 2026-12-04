@@ -1,6 +1,7 @@
 'use client';
 
 import {useMemo,useState} from 'react';
+import ReevaluationPanel from './reevaluation-panel';
 import FeedbackPanel from './feedback-panel';
 import ReportPanel from './report-panel';
 import {Assessment} from './assessment-panel';
@@ -37,6 +38,7 @@ export function AssessmentCycles({base,org,reviewer=false,client=false,partner=f
       {data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <label>Produto <select value={page} onChange={e=>setPage(e.target.value)}><option value="results">Resultados do questionário</option>
         <option value="matrix">Matriz e inventário</option></select></label>
+      <ReevaluationPanel key={'reevaluation-'+cycle.id} base={base} profile={profile} url={root+'/cycles/'+cycle.id+'/reevaluation'} request={request}/>
       <Assessment key={cycle.id} base={base} profile={profile} path={root+'/cycles/'+cycle.id+'/assessment'} page={page} request={request}/>
       {!partner && cycle.reports && <>{reviewer && <ReportPanel base={base} profile={profile} path={root+'/cycles/'+cycle.id} request={request}/>}
         <FeedbackPanel base={base} profile={profile} path={root+'/cycles/'+cycle.id} documentsPath={root+'/cycles/'+cycle.id+'/feedback/originals'} request={request}/></>}</>}
