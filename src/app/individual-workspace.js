@@ -28,11 +28,13 @@ const date=value=>value?.split('-').reverse().join('/');
 export default function IndividualWorkspace({base,grants,target,onOpenMatrix}){
   const companies=grants.filter(g=>g.role==='client_admin' || g.role==='journey_member' && !grants.some(a=>a.organization===g.organization && a.role==='client_admin'));
   const [choice,setChoice]=useState(target?.org || '');
-  const org=companies.find(g=>g.organization===choice) || companies[0];
-  if(!org)return null;
+  const org=choice?companies.find(g=>g.organization===choice):companies[0];
+  if(!org)return target || choice?<section aria-label="Painel da empresa">
+    <p role="status">A empresa indicada está indisponível para esta conta.</p>
+    {companies.length>0 && <button onClick={()=>setChoice('')}>Escolher outra empresa</button>}
+  </section>:null;
   const team=org.role==='journey_member',title=team?'Jornadas da equipe':'Painel da empresa';
   return <section aria-label={title}><h2>{title}</h2>
-    {target && !companies.some(c=>c.organization===target.org) && <p role="status">A empresa indicada no aviso está indisponível para esta conta.</p>}
     {companies.length>1?<label>Empresa <select value={org.organization} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {companies.map(o=><option key={o.organization} value={o.organization}>{o.name}</option>)}</select></label>:<p>{org.name}</p>}
     <Cycles key={org.organization+org.role} base={base} team={team} org={org.organization} onOpenMatrix={onOpenMatrix} target={target?.org===org.organization?target:null} path={'/auth/organizations/'+org.organization+(team?'/journeys':'/dashboard')}/>
@@ -42,10 +44,12 @@ export default function IndividualWorkspace({base,grants,target,onOpenMatrix}){
 function Cycles({base,path,team,org,target,onOpenMatrix}){
   const [choice,setChoice]=useState(target?.cycle || ''),[version,setVersion]=useState(0);
   const {data,message}=useRecord(base,path,version);
-  const cycle=data?.find(c=>c.id===choice) || data?.[0];
+  const cycle=choice?data?.find(c=>c.id===choice):data?.[0];
   return <>{message && <p role="status">{message}</p>}
     {!team && <IndividualCycleDraft selectedID={cycle?.id} version={version} base={base} path={path.replace(/\/dashboard$/,'/cycles/preparation')} created={id=>{setChoice(id);setVersion(v=>v+1);}}/>}
-    {data?.length===0 && <p>Nenhum ciclo oficial disponível.</p>}{target && data && !data.some(c=>c.id===target.cycle) && <p role="status">O ciclo indicado no aviso está indisponível para esta conta.</p>}
+    {data?.length===0 && <p>Nenhum ciclo oficial disponível.</p>}
+    {data && choice && !cycle && <><p role="status">O ciclo indicado está indisponível para esta conta.</p>
+      {data.length>0 && <button onClick={()=>setChoice('')}>Escolher outro ciclo</button>}</>}
     {cycle && <><label>Ciclo do painel <select value={cycle.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       {team?<Journey key={cycle.id} team initialActivity={target?.cycle===cycle.id?target.activity:null} base={base} path={path+'/'+cycle.id} version={version} refresh={()=>setVersion(v=>v+1)}/>:
@@ -90,7 +94,7 @@ function Journey({base,path,version,refresh,preliminary,team=false,initialActivi
   const [busy,setBusy]=useState(false);
   const [choice,setChoice]=useState(initialActivity || ''),[error,setError]=useState('');
   if(!data)return <p role="status">{message || 'Consultando a Jornada…'}</p>;
-  const tasks=data.activities,task=tasks.find(t=>t.id===choice) || tasks.find(t=>t.id===data.next?.id) || tasks[0];
+  const tasks=data.activities,task=choice?tasks.find(t=>t.id===choice):(tasks.find(t=>t.id===data.next?.id) || tasks[0]);
   const stage=data.stages?.find(s=>s.name===task?.stage);
   function privateDraft(command){
     return individualJSON(base,path+'/drafts/'+encodeURIComponent(task.id),command?{method:'POST',body:command}:{});
@@ -113,6 +117,8 @@ function Journey({base,path,version,refresh,preliminary,team=false,initialActivi
       finally{setBusy(false);}
     }}/>}
     {!data.started && (data.canWrite?<button disabled={busy} onClick={start}>Iniciar Jornada deste ciclo</button>:<p>Jornada ainda não iniciada.</p>)}
+    {choice && !task && <><p role="status">A atividade indicada está indisponível para esta conta.</p>
+      {tasks.length>0 && <button onClick={()=>setChoice('')}>Escolher outra atividade</button>}</>}
     {task && <><label>Atividade <select value={task.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {tasks.map(t=><option key={t.id} value={t.id}>{t.stage} · {t.name}</option>)}</select></label>
       {stage && <details key={stage.name}><summary>Orientações da etapa · {stage.name}</summary>

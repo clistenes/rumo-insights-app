@@ -23,8 +23,9 @@ export default function IndividualAssessments({base,grants,target}){
       summary.current.scrollIntoView({block:'start'});
     }
   },[target]);
-  const org=companies.find(g=>g.organization===choice) || companies[0];
-  if(!org)return null;
+  const org=choice?companies.find(g=>g.organization===choice):companies[0];
+  if(!org)return choice?<section><p role="status">A empresa selecionada está indisponível para consulta da matriz.</p>
+    {companies.length>0 && <button onClick={()=>setChoice('')}>Escolher empresa avaliada</button>}</section>:null;
   const roles=grants.filter(g=>g.organization===org.organization).map(g=>g.role);
   return <details open={open} onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary ref={summary}>Resultados e matriz de riscos</summary>
