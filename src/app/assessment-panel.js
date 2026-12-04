@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { request } from './demo-request';
+import { request as demoRequest } from './demo-request';
 import styles from './assessment-panel.module.css';
 import { useModule } from './module-menu';
 import {ChannelLink} from './external-channel';
@@ -11,7 +11,7 @@ const reports = { D20: 'Assédio sexual', D21: 'Ameaças de violência', D22: 'V
 const products = { survey_results: 'Resultados do questionário', risk_matrix: 'Matriz e inventário' };
 const levels = ['Baixo', 'Moderado', 'Alto', 'Crítico'];
 
-export function Assessment({base,profile,path,page}) {
+export function Assessment({base,profile,path,page,request=demoRequest}) {
   const [filter,setFilter]=useState('');
   const matrix=page==='matrix';
   const listening=useModule("escuta");
@@ -20,6 +20,7 @@ export function Assessment({base,profile,path,page}) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [preliminary, setPreliminary] = useState([]);
+  const writable = profile.canWrite !== false;
   const technical = profile.mode === 'reviewer';
   useEffect(() => {
     if (!technical && profile.mode!=='consultant') return;
@@ -28,7 +29,7 @@ export function Assessment({base,profile,path,page}) {
       .then((rows) => { if (!controller.signal.aborted) setPreliminary(rows); })
       .catch((error) => { if (!controller.signal.aborted) setMessage(error.message); });
     return () => controller.abort();
-  }, [base, profile, path, technical]);
+  }, [base, profile, path, technical, request]);
   useEffect(() => {
     const controller = new AbortController();
     let latest = 0;
@@ -47,7 +48,7 @@ export function Assessment({base,profile,path,page}) {
     refresh();
     const timer = setInterval(refresh, 15000);
     return () => { controller.abort(); clearInterval(timer); };
-  }, [base, profile, path, revision]);
+  }, [base, profile, path, revision, request]);
 
   async function save(route, body) {
     setBusy(true); setMessage('');
@@ -76,9 +77,9 @@ export function Assessment({base,profile,path,page}) {
     {data?.version && <>
       <p>Método {data.version}</p>
       {!matrix && listening && profile.mode!=='consultant' && <ListeningPanel label={listening.label} base={base} profile={profile} path={path} scopes={data.scopes || []} />}
-      {technical && <button type="button" disabled={busy} onClick={() => save('/reprocess')}>Conferir reprocessamento</button>}
+      {technical && writable && <button type="button" disabled={busy} onClick={() => save('/reprocess')}>Conferir reprocessamento</button>}
       {Object.entries(products).filter(([kind])=>kind===(matrix?'risk_matrix':'survey_results')).map(([kind, label]) => <p key={kind}>{label} · {data.release[kind] ? 'Liberado' : 'Aguardando liberação técnica'}{' '}
-        {technical && <button type="button" disabled={busy} onClick={() => save('/release', { kind, release: !data.release[kind] })}>
+        {technical && writable && <button type="button" disabled={busy} onClick={() => save('/release', { kind, release: !data.release[kind] })}>
           {data.release[kind] ? 'Retirar liberação' : 'Liberar'} · {label}</button>}
       </p>)}
       {data.participation && <p>Empresa toda · {data.participation.completed} concluídos · {data.participation.excluded} excluídos da pontuação · {data.participation.valid} válidos.
@@ -91,7 +92,7 @@ export function Assessment({base,profile,path,page}) {
           {action.origins && <ul>{Object.entries(action.origins).map(([origin, count]) => <li key={origin}>{origin} · {count}</li>)}</ul>}
           {action.responsible && <p>Responsável: {action.responsible}. Medida: {action.measure}</p>}
           {profile.mode!=='consultant' && action.completed && <button onClick={() => download(`/actions/${action.id}/evidence`, action.evidence)}>Baixar evidência</button>}
-          {profile.mode==='client' && !action.completed && <ActionForm key={action.revision} action={action} alternatives={data.alternatives} busy={busy} save={save} />}
+          {writable && (profile.mode==='client' || profile.client) && !action.completed && <ActionForm key={action.revision} action={action} alternatives={data.alternatives} busy={busy} save={save} />}
         </div>)}
       </section>}
       {scopes.length>0 && <div><label>Filtrar recorte <select value={filter} onChange={e=>setFilter(e.target.value)}>
@@ -113,8 +114,8 @@ export function Assessment({base,profile,path,page}) {
               {reviews.map((r) => <p key={r.revision}>Revisão {r.revision} · {r.author} · {new Date(r.at).toLocaleString('pt-BR')} · {r.level}
                 <br />{r.source} · {r.justification}<br />Evidência: {r.evidence}</p>)}
               <Inventory preliminary={preliminary} scope={scope} risk={risk} entries={(data.inventory || []).filter((e) => e.sector === (scope.id || '') && e.hazard === risk.name)}
-                technical={technical || data.partnerEditor} busy={busy} save={save} />
-              {technical && <ReviewForm key={reviews[0]?.revision || 0} scope={scope} risk={risk} last={reviews[0]} busy={busy} save={save} />}
+                technical={writable && (technical || data.partnerEditor)} busy={busy} save={save} />
+              {writable && technical && <ReviewForm key={reviews[0]?.revision || 0} scope={scope} risk={risk} last={reviews[0]} busy={busy} save={save} />}
             </details>;
           })}
         </section>}
