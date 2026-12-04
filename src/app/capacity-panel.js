@@ -61,7 +61,7 @@ export default function CapacityPanel({ base, profile, organizations, assignment
         </select></label>
       </>}
       {org && view && <>
-        {manage && !profile.individual && <AssistedQuotes base={base} profile={profile} org={org}/>}
+        {manage && <AssistedQuotes request={request} base={base} profile={profile} org={org}/>}
         <ChannelDesk request={request} key={org} base={base} profile={profile} org={org}/>
         {view.length === 0 && <p>Nenhum contrato de capacidade cadastrado.</p>}
         {view.map(c => <article key={c.id}>

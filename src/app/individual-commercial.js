@@ -1,6 +1,8 @@
 'use client';
 
 import {useMemo,useRef,useState} from 'react';
+import SellerCatalog from './seller-catalog';
+import AssistedQuotes from './assisted-quotes';
 import CycleRequests from './cycle-requests';
 import CapacityPanel from './capacity-panel';
 import {ContractNotice,SignedDownloads} from './contract-access';
@@ -42,7 +44,7 @@ function CommercialDesk({base,admin}){
       <label>Nome da organização<input name="name" required maxLength={200}/></label>
       <label>Tipo<select name="kind"><option value="client">Cliente direta</option><option value="partner">Parceira</option></select></label>
       <button disabled={busy}>Salvar cadastro</button></form></details>}
-    <CycleRequests base={base} profile={profile} request={individualAPI}/>
+    <SellerCatalog base={base} profile={profile} request={individualAPI}/><CycleRequests base={base} profile={profile} request={individualAPI}/>
     {data && <CapacityPanel base={base} profile={profile} organizations={data} request={individualAPI}/>}
   </>;
 }
@@ -51,6 +53,6 @@ function ClientContract({base,org,name}){
   const {data,message}=useRecord(base,'/auth/organizations/'+org+'/contract-access');
   const profile=useMemo(()=>({individual:true,mode:'client'}),[]);
   return <>{message && <p role="status">{message}</p>}{data && <><p>{name}</p><ContractNotice view={data}/>
-    {['active','warning','export','read_only'].includes(data.access) && <CapacityPanel base={base} organizations={[{id:org,kind:'client',name}]} profile={profile} request={individualAPI}/>}
+    {['active','warning','export','read_only'].includes(data.access) && <><AssistedQuotes base={base} profile={profile} org={org} request={individualAPI}/><CapacityPanel base={base} organizations={[{id:org,kind:'client',name}]} profile={profile} request={individualAPI}/></>}
     {data.access==='signed_only' && <SignedDownloads base={base} org={org} profile={profile} request={individualAPI}/>}</>}</>;
 }

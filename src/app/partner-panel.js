@@ -10,7 +10,7 @@ import { request as demoRequest } from './demo-request';
 
 const modes={revoked:'Sem acesso',directory:'Cadastro',read:'Leitura técnica',edit:'Edição técnica'};
 
-export default function PartnerPanel({base,profile,onChange,request=demoRequest,individual=false}){
+export default function PartnerPanel({base,profile,onChange,request=demoRequest}){
   const [portfolios,setPortfolios]=useState([]);
   const [version,setVersion]=useState(0);
   const [message,setMessage]=useState('');
@@ -53,7 +53,7 @@ export default function PartnerPanel({base,profile,onChange,request=demoRequest,
         <button disabled={busy}>Cadastrar na carteira</button>
       </form></details>
       {p.clients.map(c=><details key={c.assignment}><summary>{c.name} · {c.whiteLabel?'Marca própria':'Marca Rumo'}</summary>
-        {!individual && <AssistedQuotes base={base} profile={profile} org={c.id}/>}
+        <AssistedQuotes base={base} request={request} profile={profile} org={c.id}/>
         <CycleRequests request={request} base={base} profile={profile} org={c.id}/>
         <ChannelDesk request={request} key={c.id} base={base} profile={profile} org={c.id}/>
         <form key={c.brandRevision} onSubmit={e=>{

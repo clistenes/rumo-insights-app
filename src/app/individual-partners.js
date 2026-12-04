@@ -1,6 +1,7 @@
 'use client';
 
 import {useState} from 'react';
+import SellerCatalog from './seller-catalog';
 import CycleRequests from './cycle-requests';
 import TransferPanel from './transfer-panel';
 import PartnerPanel from './partner-panel';
@@ -18,7 +19,7 @@ export default function IndividualPartners({base,profile}){
   if(!admin && !profile.grants.some(g=>g.role==='partner_consultant'))return null;
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Carteira da parceira</summary>
-    {open && <>{admin && <PartnerPanel base={base} profile={profile} request={individualAPI} individual/>}
+    {open && <>{admin && <><SellerCatalog base={base} profile={profile} request={individualAPI}/><PartnerPanel base={base} profile={profile} request={individualAPI}/></>}
       {(admin || central) && <TransferPanel base={base} profile={profile} request={individualAPI}/>}<PartnerClients base={base} admin={admin}/></>}
   </details>;
 }

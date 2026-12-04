@@ -1,17 +1,17 @@
 'use client';
 
 import {useEffect,useRef,useState} from 'react';
-import {request} from './demo-request';
+import {request as demoRequest} from './demo-request';
 import {displayPrice,readCents,offerUnits} from './seller-catalog';
 
 const states={offered:'Apresentada',accepted:'Aceita',declined:'Recusada',withdrawn:'Retirada'};
-export default function AssistedQuotes({base,profile,org}){
+export default function AssistedQuotes({request=demoRequest,base,profile,org}){
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
-    <summary>Propostas comerciais</summary>{open && <Quotes key={org} base={base} profile={profile} org={org}/>}
+    <summary>Propostas comerciais</summary>{open && <Quotes request={request} key={org} base={base} profile={profile} org={org}/>}
   </details>;
 }
-function Quotes({base,profile,org}){
+function Quotes({request,base,profile,org}){
   const [desk,setDesk]=useState(null),[version,setVersion]=useState(0),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const path='/organizations/'+org+'/quotes';
   useEffect(()=>{
@@ -19,14 +19,14 @@ function Quotes({base,profile,org}){
     request(base,profile,path,{signal:c.signal}).then(v=>{if(!c.signal.aborted)setDesk(v);})
       .catch(e=>{if(!c.signal.aborted){setDesk(null);setError(e.message);}});
     return ()=>c.abort();
-  },[base,profile,path,version]);
+  },[base,profile,path,version,request]);
   async function decide(id,state){
     setBusy(true);
     try{await request(base,profile,path+'/'+id,{method:'POST',body:{state}});setError('Decisão registrada.');setVersion(v=>v+1);}
     catch(e){setError(e.message);}finally{setBusy(false);}
   }
   return <>{desk && <>
-    {desk.offers.length>0 && <QuoteForm base={base} profile={profile} path={path} offers={desk.offers} saved={()=>setVersion(v=>v+1)}/>}
+    {desk.offers.length>0 && <QuoteForm request={request} base={base} profile={profile} path={path} offers={desk.offers} saved={()=>setVersion(v=>v+1)}/>}
     {!desk.quotes.length && <p>Nenhuma proposta apresentada.</p>}
     {desk.quotes.map(q=><details key={q.id}><summary>{q.reference} · {states[q.state]}</summary>
       <p>{q.sellerName} · válida até {q.valid.split('-').reverse().join('/')} · protocolo {q.id}</p>
@@ -41,7 +41,7 @@ function Quotes({base,profile,org}){
   </>}{error && <p role="status">{error}</p>}</>;
 }
 
-function QuoteForm({base,profile,path,offers,saved}){
+function QuoteForm({request,base,profile,path,offers,saved}){
   const [items,setItems]=useState([]),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
   const protocol=useRef('');
   const selected=items.map(id=>offers.find(o=>o.id===id)).filter(Boolean);

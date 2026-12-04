@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {request} from './demo-request';
+import {request as demoRequest} from './demo-request';
 
 export const offerKinds={evaluation:'Avaliação avulsa',subscription:'Assinatura de gestão',addon:'Adicional',service:'Serviço especializado'};
 export const offerUnits={evaluation:'Avaliação',month:'Mês',eligible:'Trabalhador elegível',organization:'Empresa',service:'Serviço',unit:'Unidade'};
@@ -13,26 +13,26 @@ export function readCents(text){
   return Number.isSafeInteger(cents)?cents:null;
 }
 
-export default function SellerCatalog({base,profile}){
+export default function SellerCatalog({request=demoRequest,base,profile}){
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
-    <summary>Catálogo de ofertas e preços</summary>{open && <Sellers base={base} profile={profile}/>}
+    <summary>Catálogo de ofertas e preços</summary>{open && <Sellers request={request} base={base} profile={profile}/>}
   </details>;
 }
-function Sellers({base,profile}){
+function Sellers({request,base,profile}){
   const [sellers,setSellers]=useState([]),[selected,setSelected]=useState(''),[message,setMessage]=useState('');
   useEffect(()=>{
     const c=new AbortController();
     request(base,profile,'/commercial/sellers',{signal:c.signal}).then(v=>{if(!c.signal.aborted){setSellers(v);setSelected(v[0]?.id || '');}})
       .catch(e=>{if(!c.signal.aborted)setMessage(e.message);});
     return ()=>c.abort();
-  },[base,profile]);
+  },[base,profile,request]);
   return <>{sellers.length>1 && <label>Catálogo da organização <select value={selected} onChange={e=>setSelected(e.target.value)}>
     {sellers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
-    {selected && <Catalog key={selected} base={base} profile={profile} seller={selected}/>}
+    {selected && <Catalog request={request} key={selected} base={base} profile={profile} seller={selected}/>}
     {message && <p role="alert">{message}</p>}</>;
 }
-function Catalog({base,profile,seller}){
+function Catalog({request,base,profile,seller}){
   const [data,setData]=useState(null),[edit,setEdit]=useState(null),[version,setVersion]=useState(0),[message,setMessage]=useState('');
   const path='/commercial/sellers/'+seller+'/offers';
   useEffect(()=>{
@@ -40,7 +40,7 @@ function Catalog({base,profile,seller}){
     request(base,profile,path,{signal:c.signal}).then(v=>{if(!c.signal.aborted)setData(v);})
       .catch(e=>{if(!c.signal.aborted){setData(null);setMessage(e.message);}});
     return ()=>c.abort();
-  },[base,profile,path,version]);
+  },[base,profile,path,version,request]);
   async function save(offer){
     await request(base,profile,path,{method:'POST',body:offer});setEdit(null);setMessage('Oferta registrada.');setVersion(v=>v+1);
   }
