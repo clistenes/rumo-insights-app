@@ -2,6 +2,8 @@
 
 import {useRef,useState} from 'react';
 import {individualJSON,useRecord} from './individual-request';
+import JourneyMail from './journey-mail';
+import {individualAPI} from './individual-request';
 import ProgramDetails from './program-details';
 
 export default function IndividualProgram({base,path,editable,coordinator,revision,refresh}){
@@ -42,10 +44,10 @@ function Versions({base,path,editable,refresh}){
     {list?.length===0 && <p>Nenhum resumo emitido neste ciclo.</p>}
     {id && <><label>Versão emitida<select value={id} onChange={e=>setChoice(e.target.value)}>
       {list.map(v=><option key={v.id} value={v.id}>{new Date(v.at).toLocaleString('pt-BR')} · {v.author}</option>)}</select></label>
-      <Original key={id} base={base} path={path} id={id}/></>}
+      <Original key={id} base={base} path={path} id={id} editable={editable}/></>}
   </>;
 }
-function Original({base,path,id}){
+function Original({base,path,id,editable}){
   const {data,message}=useRecord(base,path+'/summaries/'+id);
   const [error,setError]=useState('');
   async function download(){
@@ -56,5 +58,5 @@ function Original({base,path,id}){
     }catch(e){setError(e.message);}
   }
   return <>{(message || error) && <p role="status">{message || error}</p>}{data && <><ProgramDetails doc={data}/>
-    <button onClick={download}>Baixar PDF desta versão</button></>}</>;
+    <button onClick={download}>Baixar PDF desta versão</button>{editable && <JourneyMail base={base} url={path.slice(5)} summary={id} request={individualAPI}/>}</>}</>;
 }

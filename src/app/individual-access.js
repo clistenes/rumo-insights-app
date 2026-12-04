@@ -17,6 +17,8 @@ import IndividualAssessments from './individual-assessments';
 import IndividualWorkspace from './individual-workspace';
 import {useCallback,useEffect,useRef,useState} from 'react';
 
+const journeyDestinationKey='rumo-activity-destination';
+const journeyDestination=/^#empresa\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/jornada\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/([^/?#]{1,384})$/i;
 const curatorProfile={individual:true,mode:'curator'};
 const roleNames={rumo_admin:'Administração Rumo',partner_admin:'Gestão da parceira',partner_consultant:'Consultoria',
   client_admin:'Administração da cliente',client_monitor:'Acompanhamento da coleta',cycle_reviewer:'Revisão técnica',effect_reviewer:'Revisão de eficácia',
@@ -34,6 +36,32 @@ export default function IndividualAccess({base}){
   const [profile,setProfile]=useState(null),[ready,setReady]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
   const query=useRef(null);
   const [invitation,setInvitation]=useState('');
+  const [target,setTarget]=useState(null);
+  useEffect(()=>{
+    function readDestination(){
+      let fragment=window.location.hash;
+      try {
+        if(fragment && journeyDestination.test(fragment)){
+          sessionStorage.setItem(journeyDestinationKey,JSON.stringify({fragment,at:Date.now()}));
+        } else if(!fragment){
+          const saved=JSON.parse(sessionStorage.getItem(journeyDestinationKey));
+          if(saved && Date.now()-saved.at<15*60*1000)fragment=saved.fragment;
+        }
+      } catch { /* A navigation in the active page also works without storage. */ }
+      const route=journeyDestination.exec(fragment);
+      if(route){
+        try {setTarget({org:route[1],cycle:route[2],activity:decodeURIComponent(route[3])});} catch {setTarget(null);}
+      } else setTarget(null);
+    }
+    readDestination();window.addEventListener('hashchange',readDestination);
+    return ()=>window.removeEventListener('hashchange',readDestination);
+  },[]);
+  useEffect(()=>{
+    if(profile && target){
+      try {sessionStorage.removeItem(journeyDestinationKey);}catch{}
+      if(journeyDestination.test(window.location.hash))window.history.replaceState(null,'',window.location.pathname+window.location.search);
+    }
+  },[profile,target]);
   useEffect(()=>{
     function read(){const id=new URLSearchParams(window.location.hash.slice(1)).get('convite') || '';
       setInvitation(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)?id:'');}
@@ -76,7 +104,7 @@ export default function IndividualAccess({base}){
     try{
       const r=await fetch(new URL(all?'/auth/logout-all':'/auth/logout',base),{method:'POST',credentials:'include'});
       if(!r.ok)throw new Error('Falha ao encerrar a sessão. Tente novamente.');
-      setProfile(null);setMessage(all?'Sessões da plataforma encerradas em todos os dispositivos.':'Sessão da plataforma encerrada.');
+      setProfile(null);setTarget(null);setMessage(all?'Sessões da plataforma encerradas em todos os dispositivos.':'Sessão da plataforma encerrada.');
     }catch(e){setMessage(e.message);}finally{setBusy(false);}
   }
   return <section aria-label="Acesso individual"><h2>Acesso individual</h2>
@@ -84,7 +112,7 @@ export default function IndividualAccess({base}){
     {ready && (!profile || invitation) && <form action={new URL('/auth/login',base).href} method="post">
       {invitation && <><input type="hidden" name="invitation" value={invitation}/><p>Para aceitar, entre no provedor com o endereço de e-mail que recebeu o convite.</p></>}
       <button>{invitation?'Aceitar convite e entrar':'Entrar com minha conta'}</button></form>}
-    {profile && <><p>{profile.name}</p><IndividualWorkspace key={profile.account} base={base} grants={profile.grants}/><IndividualPlans key={'plan-'+profile.account} base={base} grants={profile.grants}/><IndividualMonitoring key={'monitor-'+profile.account} base={base} grants={profile.grants}/><IndividualCommercial key={'commercial-'+profile.account} base={base} grants={profile.grants}/><IndividualPartners key={'portfolio-'+profile.account} base={base} profile={profile}/><IndividualAssessments base={base} grants={profile.grants}/><IndividualParticipation key={'rh-'+profile.account} base={base} grants={profile.grants}/>{profile.grants.some(g=>['method_admin','method_reviewer'].includes(g.role)) && <MethodRegistry key={'methods-'+profile.account} access={methods} individual/>}<IndividualResources base={base} grants={profile.grants}/><IndividualDirectory base={base} grants={profile.grants}/>
+    {profile && <><p>{profile.name}</p><IndividualWorkspace key={[profile.account,target?.org,target?.cycle,target?.activity].join('/')} base={base} grants={profile.grants} target={target}/><IndividualPlans key={'plan-'+profile.account} base={base} grants={profile.grants}/><IndividualMonitoring key={'monitor-'+profile.account} base={base} grants={profile.grants}/><IndividualCommercial key={'commercial-'+profile.account} base={base} grants={profile.grants}/><IndividualPartners key={'portfolio-'+profile.account} base={base} profile={profile}/><IndividualAssessments base={base} grants={profile.grants}/><IndividualParticipation key={'rh-'+profile.account} base={base} grants={profile.grants}/>{profile.grants.some(g=>['method_admin','method_reviewer'].includes(g.role)) && <MethodRegistry key={'methods-'+profile.account} access={methods} individual/>}<IndividualResources base={base} grants={profile.grants}/><IndividualDirectory base={base} grants={profile.grants}/>
       {profile.grants.some(g=>['rumo_admin','commercial','finance','partner_admin','client_admin'].includes(g.role)) && <AuditPanel base={base} request={individualAPI}/>}
       {profile.grants.some(g=>g.role==='library_curator') && <LibraryPanel key={'curator-'+profile.account} base={base} profile={curatorProfile} request={individualAPI} label="Curadoria da biblioteca"/>}
       <NoticePanel base={base} request={individualAPI} label="Meus avisos"/><h3>Acessos ativos</h3>

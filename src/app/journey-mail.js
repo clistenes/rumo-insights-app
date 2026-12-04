@@ -1,18 +1,18 @@
 'use client';
 
 import {useEffect,useRef,useState} from 'react';
-import {request} from './demo-request';
+import {request as demoRequest} from './demo-request';
 
-const states={queued:'Na fila',delivered:'Recebido na caixa de teste',cancelled:'Cancelado após mudança no cadastro ou na autorização'};
+const states={queued:'Na fila',delivered:'Aceito pelo servidor de e-mail',cancelled:'Cancelado após mudança no cadastro ou na autorização'};
 
-export default function JourneyMail({base,profile,url,activity,revision=0,summary}){
+export default function JourneyMail({base,profile,url,activity,revision=0,summary,request=demoRequest}){
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>{summary?'Enviar versão revisada ao comitê':'Enviar aviso individual de designação'}</summary>
-    {open && <Recipients key={summary || activity+':'+revision} {...{base,profile,url,activity,revision,summary}}/>}
+    {open && <Recipients key={summary || activity+':'+revision} {...{base,profile,url,activity,revision,summary,request}}/>}
   </details>;
 }
-function Recipients({base,profile,url,activity,revision,summary}){
+function Recipients({base,profile,url,activity,revision,summary,request}){
   const [desk,setDesk]=useState(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[version,setVersion]=useState(0);
   const pending=useRef('');
   const path=url+'/mail',query=activity?'?activity='+encodeURIComponent(activity):'';
@@ -25,7 +25,7 @@ function Recipients({base,profile,url,activity,revision,summary}){
     }
     load();const timer=setInterval(load,6000);
     return ()=>{c.abort();clearInterval(timer);};
-  },[base,profile,path,query,version]);
+  },[base,profile,path,query,version,request]);
   async function send(e){
     e.preventDefault();const form=e.currentTarget,data=new FormData(form),recipients=data.getAll('person');
     if(!recipients.length){setMessage('Selecione pelo menos uma pessoa.');return;}
@@ -36,7 +36,8 @@ function Recipients({base,profile,url,activity,revision,summary}){
     }catch(e){setMessage(e.message);}finally{setBusy(false);}
   }
   const history=desk?.history.filter(row=>!summary || row.summary===summary);
-  return <><p>Os envios deste ambiente chegam à caixa local de testes.</p>
+  return <>{request===demoRequest && <p>Os envios deste ambiente chegam à caixa local de testes.</p>}
+    {desk?.emailEnabled===false && <p>Os pedidos ficam na fila até a configuração do e-mail desta instalação.</p>}
     {desk?.contacts.length>0 && <form onSubmit={send} onChange={()=>{pending.current='';}}>
       <fieldset disabled={busy}><legend>Destinatários</legend>{desk.contacts.map(p=><label key={p.id}>
         <input type="checkbox" name="person" value={p.id}/>{p.name} · {p.email}</label>)}</fieldset>

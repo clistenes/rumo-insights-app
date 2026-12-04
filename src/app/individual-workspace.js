@@ -5,6 +5,7 @@ import CycleRequests from './cycle-requests';
 import ReportLogo from './report-logo';
 import TransferPanel from './transfer-panel';
 import {IndividualProject} from './individual-plans';
+import JourneyMail from './journey-mail';
 import JourneyUpdates from './journey-updates';
 import IndividualCollection from './individual-collection';
 import IndividualCycleDraft from './individual-cycle-draft';
@@ -22,37 +23,38 @@ import {useCallback,useEffect,useState} from 'react';
 
 const states={draft:'Em preparação',scheduled:'Agendada',open:'Aberta',suspended:'Suspensa',expired:'Prazo vencido',closed:'Encerrada'};
 const date=value=>value?.split('-').reverse().join('/');
-export default function IndividualWorkspace({base,grants}){
+export default function IndividualWorkspace({base,grants,target}){
   const companies=grants.filter(g=>g.role==='client_admin' || g.role==='journey_member' && !grants.some(a=>a.organization===g.organization && a.role==='client_admin'));
-  const [choice,setChoice]=useState('');
+  const [choice,setChoice]=useState(target?.org || '');
   const org=companies.find(g=>g.organization===choice) || companies[0];
   if(!org)return null;
   const team=org.role==='journey_member',title=team?'Jornadas da equipe':'Painel da empresa';
   return <section aria-label={title}><h2>{title}</h2>
+    {target && !companies.some(c=>c.organization===target.org) && <p role="status">A empresa indicada no aviso está indisponível para esta conta.</p>}
     {companies.length>1?<label>Empresa <select value={org.organization} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {companies.map(o=><option key={o.organization} value={o.organization}>{o.name}</option>)}</select></label>:<p>{org.name}</p>}
-    <Cycles key={org.organization+org.role} base={base} team={team} org={org.organization} path={'/auth/organizations/'+org.organization+(team?'/journeys':'/dashboard')}/>
+    <Cycles key={org.organization+org.role} base={base} team={team} org={org.organization} target={target?.org===org.organization?target:null} path={'/auth/organizations/'+org.organization+(team?'/journeys':'/dashboard')}/>
     {!team && <><StructurePanel key={'structure-'+org.organization} base={base} org={org.organization} request={individualAPI}/><CycleRequests request={individualAPI} base={base} org={org.organization}/><IndividualContacts base={base} org={org.organization}/><IndividualInvitations base={base} org={org.organization}/><ReportLogo key={'logo-'+org.organization} base={base} org={org.organization} request={individualAPI}/><TransferPanel key={org.organization} base={base} org={org.organization} request={individualAPI}/></>}
   </section>;
 }
-function Cycles({base,path,team,org}){
-  const [choice,setChoice]=useState(''),[version,setVersion]=useState(0);
+function Cycles({base,path,team,org,target}){
+  const [choice,setChoice]=useState(target?.cycle || ''),[version,setVersion]=useState(0);
   const {data,message}=useRecord(base,path,version);
   const cycle=data?.find(c=>c.id===choice) || data?.[0];
   return <>{message && <p role="status">{message}</p>}
     {!team && <IndividualCycleDraft base={base} path={path.replace(/\/dashboard$/,'/cycles/preparation')} created={id=>{setChoice(id);setVersion(v=>v+1);}}/>}
-    {data?.length===0 && <p>Nenhum ciclo oficial disponível.</p>}
+    {data?.length===0 && <p>Nenhum ciclo oficial disponível.</p>}{target && data && !data.some(c=>c.id===target.cycle) && <p role="status">O ciclo indicado no aviso está indisponível para esta conta.</p>}
     {cycle && <><label>Ciclo do painel <select value={cycle.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-      {team?<Journey key={cycle.id} team base={base} path={path+'/'+cycle.id} version={version} refresh={()=>setVersion(v=>v+1)}/>:
-        <Cycle key={cycle.id} base={base} org={org} path={path+'/'+cycle.id}/>}</>}</>;
+      {team?<Journey key={cycle.id} team initialActivity={target?.cycle===cycle.id?target.activity:null} base={base} path={path+'/'+cycle.id} version={version} refresh={()=>setVersion(v=>v+1)}/>:
+        <Cycle key={cycle.id} initialActivity={target?.cycle===cycle.id?target.activity:null} base={base} org={org} path={path+'/'+cycle.id}/>}</>}</>;
 }
-function Cycle({base,path,org}){
+function Cycle({base,path,org,initialActivity}){
   const [measures,setMeasures]=useState(false);
   const preliminary=useCallback(options=>individualJSON(base,path+'/preliminary',options),[base,path]);
   const [version,setVersion]=useState(0);
   const {data,message}=useRecord(base,path,version);
-  const [open,setOpen]=useState(false);
+  const [open,setOpen]=useState(Boolean(initialActivity));
   if(!data)return <p role="status">{message || 'Consultando o ciclo…'}</p>;
   const j=data.journey,plan=data.plan;
   return <>{data.journeyAvailable && <section><h3>{!j?'Jornada do ciclo':j.next?'Próxima atividade':'Jornada concluída'}</h3>
@@ -60,7 +62,7 @@ function Cycle({base,path,org}){
     <IndividualJourneyVisit base={base} path={path+'/journey'}/>
     {j?.assignedToMe && <p>Esta atividade foi atribuída a você.</p>}
     <button aria-expanded={open} onClick={()=>{if(!open || allowJourneyNavigation())setOpen(!open);}}>{open?'Fechar Jornada':'Consultar Jornada'}</button>
-    {open && <Journey preliminary={data.preliminaryAvailable} base={base} path={path+'/journey'} version={version} refresh={()=>setVersion(v=>v+1)}/>}
+    {open && <Journey initialActivity={initialActivity} preliminary={data.preliminaryAvailable} base={base} path={path+'/journey'} version={version} refresh={()=>setVersion(v=>v+1)}/>}
     {j && <IndividualProgram base={base} path={path+'/journey'} editable={data.canWrite} coordinator={j.coordinator}
       revision={j.coordinationRevision} refresh={()=>setVersion(v=>v+1)}/>}
   </section>}
@@ -78,11 +80,11 @@ function Cycle({base,path,org}){
     <p>{data.matrixReleased?'Matriz de risco liberada.':'Classificação de risco ainda indisponível.'}</p>
   </>;
 }
-function Journey({base,path,version,refresh,preliminary,team=false}){
+function Journey({base,path,version,refresh,preliminary,team=false,initialActivity}){
   const files=useCallback((suffix,options)=>individualJSON(base,path+'/evidence'+suffix,options),[base,path]);
   const {data,message}=useRecord(base,path,version);
   const [busy,setBusy]=useState(false);
-  const [choice,setChoice]=useState(''),[error,setError]=useState('');
+  const [choice,setChoice]=useState(initialActivity || ''),[error,setError]=useState('');
   if(!data)return <p role="status">{message || 'Consultando a Jornada…'}</p>;
   const tasks=data.activities,task=tasks.find(t=>t.id===choice) || tasks.find(t=>t.id===data.next?.id) || tasks[0];
   const stage=data.stages?.find(s=>s.name===task?.stage);
@@ -121,6 +123,7 @@ function Journey({base,path,version,refresh,preliminary,team=false}){
         save={async (fields,revision)=>{setChoice(task.id);await privateDraft({action:'publish',revision,fields});refresh();}}/>}
       <JourneyFiles key={'files-'+task.id} access={files} activities={tasks} task={task} editable={data.canWrite && task.editable}
         accessRevision={data.accessRevision} selectTask={id=>{if(allowJourneyNavigation())setChoice(id);}} poll/>
+      {!team && data.canWrite && data.started && <JourneyMail key={task.id} base={base} url={path.slice(5)} request={individualAPI} activity={task.id} revision={task.history[0]?.revision || 0}/>}
       {!team && data.canWrite && <IndividualPermissions key={'access-'+task.id} base={base} path={path+'/permissions'} task={task} refresh={refresh}/>}
       {task.history.length>0 && <details><summary>Histórico da atividade ({task.history.length})</summary>
         {task.history.map(h=><article key={h.revision}><strong>{progress[h.status]} · revisão {h.revision}</strong>
