@@ -11,6 +11,8 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
   const [reload,setReload]=useState(0);
   const [preview,setPreview]=useState([]);
   const dialog=useRef(null);
+  const previewButton=useRef(null);
+  const summary=useRef(null);
   useEffect(() => {
     const controller=new AbortController();
     setSelection(null);
@@ -32,9 +34,9 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
         const v=await access('',{signal:c.signal});
         if(c.signal.aborted || n!==sequence)return;
         if(!v.documents.length || v.revision!==selection?.revision){
-          dialog.current?.close();setReload(r=>r+1);
+          dialog.current?.close('refresh');setReload(r=>r+1);
         }else setPreview(v.documents);
-      }catch{if(!c.signal.aborted && n===sequence){dialog.current?.close();setReload(r=>r+1);}}
+      }catch{if(!c.signal.aborted && n===sequence){dialog.current?.close('refresh');setReload(r=>r+1);}}
     }
     const timer=setInterval(check,15000);window.addEventListener('focus',check);
     return ()=>{c.abort();clearInterval(timer);window.removeEventListener('focus',check);};
@@ -54,7 +56,7 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
     try {
       const v=await access('');
       if (!v.documents.length) {setMessage('A seleção salva está vazia.');setReload((n) => n+1);return;}
-      setPreview(v.documents);dialog.current.showModal();
+      setPreview(v.documents);dialog.current.returnValue='';dialog.current.showModal();
     } catch(e){setMessage(e.message);}
     finally{setBusy(false);}
   }
@@ -67,7 +69,14 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
     }catch(e){setMessage(e.message);if(e.status===409)setReload((n) => n+1);}
     finally{setBusy(false);}
   }
-  return <details><summary>{invitation?'Documentos compartilhados — acesso externo':'Selecionar e apresentar documentos'}</summary>
+  function closePreview(event) {
+    setPreview([]);
+    const trigger=previewButton.current;
+    if(event.currentTarget.returnValue==='refresh' || !trigger || trigger.disabled)summary.current?.focus();
+    else trigger.focus();
+  }
+
+  return <details><summary ref={summary}>{invitation?'Documentos compartilhados — acesso externo':'Selecionar e apresentar documentos'}</summary>
     <p role="status">{message}</p>
     {selection && <>
       <p>Selecione a versão e o acesso de cada documento. A apresentação e o ZIP usam a seleção salva.</p>
@@ -79,11 +88,11 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
         </select>
       </label>)}
       {editable && <button disabled={busy} onClick={save}>Salvar seleção</button>}
-      <button disabled={busy || !selection.documents.length} onClick={present}>Apresentar seleção salva</button>
+      <button ref={previewButton} disabled={busy || !selection.documents.length} onClick={present}>Apresentar seleção salva</button>
       <button disabled={busy || !selection.documents.some((d) => d.download)} onClick={exportZip}>Exportar originais em ZIP</button>
       {invitation?.(selection)}
     </>}
-    <dialog ref={dialog} onClose={() => setPreview([])} aria-label="Apresentação de documentos" style={{maxWidth:'min(48rem,92vw)',maxHeight:'88vh',overflow:'auto'}}>
+    <dialog ref={dialog} onClose={closePreview} aria-label="Apresentação de documentos" style={{maxWidth:'min(48rem,92vw)',maxHeight:'88vh',overflow:'auto'}}>
       <button autoFocus onClick={() => dialog.current.close()}>Fechar apresentação</button>
       {preview.map((doc) => <DocumentPreview key={doc.id} doc={doc}/>)}
     </dialog>

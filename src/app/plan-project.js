@@ -5,6 +5,17 @@ import {useEffect,useRef,useState} from 'react';
 const statuses = { planned: 'Planejada', underway: 'Em andamento', completed: 'Concluída' };
 const date = (value) => value ? value.split('-').reverse().join('/') : '';
 
+function executionSummary(rows) {
+  if (!rows.length) return 'Sem execuções';
+  const count = rows.length === 1 ? '1 execução' : rows.length + ' execuções';
+  const sectors = new Set(rows.map(row => row.sector).filter(Boolean)).size;
+  if (!sectors) return count + ' · Empresa toda';
+  const sectorCount = sectors === 1 ? '1 setor' : sectors + ' setores';
+  return rows.some(row => !row.sector)
+    ? count + ' · Empresa toda e ' + sectorCount
+    : count + ' em ' + sectorCount;
+}
+
 export function PlanCounts({ counts }) {
   if (!counts) return null;
   return <p>Medidas · {counts.measures} · Execuções · {counts.executions} · Concluídas · {counts.completed}
@@ -52,19 +63,22 @@ export default function PlanProject({access,onChange,decisions,exportRoute,edita
       <PlanCounts counts={data.summary} />
       {exportRoute && <button type="button" onClick={() => download(exportRoute,'extrato-plano.html')}>Baixar extrato do Plano</button>}
       {editable && data.admin && !data.partnerEditor && <ProjectAccess key={data.revision} data={data} busy={busy} save={save} />}
-      {data.measures.map((m) => <details key={m.id}><summary>{m.title} · {data.rows.filter((r) => r.measure === m.id).length} execução(ões)</summary>
-        {editable && data.admin && !['defer','decline'].includes(m.decision) && <details><summary>Programar execução</summary>
-          <ExecutionForm data={data} measure={m.id} busy={busy} save={save} /></details>}
-        {data.rows.filter((r) => r.measure === m.id).map((row) => <article key={row.id}>
-          <h5>{row.scope} · {statuses[row.status]}{row.overdue && ' · Atrasada'}</h5>
-          <p>{row.mine && 'Atribuída a você · '}Responsáveis · {row.names.join(', ') || 'A definir'} · Prazo · {date(row.due)}</p>
-          {row.planned && <p>Início previsto · {date(row.planned)}</p>}{row.started && <p>Início efetivo · {date(row.started)}</p>}
-          {row.finished && <p>Conclusão efetiva · {date(row.finished)}</p>}<p>Revisão {row.revision} · {row.author}</p>
-          {row.proof && (data.admin || data.mode === 'general' || row.mine) && <button type="button" onClick={() => download('/executions/' + m.id + '/' + row.id + '/evidence',row.proof)}>Baixar {row.proof}</button>}
-          {editable && !data.partnerReadOnly && (data.admin || data.mode === 'general' || row.mine) && <details><summary>Atualizar execução</summary>
-            <ExecutionForm key={row.revision} data={data} measure={m.id} row={row} busy={busy} save={save} /></details>}
-        </article>)}
-      </details>)}
+      {data.measures.map((m) => {
+        const rows = data.rows.filter(row => row.measure === m.id);
+        return <details key={m.id}><summary>{m.title} · {executionSummary(rows)}</summary>
+          {editable && data.admin && !['defer','decline'].includes(m.decision) && <details><summary>Programar execução</summary>
+            <ExecutionForm data={data} measure={m.id} busy={busy} save={save} /></details>}
+          {rows.map((row) => <article key={row.id}>
+            <h5>{row.scope} · {statuses[row.status]}{row.overdue && ' · Atrasada'}</h5>
+            <p>{row.mine && 'Atribuída a você · '}Responsáveis · {row.names.join(', ') || 'A definir'} · Prazo · {date(row.due)}</p>
+            {row.planned && <p>Início previsto · {date(row.planned)}</p>}{row.started && <p>Início efetivo · {date(row.started)}</p>}
+            {row.finished && <p>Conclusão efetiva · {date(row.finished)}</p>}<p>Revisão {row.revision} · {row.author}</p>
+            {row.proof && (data.admin || data.mode === 'general' || row.mine) && <button type="button" onClick={() => download('/executions/' + m.id + '/' + row.id + '/evidence',row.proof)}>Baixar {row.proof}</button>}
+            {editable && !data.partnerReadOnly && (data.admin || data.mode === 'general' || row.mine) && <details><summary>Atualizar execução</summary>
+              <ExecutionForm key={row.revision} data={data} measure={m.id} row={row} busy={busy} save={save} /></details>}
+          </article>)}
+        </details>;
+      })}
       {data.mandatory.map((m) => <p key={m.id}>Encaminhamento obrigatório · {m.scope} · {m.completed ? 'Concluída' : 'Pendente'} · Prazo {new Date(m.due).toLocaleDateString('pt-BR')}</p>)}
     </>}
   </section>;

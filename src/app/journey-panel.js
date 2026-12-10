@@ -26,6 +26,7 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
   const panel = useRef(null);
+  const activitySelect = useRef(null);
   const [notice, setNotice] = useState('');
   const admin = profile.mode === 'client';
   const member = profile.mode === 'member';
@@ -121,7 +122,7 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
             <button disabled={busy}>Salvar responsável geral</button>
           </form></details>
         </>}
-        <label>Etapa e atividade<select value={active} onChange={(e) => setActive(e.target.value)}>
+        <label>Etapa e atividade<select ref={activitySelect} value={active} onChange={(e) => setActive(e.target.value)}>
           {data.stages.map((s) => <optgroup key={s.name} label={s.name}>
             {s.activities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </optgroup>)}
@@ -152,7 +153,10 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
               setNotice('Andamento salvo.'); setVersion((n) => n + 1); await refresh();
             }} reload={() => setVersion((n) => n + 1)} />}
           {(admin || member) && <JourneyEvidence key={task.id} base={base} profile={profile} url={url} task={task} stages={data.stages}
-            editable={editable} accessRevision={data.accessRevision} selectTask={setActive} />}
+            editable={editable} accessRevision={data.accessRevision} selectTask={id => {
+              setActive(id);
+              activitySelect.current?.focus();
+            }} />}
           <details><summary>Histórico da atividade ({history.length})</summary>
             {history.map((h, i) => <article key={h.revision}><strong>{statuses[h.status]}{history[i+1]?.status === 'completed' && h.status !== 'completed' ? ' · Reabertura' : ''}</strong>
               <p>Revisão {h.revision} · {h.author} · {new Date(h.at).toLocaleString('pt-BR')}</p>

@@ -21,7 +21,7 @@ import IndividualDocuments from './individual-documents';
 import IndividualContacts from './individual-contacts';
 import IndividualInvitations from './individual-invitations';
 import {useRecord,individualJSON,individualAPI} from './individual-request';
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 
 const states={draft:'Em preparação',scheduled:'Agendada',open:'Aberta',suspended:'Suspensa',expired:'Prazo vencido',closed:'Encerrada'};
 const date=value=>value?.split('-').reverse().join('/');
@@ -93,6 +93,7 @@ function Journey({base,path,version,refresh,preliminary,team=false,initialActivi
   const {data,message}=useRecord(base,path,version);
   const [busy,setBusy]=useState(false);
   const [choice,setChoice]=useState(initialActivity || ''),[error,setError]=useState('');
+  const activitySelect=useRef(null);
   if(!data)return <p role="status">{message || 'Consultando a Jornada…'}</p>;
   const tasks=data.activities,task=choice?tasks.find(t=>t.id===choice):(tasks.find(t=>t.id===data.next?.id) || tasks[0]);
   const stage=data.stages?.find(s=>s.name===task?.stage);
@@ -119,7 +120,7 @@ function Journey({base,path,version,refresh,preliminary,team=false,initialActivi
     {!data.started && (data.canWrite?<button disabled={busy} onClick={start}>Iniciar Jornada deste ciclo</button>:<p>Jornada ainda não iniciada.</p>)}
     {choice && !task && <><p role="status">A atividade indicada está indisponível para esta conta.</p>
       {tasks.length>0 && <button onClick={()=>setChoice('')}>Escolher outra atividade</button>}</>}
-    {task && <><label>Atividade <select value={task.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
+    {task && <><label>Atividade <select ref={activitySelect} value={task.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {tasks.map(t=><option key={t.id} value={t.id}>{t.stage} · {t.name}</option>)}</select></label>
       {stage && <details key={stage.name}><summary>Orientações da etapa · {stage.name}</summary>
         {[['Propósito',stage.purpose],['Resultado esperado',stage.outcome],['Fundamento',stage.basis],['Exemplo',stage.example],['Erro a evitar',stage.mistake]].filter(([,value])=>value).map(([label,value])=><p key={label}><strong>{label}</strong> · {value}</p>)}</details>}
@@ -138,7 +139,11 @@ function Journey({base,path,version,refresh,preliminary,team=false,initialActivi
       {data.canWrite && task.editable && <ActivityForm key={task.id} task={task} current={task} reload={refresh} privateDraft={privateDraft}
         save={async (fields,revision)=>{setChoice(task.id);await privateDraft({action:'publish',revision,fields});refresh();}}/>}
       <JourneyFiles key={'files-'+task.id} access={files} activities={tasks} task={task} editable={data.canWrite && task.editable}
-        accessRevision={data.accessRevision} selectTask={id=>{if(allowJourneyNavigation())setChoice(id);}} poll/>
+        accessRevision={data.accessRevision} selectTask={id=>{
+          if(!allowJourneyNavigation())return;
+          setChoice(id);
+          activitySelect.current?.focus();
+        }} poll/>
       {!team && data.canWrite && data.started && <JourneyMail key={'mail-'+task.id} base={base} url={path.slice(5)} request={individualAPI} activity={task.id} revision={task.history[0]?.revision || 0}/>}
       {!team && data.canWrite && <IndividualPermissions key={'access-'+task.id} base={base} path={path+'/permissions'} task={task} refresh={refresh}/>}
       {task.history.length>0 && <details><summary>Histórico da atividade ({task.history.length})</summary>

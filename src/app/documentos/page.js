@@ -24,22 +24,30 @@ async function guestRequest(invite,individual,path,{token,method='GET',body,sign
 }
 
 export default function VisitorPage(){
-  const [invite,setInvite]=useState('');
-  const [individual,setIndividual]=useState(false);
+  const [fragment,setFragment]=useState(null);
+  useEffect(() => {
+    const read=()=>setFragment(window.location.hash.slice(1));
+    window.addEventListener('hashchange',read);
+    read();
+    return ()=>window.removeEventListener('hashchange',read);
+  },[]);
+  const prefix='convite=';
+  const individual=fragment?.startsWith(prefix) ?? false;
+  const invite=individual?fragment.slice(prefix.length):fragment;
+  const available=(individual?individualEnabled:demoEnabled) && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(invite ?? '');
+  return <main className={styles.page}><h1>Documentos compartilhados</h1>
+    {available?<VisitorSession key={fragment} invite={invite} individual={individual}/>:
+      <p role="status">{fragment!==null && 'Abra o link individual recebido por e-mail.'}</p>}
+  </main>;
+}
+
+function VisitorSession({invite,individual}){
   const [token,setToken]=useState('');
   const [documents,setDocuments]=useState(null);
   const [code,setCode]=useState('');
   const [sent,setSent]=useState(false);
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
-  useEffect(() => {
-    const hash=window.location.hash.slice(1);
-    const privateInvite=hash.startsWith('convite=');
-    const id=privateInvite?hash.slice(7):hash;
-    setIndividual(privateInvite);
-    if((privateInvite?individualEnabled:demoEnabled) && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))setInvite(id);
-    else setMessage('Abra o link individual recebido por e-mail.');
-  },[]);
   const close=useCallback((msg) => {
     setToken('');setCode('');setDocuments(null);setSent(false);setMessage(msg);
   },[]);
@@ -85,9 +93,9 @@ export default function VisitorPage(){
     }catch(e){if(e.status===404)close(e.message);else setMessage(e.message);}
     finally{setBusy(false);}
   }
-  return <main className={styles.page}><h1>Documentos compartilhados</h1>
+  return <>
     <p role="status">{message}</p>
-    {invite && !token && <><button disabled={busy} onClick={send}>{sent?'Solicitar novo código':'Receber código por e-mail'}</button>
+    {!token && <><button disabled={busy} onClick={send}>{sent?'Solicitar novo código':'Receber código por e-mail'}</button>
       {sent && <form onSubmit={verify}><label>Código de verificação<input required autoComplete="one-time-code" autoCapitalize="characters"
         value={code} onChange={(e) => setCode(e.target.value)} /></label><button disabled={busy}>Acessar documentos</button></form>}
     </>}
@@ -98,5 +106,5 @@ export default function VisitorPage(){
         {doc.download && doc.formats.map((f) => <button key={f.format} disabled={busy} onClick={() => download(doc,f)}>Baixar {f.name}</button>)}
       </section>)}
     </>}
-  </main>;
+  </>;
 }
