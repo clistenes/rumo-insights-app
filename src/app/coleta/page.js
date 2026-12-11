@@ -51,12 +51,10 @@ function Survey({ token }) {
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState('');
   const term = useRef(null);
-  const title = useRef(null);
+  const focusTarget = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    setData(null);
-    setError('');
     surveyRequest(token, '', { signal: controller.signal }).then((info) => {
       if (!controller.signal.aborted) setData(info);
     }).catch((err) => { if (!controller.signal.aborted) setError(err.message); });
@@ -64,13 +62,14 @@ function Survey({ token }) {
   }, [token, attempt]);
 
   useEffect(() => {
-    if (data && (phase === 'done' || (phase === 'intro' && attempt > 0))) {
-      title.current?.focus();
+    if (phase === 'done' || (attempt > 0 && phase === 'intro' && (data || error))) {
+      focusTarget.current?.focus();
     }
-  }, [data, phase, attempt]);
+  }, [data, error, phase, attempt]);
 
   function restart() {
     setData(null);
+    setError('');
     setSector('');
     setPhase('intro');
     setAttempt((n) => n + 1);
@@ -78,7 +77,7 @@ function Survey({ token }) {
   }
 
   if (!data) return <>
-    <h1>Coleta</h1><p role="status">{error || 'Consultando convite…'}</p>
+    <h1>Coleta</h1><p ref={focusTarget} tabIndex={-1} role="status">{error || 'Consultando convite…'}</p>
     {error && <button onClick={restart}>Consultar novamente</button>}
   </>;
   const inst = data.instrument;
@@ -86,7 +85,7 @@ function Survey({ token }) {
   return <>
     <header><p>{data.company} · {data.cycle}</p>
       {data.mode === 'test' && <strong>Teste isolado</strong>}
-      <h1 ref={title} tabIndex={-1}>{phase === 'done' ? 'Questionário enviado' : 'Questionário sobre o trabalho'}</h1>
+      <h1 ref={focusTarget} tabIndex={-1}>{phase === 'done' ? 'Questionário enviado' : 'Questionário sobre o trabalho'}</h1>
     </header>
     {phase === 'intro' && <>
       <div>{texts.abertura.split(/(\[Ler o Termo[^\]]+\])/).map((part, index) => part.startsWith('[Ler o Termo')
