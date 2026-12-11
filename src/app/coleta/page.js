@@ -51,6 +51,7 @@ function Survey({ token }) {
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState('');
   const term = useRef(null);
+  const title = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -61,6 +62,12 @@ function Survey({ token }) {
     }).catch((err) => { if (!controller.signal.aborted) setError(err.message); });
     return () => controller.abort();
   }, [token, attempt]);
+
+  useEffect(() => {
+    if (data && (phase === 'done' || (phase === 'intro' && attempt > 0))) {
+      title.current?.focus();
+    }
+  }, [data, phase, attempt]);
 
   function restart() {
     setData(null);
@@ -79,7 +86,7 @@ function Survey({ token }) {
   return <>
     <header><p>{data.company} · {data.cycle}</p>
       {data.mode === 'test' && <strong>Teste isolado</strong>}
-      <h1>{phase === 'done' ? 'Questionário enviado' : 'Questionário sobre o trabalho'}</h1>
+      <h1 ref={title} tabIndex={-1}>{phase === 'done' ? 'Questionário enviado' : 'Questionário sobre o trabalho'}</h1>
     </header>
     {phase === 'intro' && <>
       <div>{texts.abertura.split(/(\[Ler o Termo[^\]]+\])/).map((part, index) => part.startsWith('[Ler o Termo')
@@ -129,10 +136,14 @@ function Questionnaire({ token, instrument, sectorId, onDone, onUnavailable }) {
   const [pending, setPending] = useState(null);
   const [error, setError] = useState('');
   const heading = useRef(null);
+  const submitButton = useRef(null);
   const last = Math.ceil(instrument.itens.length / perPage);
   const items = instrument.itens.slice(page * perPage, (page + 1) * perPage);
 
   useEffect(() => { heading.current?.focus(); }, [page]);
+  useEffect(() => {
+    if (error && !busy) submitButton.current?.focus();
+  }, [error, busy]);
 
   function select(item, position) {
     setAnswers({ ...answers, [item.id]: position });
@@ -200,7 +211,7 @@ function Questionnaire({ token, instrument, sectorId, onDone, onUnavailable }) {
     <p role="status">{busy ? 'Enviando…' : error}</p>
     <div className={styles.nav}>
       {page > 0 && <button type="button" disabled={busy || !!pending} onClick={() => setPage(page - 1)}>Voltar</button>}
-      <button disabled={busy}>{page !== last ? 'Continuar' : pending ? 'Tentar enviar novamente' : 'Enviar questionário'}</button>
+      <button ref={submitButton} disabled={busy}>{page !== last ? 'Continuar' : pending ? 'Tentar enviar novamente' : 'Enviar questionário'}</button>
     </div>
   </form>;
 }
