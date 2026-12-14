@@ -1,13 +1,14 @@
 'use client';
 
-import {useEffect,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {request as demoRequest} from './demo-request';
+import {usePortabilityDeadline} from './portability-deadline';
 
 export default function PortabilityReturn({request=demoRequest,base,profile,org,canRestore=true}) {
   const [opened,setOpened]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpened(e.currentTarget.open);}}>
     <summary>Recuperar histórico da empresa</summary>
-    {opened && <History canRestore={canRestore} request={request} base={base} profile={profile} path={'/organizations/'+org+'/portability'}/>}
+    {opened && <History key={String(canRestore)} canRestore={canRestore} request={request} base={base} profile={profile} path={'/organizations/'+org+'/portability'}/>}
   </details>;
 }
 
@@ -20,6 +21,14 @@ function History({request,base,profile,path,canRestore}) {
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   const [revision,setRevision]=useState(0);
+  const checkButton=useRef(null);
+  const confirmButton=useRef(null);
+  const expire=useCallback(()=>{
+    if(document.activeElement===confirmButton.current)checkButton.current?.focus();
+    setPreview(null);
+    setMessage('O prazo da prévia terminou. Confira o pacote novamente.');
+  },[]);
+  usePortabilityDeadline(!busy && preview?.expires,expire);
   useEffect(()=>{
     const c=new AbortController();
     request(base,profile,path+'/history',{signal:c.signal}).then(setHistory).catch(e=>{
@@ -37,13 +46,19 @@ function History({request,base,profile,path,canRestore}) {
   },[base,profile,path,selected,request]);
   async function upload(confirm) {
     setBusy(true);setMessage('');
+    if(!confirm)setPreview(null);
     try{
       const result=await request(base,profile,path+(confirm?'/restore/'+preview.id:'/preview'),{method:'POST',body:file});
       if(confirm){
         setPreview(null);setMessage('Ciclos recuperados: '+result.added+'. Já existentes: '+result.skipped+'.');
         setRevision(v=>v+1);
       }else setPreview(result);
-    }catch(e){setMessage(e.message);}finally{setBusy(false);}
+    }catch(e){
+      if(confirm && e.status===404){
+        setPreview(null);
+        setMessage('A prévia está indisponível. Confira o pacote novamente.');
+      }else setMessage(e.message);
+    }finally{setBusy(false);}
   }
   async function download(f){
     setBusy(true);
@@ -58,10 +73,11 @@ function History({request,base,profile,path,canRestore}) {
   return <>
     {canRestore && <><label>Pacote de portabilidade <input type="file" accept=".zip,application/zip" disabled={busy}
       onChange={e=>{setFile(e.target.files[0] || null);setPreview(null);setMessage('');}}/></label>
-    <button type="button" disabled={busy || !file} onClick={()=>upload(false)}>Conferir pacote</button>
+    <button ref={checkButton} type="button" disabled={busy || !file} onClick={()=>upload(false)}>Conferir pacote</button>
     {preview && <section><h4>Prévia da recuperação</h4>
       <ul>{preview.cycles.map((c,i)=><li key={i}>{c.name} · {c.originals} arquivo(s) · {c.exists?'Já existe':'Disponível para recuperar'}</li>)}</ul>
-      <button type="button" disabled={busy || !preview.added} onClick={()=>upload(true)}>Confirmar recuperação</button></section>}</>}
+      {preview.expires && <p>Prévia válida até {new Date(preview.expires).toLocaleTimeString('pt-BR')}.</p>}
+      <button ref={confirmButton} type="button" disabled={busy || !preview.added} onClick={()=>upload(true)}>Confirmar recuperação</button></section>}</>}
     {message && <p role="status">{message}</p>}
     {history.length>0 && <label>Ciclo recuperado <select value={selected} onChange={e=>{setSelected(e.target.value);setView(null);}}>
       <option value="">Selecione</option>{history.map(c=><option key={c.id} value={c.id}>{c.name} · {c.year}</option>)}</select></label>}

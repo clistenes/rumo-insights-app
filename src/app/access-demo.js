@@ -182,7 +182,7 @@ function Workspace({ profile, apiBaseURL }) {
               empresa: () => managesPeople && <><StructurePanel base={apiBaseURL} profile={profile} org={clientID}/><ReportLogo base={apiBaseURL} profile={profile} org={clientID}/></>,
               acessos: () => managesPeople && <TransferPanel base={apiBaseURL} profile={profile} org={clientID}/>,
               notif: label => ['client','monitor','member'].includes(profile.mode) && <NoticePanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
-              fiscal: () => managesPeople && <PortabilityPanel base={apiBaseURL} profile={profile} org={clientID}/>,
+              fiscal: () => managesPeople && <PortabilityPanel base={apiBaseURL} profile={profile} org={clientID} canRestore={writable}/>,
               auditoria: label => managesPeople && <AuditPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               v7help: label => <HelpPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               ciclo: label => ['client','monitor','reviewer','consultant'].includes(profile.mode) && <CyclePanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,

@@ -1,7 +1,8 @@
 'use client';
 
-import {useEffect,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import PortabilityReturn from './portability-return';
+import {usePortabilityDeadline} from './portability-deadline';
 import {request as demoRequest} from './demo-request';
 
 export default function PortabilityPanel({request=demoRequest,base,profile,org,canRestore=true}) {
@@ -20,6 +21,14 @@ function ExportForm({request,base,profile,org}) {
   const [ticket,setTicket]=useState(null);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
+  const prepareButton=useRef(null);
+  const downloadButton=useRef(null);
+  const expire=useCallback(()=>{
+    if(document.activeElement===downloadButton.current)prepareButton.current?.focus();
+    setTicket(null);
+    setMessage('O prazo do download terminou. Prepare uma nova exportação.');
+  },[]);
+  usePortabilityDeadline(!busy && ticket?.expires,expire);
   useEffect(()=>{
     const controller=new AbortController();
     request(base,profile,path,{signal:controller.signal}).then(setCycles).catch(e=>{
@@ -41,22 +50,27 @@ function ExportForm({request,base,profile,org}) {
       const a=document.createElement('a');
       a.download='historico-'+org+'.zip';a.href=url;a.click();
       window.setTimeout(()=>URL.revokeObjectURL(url),2000);
-    }catch(error){setMessage(error.message);if(error.status===404)setTicket(null);}finally{setBusy(false);}
+    }catch(error){
+      if(error.status===404){
+        setTicket(null);
+        setMessage('O pedido está indisponível. Prepare uma nova exportação.');
+      }else setMessage(error.message);
+    }finally{setBusy(false);}
   }
   return <>
     {cycles===null && !message && <p>Carregando ciclos…</p>}
     {cycles?.length===0 && <p>A empresa ainda não possui ciclos oficiais.</p>}
     {cycles?.length>0 && <form onSubmit={issue}>
       <fieldset disabled={busy}><legend>Ciclos oficiais</legend>
-        <label><input type="checkbox" checked={all} onChange={e=>{setAll(e.target.checked);setTicket(null);}}/> Incluir todos os ciclos</label>
+        <label><input type="checkbox" checked={all} onChange={e=>{setAll(e.target.checked);setTicket(null);setMessage('');}}/> Incluir todos os ciclos</label>
         {!all && cycles.map(c=><label key={c.id}><input type="checkbox" checked={selected.includes(c.id)} onChange={e=>{
-          setSelected(e.target.checked?[...selected,c.id]:selected.filter(id=>id!==c.id));setTicket(null);
+          setSelected(e.target.checked?[...selected,c.id]:selected.filter(id=>id!==c.id));setTicket(null);setMessage('');
         }}/> {c.name}</label>)}
       </fieldset>
-      <button disabled={busy || (!all && !selected.length)}>Preparar exportação</button>
+      <button ref={prepareButton} disabled={busy || (!all && !selected.length)}>Preparar exportação</button>
     </form>}
     {ticket && <><p>{ticket.count} ciclo(s). Download disponível até {new Date(ticket.expires).toLocaleTimeString('pt-BR')}.</p>
-      <button type="button" disabled={busy} onClick={download}>Baixar histórico em ZIP</button></>}
+      <button ref={downloadButton} type="button" disabled={busy} onClick={download}>Baixar histórico em ZIP</button></>}
     {message && <p role="alert">{message}</p>}
   </>;
 }
