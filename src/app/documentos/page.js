@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {useDeadline} from '../use-deadline';
 import DocumentPreview from '../document-preview';
 import styles from './visitor.module.css';
 
@@ -18,6 +19,14 @@ async function guestRequest(invite,individual,path,{token,method='GET',body,sign
   if(!response.ok){
     const error=new Error(response.status===404?'Este acesso está indisponível.':(await response.text()).trim());
     error.status=response.status;throw error;
+  }
+  if(path==='code' || path==='verify'){
+    let token='';
+    if(path==='verify')token=individual ? 'cookie' : (await response.json()).token;
+    const inviteExpires=response.headers.get('Rumo-Invite-Expires');
+    const expires=response.headers.get('Rumo-Access-Expires');
+    const resend=response.headers.get('Rumo-Resend-At');
+    return {token,inviteExpires,expires,resend};
   }
   if(response.status===204)return null;
   return binary?response.blob():response.json();
@@ -41,23 +50,58 @@ export default function VisitorPage(){
   </main>;
 }
 
+function clockTime(value){
+  return new Date(value).toLocaleTimeString('pt-BR');
+}
+
+function canRequestAgain(access){
+  return !access?.resend || Date.parse(access.resend)<Date.parse(access.inviteExpires);
+}
+
 function VisitorSession({invite,individual}){
-  const [token,setToken]=useState('');
+  const [access,setAccess]=useState(null);
+  const [unavailable,setUnavailable]=useState(false);
+  const token=access?.token;
+  const hasCode=access && !token && (Boolean(access.expires) || !access.inviteExpires);
+  const input=useRef(null);
+  const status=useRef(null);
+  const sessionTime=useRef(null);
   const [documents,setDocuments]=useState(null);
   const [code,setCode]=useState('');
-  const [sent,setSent]=useState(false);
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
-  const close=useCallback((msg) => {
-    setToken('');setCode('');setDocuments(null);setSent(false);setMessage(msg);
+  const close=useCallback((msg,ended=false) => {
+    setAccess(null);
+    setCode('');
+    setDocuments(null);
+    setUnavailable(ended);
+    setMessage(msg);
+    status.current?.focus();
   },[]);
+  const expire=useCallback(() => {
+    if(access.inviteExpires===access.expires || !access.expires){
+      close('O prazo deste convite terminou.',true);
+    }else{
+      close(token ? 'O prazo da consulta terminou. Solicite outro código.' : 'O código venceu. Solicite outro código.');
+    }
+  },[access,token,close]);
+  const allowResend=useCallback(() => {
+    setAccess(current=>current && {...current,resend:null});
+    if(!hasCode)setMessage('Solicite um novo código para abrir a pasta.');
+  },[hasCode]);
+  useDeadline(access?.expires || access?.inviteExpires,expire);
+  useDeadline(access?.resend,allowResend);
+  useEffect(() => {
+    if(token)sessionTime.current?.focus();
+    else if(hasCode && (access.resend || !access.inviteExpires))input.current?.focus();
+  },[access,hasCode,token]);
   useEffect(() => {
     if(!token)return;
     const controller=new AbortController();
     async function refresh(){
       try{
         const docs=await guestRequest(invite,individual,'documents',{token,signal:controller.signal});
-        if(!controller.signal.aborted){setDocuments(docs);setMessage('');}
+        if(!controller.signal.aborted)setDocuments(docs);
       }catch(e){if(!controller.signal.aborted)close(e.message);}
     }
     refresh();
@@ -65,17 +109,26 @@ function VisitorSession({invite,individual}){
     const timer=setInterval(refresh,30000);
     return () => {controller.abort();window.removeEventListener('focus',refresh);clearInterval(timer);};
   },[token,close,individual,invite]);
-  async function send(){
+  async function requestAccess(action){
     setBusy(true);setMessage('');
-    try{await guestRequest(invite,individual,'code',{method:'POST'});setSent(true);setMessage('Consulte o código enviado ao e-mail do convite.');}
-    catch(e){setMessage(e.message);}
-    finally{setBusy(false);}
-  }
-  async function verify(e){
-    e.preventDefault();setBusy(true);setMessage('');
-    try{const v=await guestRequest(invite,individual,'verify',{method:'POST',body:{code}});setCode('');setToken(individual?'cookie':v.token);}
-    catch(err){setMessage(err.message);}
-    finally{setBusy(false);}
+    try{
+      const body=action==='verify' ? {code} : undefined;
+      const result=await guestRequest(invite,individual,action,{method:'POST',body});
+      if(!result.expires && !canRequestAgain(result)){
+        close('Este convite termina antes do próximo envio de código.',true);
+        return;
+      }
+      setAccess(result);
+      setCode('');
+      if(action==='code'){
+        setMessage(result.resend && !result.expires
+          ? 'Aguarde para solicitar outro código.'
+          : 'Use o último código recebido no e-mail do convite.');
+      }
+    }catch(e){
+      if(e.status===404)close(e.message,true);
+      else setMessage(e.message);
+    }finally{setBusy(false);}
   }
   async function leave(){
     if(individual){
@@ -94,9 +147,16 @@ function VisitorSession({invite,individual}){
     finally{setBusy(false);}
   }
   return <>
-    <p role="status">{message}</p>
-    {!token && <><button disabled={busy} onClick={send}>{sent?'Solicitar novo código':'Receber código por e-mail'}</button>
-      {sent && <form onSubmit={verify}><label>Código de verificação<input required autoComplete="one-time-code" autoCapitalize="characters"
+    <p role="status" ref={status} tabIndex={-1}>{message}</p>
+    {access?.expires && <p ref={sessionTime} tabIndex={-1}>
+      {token?'Consulta disponível':'Código válido'} até <time dateTime={access.expires}>{clockTime(access.expires)}</time>.
+    </p>}
+    {!token && !unavailable && <>
+      {canRequestAgain(access) &&
+        <button disabled={busy || !!access?.resend} onClick={()=>requestAccess('code')}>
+          {access?.resend ? 'Novo código a partir de '+clockTime(access.resend) : access ? 'Solicitar novo código' : 'Receber código por e-mail'}
+        </button>}
+      {hasCode && <form onSubmit={e=>{e.preventDefault();requestAccess('verify');}}><label>Código de verificação<input ref={input} required autoComplete="one-time-code" autoCapitalize="characters"
         value={code} onChange={(e) => setCode(e.target.value)} /></label><button disabled={busy}>Acessar documentos</button></form>}
     </>}
     {token && <><button onClick={leave}>Sair da consulta</button>

@@ -2,7 +2,7 @@
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {request as demoRequest} from './demo-request';
-import {usePortabilityDeadline} from './portability-deadline';
+import {useDeadline} from './use-deadline';
 
 export default function PortabilityReturn({request=demoRequest,base,profile,org,canRestore=true}) {
   const [opened,setOpened]=useState(false);
@@ -28,7 +28,7 @@ function History({request,base,profile,path,canRestore}) {
     setPreview(null);
     setMessage('O prazo da prévia terminou. Confira o pacote novamente.');
   },[]);
-  usePortabilityDeadline(!busy && preview?.expires,expire);
+  useDeadline(!busy && preview?.expires,expire);
   useEffect(()=>{
     const c=new AbortController();
     request(base,profile,path+'/history',{signal:c.signal}).then(setHistory).catch(e=>{

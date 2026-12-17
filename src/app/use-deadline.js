@@ -2,7 +2,7 @@
 
 import {useEffect} from 'react';
 
-export function usePortabilityDeadline(expires, onExpire) {
+export function useDeadline(expires, onExpire) {
   useEffect(() => {
     const deadline = Date.parse(expires);
     if (!Number.isFinite(deadline)) return;

@@ -2,7 +2,7 @@
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import PortabilityReturn from './portability-return';
-import {usePortabilityDeadline} from './portability-deadline';
+import {useDeadline} from './use-deadline';
 import {request as demoRequest} from './demo-request';
 
 export default function PortabilityPanel({request=demoRequest,base,profile,org,canRestore=true}) {
@@ -28,7 +28,7 @@ function ExportForm({request,base,profile,org}) {
     setTicket(null);
     setMessage('O prazo do download terminou. Prepare uma nova exportação.');
   },[]);
-  usePortabilityDeadline(!busy && ticket?.expires,expire);
+  useDeadline(!busy && ticket?.expires,expire);
   useEffect(()=>{
     const controller=new AbortController();
     request(base,profile,path,{signal:controller.signal}).then(setCycles).catch(e=>{
