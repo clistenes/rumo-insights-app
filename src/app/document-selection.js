@@ -18,8 +18,15 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
   const dialog=useRef(null);
   const previewButton=useRef(null);
   const summary=useRef(null);
+  // A new selection can precede the next cycle listing. A fresh listing
+  // takes precedence again, including when a release has been withdrawn.
+  const [recent,setRecent]=useState([]);
+  useEffect(()=>setRecent([]),[documents]);
+  const listed=new Set(documents.map(doc=>doc.id));
+  const available=documents.concat(recent.filter(doc=>!listed.has(doc.id)));
   const loadSelection=useCallback((current)=>{
     setSelection(current);
+    setRecent(current.documents);
     setChoices(Object.fromEntries(current.documents.map(doc=>[doc.id,doc.download?'download':'read'])));
   },[]);
   const reviewChange=useCallback((current)=>{
@@ -67,7 +74,7 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
   async function save() {
     setBusy(true);setMessage('');
     try {
-      const items=documents.filter((d) => choices[d.id]).map((d) => ({id:d.id,download:choices[d.id]==='download'}));
+      const items=available.filter((d) => choices[d.id]).map((d) => ({id:d.id,download:choices[d.id]==='download'}));
       await access('',{method:'POST',body:{revision:selection.revision,items}});
       setReload((n) => n+1);setMessage('Seleção salva.');
     } catch (e) {setMessage(e.message);if(e.status===409)await checkConflict();}
@@ -103,7 +110,7 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
     <p role="status">{message}</p>
     {selection && <>
       <p>Selecione a versão e o acesso de cada documento. A apresentação e o ZIP usam a seleção salva{selection.revision>0?' (revisão '+selection.revision+')':''}.</p>
-      {editable && documents.map((d) => <label key={d.id}>{d.title} · versão {d.version}
+      {editable && available.map((d) => <label key={d.id}>{d.title} · versão {d.version}
         <span>Arquivos · {(d.formats || []).map((f) => f.name).join(', ')}</span>
         <select disabled={busy} value={choices[d.id]||''} onChange={(e) => setChoices({...choices,[d.id]:e.target.value})}>
           <option value="">Fora da seleção</option><option value="read">Leitura da prévia</option>
