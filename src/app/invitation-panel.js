@@ -13,7 +13,7 @@ function checkDates(invites) {
   });
 }
 
-export default function InvitationPanel({ access,selection,onConflict,demo=false,editable=true }) {
+export default function InvitationPanel({ access,selection,onConflict,updating,demo=false,editable=true }) {
   const [open,setOpen]=useState(false);
   const [invites,setInvites]=useState([]);
   const [message,setMessage]=useState('');
@@ -58,6 +58,7 @@ export default function InvitationPanel({ access,selection,onConflict,demo=false
   },[access,selection.revision,open,refresh,update]);
   async function invite(e) {
     e.preventDefault();
+    if(updating || busy)return;
     const form=e.currentTarget;
     const fields=new FormData(form);
     const email=fields.get('email').trim();
@@ -90,7 +91,7 @@ export default function InvitationPanel({ access,selection,onConflict,demo=false
     {editable && <form onSubmit={invite}>
       <label>E-mail do visitante<input type="email" name="email" required maxLength={254}/></label>
       <label>Válido até<input type="datetime-local" name="expires" required/></label>
-      <button disabled={busy || !selection.documents.length}>{demo?'Enviar convite de demonstração':'Enviar convite'}</button>
+      <button disabled={busy || updating || !selection.documents.length}>{demo?'Enviar convite de demonstração':'Enviar convite'}</button>
     </form>}
     <p role="status">{message}</p>
     {invites.map((v) => <article key={v.id}><strong>{v.email}</strong>

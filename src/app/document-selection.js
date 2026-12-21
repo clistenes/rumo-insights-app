@@ -73,11 +73,29 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
 
   async function save() {
     setBusy(true);setMessage('');
+    let saved=false;
     try {
       const items=available.filter((d) => choices[d.id]).map((d) => ({id:d.id,download:choices[d.id]==='download'}));
       await access('',{method:'POST',body:{revision:selection.revision,items}});
-      setReload((n) => n+1);setMessage('Seleção salva.');
-    } catch (e) {setMessage(e.message);if(e.status===409)await checkConflict();}
+      saved=true;
+      const current=await access('');
+      if(current.revision!==selection.revision+1 || current.documents.length!==items.length ||
+        current.documents.some(doc=>choices[doc.id] !== (doc.download?'download':'read'))){
+        reviewChange(current);
+        return;
+      }
+      loadSelection(current);
+      setMessage('Seleção salva.');
+      summary.current?.focus();
+    } catch (e) {
+      if(saved){
+        setMessage('Seleção salva. Não foi possível conferir a nova revisão.');
+        setReload(n=>n+1);
+      }else{
+        setMessage(e.message);
+        if(e.status===409)await checkConflict();
+      }
+    }
     finally {setBusy(false);}
   }
   async function present() {
@@ -120,7 +138,7 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
       {editable && <button disabled={busy} onClick={save}>Salvar seleção</button>}
       <button ref={previewButton} disabled={busy || !selection.documents.length} onClick={present}>Apresentar seleção salva</button>
       <button disabled={busy || !selection.documents.some((d) => d.download)} onClick={exportZip}>Exportar originais em ZIP</button>
-      {invitation?.(selection,checkConflict)}
+      {invitation?.(selection,checkConflict,busy)}
     </>}
     <dialog ref={dialog} onClose={closePreview} aria-label="Apresentação de documentos" style={{maxWidth:'min(48rem,92vw)',maxHeight:'88vh',overflow:'auto'}}>
       <button autoFocus onClick={() => dialog.current.close()}>Fechar apresentação</button>
