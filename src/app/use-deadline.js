@@ -11,7 +11,8 @@ export function useDeadline(expires, onExpire) {
       window.clearTimeout(timer);
       const remaining = deadline - Date.now();
       if (remaining <= 0) onExpire();
-      else timer = window.setTimeout(check, remaining);
+      // Browser timers accept a signed 32-bit delay, even for invitations months away.
+      else timer = window.setTimeout(check, Math.min(remaining, 2147483647));
     }
     check();
     document.addEventListener('visibilitychange', check);

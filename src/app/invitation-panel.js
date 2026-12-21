@@ -1,24 +1,61 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useDeadline } from './use-deadline';
 
 const statuses={active:'Ativo',expired:'Vencido',revoked:'Revogado',superseded:'Seleção substituída'};
 
+function checkDates(invites) {
+  const now=Date.now();
+  return invites.map(invite=>{
+    if(invite.status==='active' && Date.parse(invite.expires)<=now)return {...invite,status:'expired'};
+    return invite;
+  });
+}
+
 export default function InvitationPanel({ access,selection,demo=false,editable=true }) {
+  const [open,setOpen]=useState(false);
   const [invites,setInvites]=useState([]);
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
   const [refresh,setRefresh]=useState(0);
   const pending=useRef(null);
+  const panel=useRef(null);
+  const update=useCallback((rows)=>{
+    const current=checkDates(rows);
+    const focused=document.activeElement;
+    if(panel.current?.contains(focused) && focused.dataset.invite){
+      const row=current.find(item=>item.id===focused.dataset.invite);
+      if(row?.status!=='active')focused.closest('article').querySelector('p').focus();
+    }
+    setInvites(current);
+  },[]);
+  const expire=useCallback(()=>update(invites),[invites,update]);
+  const nextExpiry=invites.reduce((date,invite)=>{
+    if(invite.status!=='active')return date;
+    return !date || Date.parse(invite.expires)<Date.parse(date) ? invite.expires : date;
+  },null);
+  useDeadline(open && nextExpiry,expire);
   useEffect(() => {
+    if(!open)return;
     const c=new AbortController();
-    access('',{signal:c.signal}).then((v) => {
-      if(!c.signal.aborted)setInvites(v);
-    }).catch((e) => {if(!c.signal.aborted)setMessage(e.message);});
-    const timer=demo?null:setInterval(()=>setRefresh(n=>n+1),15000);
-    return () => {c.abort();clearInterval(timer);};
-  },[access,selection.revision,demo,refresh]);
+    let sequence=0;
+    async function load(){
+      const current=++sequence;
+      try{
+        const rows=await access('',{signal:c.signal});
+        if(!c.signal.aborted && sequence===current)update(rows);
+      }catch(e){
+        if(c.signal.aborted || sequence!==current)return;
+        setInvites([]);
+        setMessage(e.message);
+      }
+    }
+    load();
+    const timer=setInterval(load,15000);
+    window.addEventListener('focus',load);
+    return () => {c.abort();clearInterval(timer);window.removeEventListener('focus',load);};
+  },[access,selection.revision,open,refresh,update]);
   async function invite(e) {
     e.preventDefault();
     const form=e.currentTarget;
@@ -34,15 +71,18 @@ export default function InvitationPanel({ access,selection,demo=false,editable=t
     } catch(err){setMessage(err.message);}
     finally{setBusy(false);}
   }
-  async function revoke(id){
+  async function revoke(id,button){
+    const status=button.closest('article').querySelector('p');
+    status.focus();
     setBusy(true);setMessage('');
     try{
       await access('/'+id+'/revoke',{method:'POST'});
+      setInvites(rows=>rows.map(row=>row.id===id?{...row,status:'revoked'}:row));
       setRefresh((n) => n+1);setMessage('Convite revogado.');
     }catch(err){setMessage(err.message);}
     finally{setBusy(false);}
   }
-  return <details><summary>Convites individuais</summary>
+  return <details ref={panel} onToggle={e=>setOpen(e.currentTarget.open)}><summary>Convites individuais</summary>
     <p>O convite usa a seleção salva. Salvar uma nova seleção encerra o acesso dos convites anteriores.</p>
     {editable && <form onSubmit={invite}>
       <label>E-mail do visitante<input type="email" name="email" required maxLength={254}/></label>
@@ -51,9 +91,9 @@ export default function InvitationPanel({ access,selection,demo=false,editable=t
     </form>}
     <p role="status">{message}</p>
     {invites.map((v) => <article key={v.id}><strong>{v.email}</strong>
-      <p>{statuses[v.status]} · Seleção {v.revision} · Válido até {new Date(v.expires).toLocaleString('pt-BR')}</p>
+      <p tabIndex={-1}>{statuses[v.status]} · Seleção {v.revision} · Válido até {new Date(v.expires).toLocaleString('pt-BR')}</p>
       {!demo && v.status==='active' && <p>{v.delivery==='delivered'?'Entregue ao servidor de e-mail':v.delivery==='cancelled'?'Envio cancelado':'Aguardando envio'}</p>}
-      {editable && v.status==='active' && <button disabled={busy} onClick={() => revoke(v.id)}>Revogar convite</button>}
+      {editable && v.status==='active' && <button data-invite={v.id} disabled={busy} onClick={e=>revoke(v.id,e.currentTarget)}>Revogar convite</button>}
     </article>)}
   </details>;
 }
