@@ -13,7 +13,7 @@ function checkDates(invites) {
   });
 }
 
-export default function InvitationPanel({ access,selection,demo=false,editable=true }) {
+export default function InvitationPanel({ access,selection,onConflict,demo=false,editable=true }) {
   const [open,setOpen]=useState(false);
   const [invites,setInvites]=useState([]);
   const [message,setMessage]=useState('');
@@ -68,7 +68,10 @@ export default function InvitationPanel({ access,selection,demo=false,editable=t
     try {
       await access('',{method:'POST',body:{id:pending.current.id,email,expires,revision:selection.revision}});
       pending.current=null;form.reset();setRefresh((n) => n+1);setMessage(demo?'Convite enviado à caixa de e-mail local.':'Convite registrado para envio por e-mail.');
-    } catch(err){setMessage(err.message);}
+    } catch(err){
+      setMessage(err.message);
+      if(err.status===409)await onConflict();
+    }
     finally{setBusy(false);}
   }
   async function revoke(id,button){

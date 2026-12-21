@@ -24,7 +24,7 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
   },[]);
   const reviewChange=useCallback((current)=>{
     loadSelection(current);
-    setMessage('A seleção mudou. Confira as versões e as permissões antes de apresentar.');
+    setMessage('A seleção mudou. Confira as versões e as permissões antes de continuar.');
     if(dialog.current?.open)dialog.current.close('refresh');
     else summary.current?.focus();
   },[loadSelection]);
@@ -55,13 +55,22 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
     return ()=>{c.abort();clearInterval(timer);window.removeEventListener('focus',check);};
   },[access,presenting,selection,reviewChange]);
 
+  async function checkConflict(){
+    try{
+      const current=await access('');
+      if(!sameSelection(selection,current))reviewChange(current);
+    }catch(e){
+      setMessage(e.message);
+    }
+  }
+
   async function save() {
     setBusy(true);setMessage('');
     try {
       const items=documents.filter((d) => choices[d.id]).map((d) => ({id:d.id,download:choices[d.id]==='download'}));
       await access('',{method:'POST',body:{revision:selection.revision,items}});
       setReload((n) => n+1);setMessage('Seleção salva.');
-    } catch (e) {setMessage(e.message);if(e.status===409)setReload((n) => n+1);}
+    } catch (e) {setMessage(e.message);if(e.status===409)await checkConflict();}
     finally {setBusy(false);}
   }
   async function present() {
@@ -80,7 +89,7 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
       const zip=await access('/archive?revision='+selection.revision,{binary:true});
       const href=URL.createObjectURL(zip);const a=document.createElement('a');a.href=href;
       a.download='documentos-r'+selection.revision+'.zip';a.click();setTimeout(() => URL.revokeObjectURL(href),1000);
-    }catch(e){setMessage(e.message);if(e.status===409)setReload((n) => n+1);}
+    }catch(e){setMessage(e.message);if(e.status===409)await checkConflict();}
     finally{setBusy(false);}
   }
   function closePreview(event) {
@@ -104,7 +113,7 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
       {editable && <button disabled={busy} onClick={save}>Salvar seleção</button>}
       <button ref={previewButton} disabled={busy || !selection.documents.length} onClick={present}>Apresentar seleção salva</button>
       <button disabled={busy || !selection.documents.some((d) => d.download)} onClick={exportZip}>Exportar originais em ZIP</button>
-      {invitation?.(selection)}
+      {invitation?.(selection,checkConflict)}
     </>}
     <dialog ref={dialog} onClose={closePreview} aria-label="Apresentação de documentos" style={{maxWidth:'min(48rem,92vw)',maxHeight:'88vh',overflow:'auto'}}>
       <button autoFocus onClick={() => dialog.current.close()}>Fechar apresentação</button>
