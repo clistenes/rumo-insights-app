@@ -58,7 +58,7 @@ function Documents({base,path,editable}){
       {data.planAvailable && <>{!data.documents.some(d=>d.kind===source && d.pathwayRevision===current.revision)?
         <p>O extrato aguarda {source==='aep'?'a AEP':'o inventário'} do enquadramento atual.</p>:
         <button disabled={busy} onClick={()=>generate('plan')}>Gerar extrato do Plano em PDF</button>}</>}</>}
-    <DocumentSelection access={selection} documents={data.documents} refresh={version} editable={editable} poll
+    <DocumentSelection access={selection} documents={data.documents} refresh={version} editable={editable}
       invitation={saved=><InvitationPanel access={invites} selection={saved} editable={editable}/>}/>
     {data.documents.map(d=><article key={d.id}><h5>{d.title} · versão {d.version}</h5>
       <p>{d.author} · {new Date(d.at).toLocaleString('pt-BR')}</p>

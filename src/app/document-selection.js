@@ -1,9 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import DocumentPreview from './document-preview';
 
-export default function DocumentSelection({access,documents,refresh,editable,invitation,poll=false}) {
+function sameSelection(saved,current) {
+  return saved?.revision===current.revision && saved.documents.length===current.documents.length &&
+    saved.documents.every((doc,i)=>doc.id===current.documents[i].id && doc.download===current.documents[i].download);
+}
+
+export default function DocumentSelection({access,documents,refresh,editable,invitation}) {
   const [selection,setSelection]=useState(null);
   const [choices,setChoices]=useState({});
   const [message,setMessage]=useState('');
@@ -13,34 +18,42 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
   const dialog=useRef(null);
   const previewButton=useRef(null);
   const summary=useRef(null);
+  const loadSelection=useCallback((current)=>{
+    setSelection(current);
+    setChoices(Object.fromEntries(current.documents.map(doc=>[doc.id,doc.download?'download':'read'])));
+  },[]);
+  const reviewChange=useCallback((current)=>{
+    loadSelection(current);
+    setMessage('A seleção mudou. Confira as versões e as permissões antes de apresentar.');
+    if(dialog.current?.open)dialog.current.close('refresh');
+    else summary.current?.focus();
+  },[loadSelection]);
   useEffect(() => {
     const controller=new AbortController();
     setSelection(null);
     access('',{signal:controller.signal}).then((v) => {
       if (controller.signal.aborted) return;
-      setSelection(v);
-      setChoices(Object.fromEntries(v.documents.map((d) => [d.id,d.download?'download':'read'])));
+      loadSelection(v);
     }).catch((e) => {if (!controller.signal.aborted) setMessage(e.message);});
     return () => controller.abort();
-  },[access,refresh,reload]);
+  },[access,refresh,reload,loadSelection]);
 
   const presenting=preview.length>0;
   useEffect(()=>{
-    if(!poll || !presenting)return;
+    if(!presenting)return;
     const c=new AbortController();let sequence=0;
     async function check(){
       const n=++sequence;
       try{
         const v=await access('',{signal:c.signal});
         if(c.signal.aborted || n!==sequence)return;
-        if(!v.documents.length || v.revision!==selection?.revision){
-          dialog.current?.close('refresh');setReload(r=>r+1);
-        }else setPreview(v.documents);
+        if(!sameSelection(selection,v))reviewChange(v);
+        else setPreview(v.documents);
       }catch{if(!c.signal.aborted && n===sequence){dialog.current?.close('refresh');setReload(r=>r+1);}}
     }
     const timer=setInterval(check,15000);window.addEventListener('focus',check);
     return ()=>{c.abort();clearInterval(timer);window.removeEventListener('focus',check);};
-  },[access,poll,presenting,selection?.revision]);
+  },[access,presenting,selection,reviewChange]);
 
   async function save() {
     setBusy(true);setMessage('');
@@ -55,6 +68,7 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
     setBusy(true);setMessage('');
     try {
       const v=await access('');
+      if(!sameSelection(selection,v)){reviewChange(v);return;}
       if (!v.documents.length) {setMessage('A seleção salva está vazia.');setReload((n) => n+1);return;}
       setPreview(v.documents);dialog.current.returnValue='';dialog.current.showModal();
     } catch(e){setMessage(e.message);}
@@ -79,7 +93,7 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
   return <details><summary ref={summary}>{invitation?'Documentos compartilhados — acesso externo':'Selecionar e apresentar documentos'}</summary>
     <p role="status">{message}</p>
     {selection && <>
-      <p>Selecione a versão e o acesso de cada documento. A apresentação e o ZIP usam a seleção salva.</p>
+      <p>Selecione a versão e o acesso de cada documento. A apresentação e o ZIP usam a seleção salva{selection.revision>0?' (revisão '+selection.revision+')':''}.</p>
       {editable && documents.map((d) => <label key={d.id}>{d.title} · versão {d.version}
         <span>Arquivos · {(d.formats || []).map((f) => f.name).join(', ')}</span>
         <select disabled={busy} value={choices[d.id]||''} onChange={(e) => setChoices({...choices,[d.id]:e.target.value})}>
