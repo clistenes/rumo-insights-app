@@ -72,9 +72,13 @@ function VisitorSession({invite,individual}){
   const [code,setCode]=useState('');
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
+  const cancelDownload=useCallback(()=>{
+    transfer.current?.controller.abort();
+    transfer.current=null;
+  },[]);
   const close=useCallback((msg,ended=false) => {
     listing.current?.abort();
-    transfer.current?.abort();
+    cancelDownload();
     setBusy(false);
     setAccess(null);
     setCode('');
@@ -82,7 +86,7 @@ function VisitorSession({invite,individual}){
     setUnavailable(ended);
     setMessage(msg);
     status.current?.focus();
-  },[]);
+  },[cancelDownload]);
   const expire=useCallback(() => {
     if(access.inviteExpires===access.expires || !access.expires){
       close('O prazo deste convite terminou.',true);
@@ -108,13 +112,20 @@ function VisitorSession({invite,individual}){
       const docs=await guestRequest(invite,individual,'documents',{token,signal:controller.signal});
       if(controller.signal.aborted)return;
       const focused=document.activeElement?.closest('[data-document]')?.dataset.document;
+      const pending=transfer.current;
+      if(pending && !docs.some(doc=>doc.id===pending.id && doc.download &&
+        doc.formats.some(f=>f.format===pending.format))){
+        cancelDownload();
+        setBusy(false);
+        missing=true;
+      }
       setDocuments(docs);
       if(missing || (focused && !docs.some(doc=>doc.id===focused))){
         setMessage(missing?'O arquivo solicitado está indisponível. A lista foi atualizada.':'A versão em consulta saiu da lista de documentos disponíveis.');
         status.current?.focus();
       }
     }catch(e){if(!controller.signal.aborted)close(e.message);}
-  },[token,close,individual,invite]);
+  },[token,close,individual,invite,cancelDownload]);
   useEffect(() => {
     if(!token)return;
     const check=()=>refresh();
@@ -123,11 +134,11 @@ function VisitorSession({invite,individual}){
     const timer=setInterval(check,30000);
     return () => {
       listing.current?.abort();
-      transfer.current?.abort();
+      cancelDownload();
       window.removeEventListener('focus',check);
       clearInterval(timer);
     };
-  },[token,refresh]);
+  },[token,refresh,cancelDownload]);
   async function requestAccess(action){
     setBusy(true);setMessage('');
     try{
@@ -150,7 +161,7 @@ function VisitorSession({invite,individual}){
     }finally{setBusy(false);}
   }
   async function leave(){
-    transfer.current?.abort();
+    cancelDownload();
     setBusy(true);
     try{await guestRequest(invite,individual,'logout',{token,method:'POST'});}
     catch(e){if(e.status!==404){setMessage(e.message);setBusy(false);return;}}
@@ -158,7 +169,7 @@ function VisitorSession({invite,individual}){
   }
   async function download(doc,f){
     const controller=new AbortController();
-    transfer.current=controller;
+    transfer.current={id:doc.id,format:f.format,controller};
     setBusy(true);setMessage('');
     try{
       const blob=await guestRequest(invite,individual,'documents/'+doc.id+'/'+f.format,{token,binary:true,signal:controller.signal});
@@ -169,7 +180,12 @@ function VisitorSession({invite,individual}){
       if(controller.signal.aborted)return;
       if(e.status===404)await refresh(true);
       else setMessage(e.message);
-    }finally{if(!controller.signal.aborted)setBusy(false);}
+    }finally{
+      if(transfer.current?.controller===controller){
+        transfer.current=null;
+        setBusy(false);
+      }
+    }
   }
   return <>
     <p role="status" ref={status} tabIndex={-1}>{message}</p>
