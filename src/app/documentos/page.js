@@ -131,10 +131,8 @@ function VisitorSession({invite,individual}){
     }finally{setBusy(false);}
   }
   async function leave(){
-    if(individual){
-      try{await guestRequest(invite,true,'logout',{method:'POST'});}
-      catch(e){if(e.status!==404){setMessage(e.message);return;}}
-    }
+    try{await guestRequest(invite,individual,'logout',{token,method:'POST'});}
+    catch(e){if(e.status!==404){setMessage(e.message);return;}}
     close('Você saiu da consulta.');
   }
   async function download(doc,f){
