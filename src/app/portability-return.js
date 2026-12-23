@@ -5,10 +5,11 @@ import {request as demoRequest} from './demo-request';
 import {useDeadline} from './use-deadline';
 import {usePortabilityDownload} from './use-portability-download';
 import {cycleLabels,originalLabels} from './portability-labels';
+import styles from './portability.module.css';
 
 export default function PortabilityReturn({request=demoRequest,base,profile,org,canRestore=true}) {
   const [opened,setOpened]=useState(false);
-  return <details onToggle={e=>{if(e.target===e.currentTarget)setOpened(e.currentTarget.open);}}>
+  return <details className={styles.panel} onToggle={e=>{if(e.target===e.currentTarget)setOpened(e.currentTarget.open);}}>
     <summary>Recuperar histórico da empresa</summary>
     {opened && <History key={org+':'+canRestore} canRestore={canRestore} request={request} base={base} profile={profile} path={'/organizations/'+org+'/portability'}/>}
   </details>;
@@ -119,7 +120,7 @@ function History({request,base,profile,path,canRestore}) {
     {history.length>0 && <label>Ciclo recuperado <select value={selected} onChange={e=>{cancel();setSelected(e.target.value);setView(null);}}>
       <option value="">Selecione</option>{history.map((c,i)=><option key={c.id} value={c.id}>{historyLabels[i]}</option>)}</select></label>}
     {cycle && <section><h4>{cycle.name}</h4>
-      <p style={{overflowWrap:'anywhere'}}>Ciclo de origem · {cycle.year} · {cycle.id}</p>
+      <p>Ciclo de origem · {cycle.year} · {cycle.id}</p>
       <p>{snapshot.instrument} · {snapshot.instrumentVersion}{snapshot.method && ' · '+snapshot.method}</p>
       {snapshot.participation && <p>Participação registrada · {snapshot.participation.completed} questionários concluídos · {snapshot.participation.eligible ?? '—'} elegíveis</p>}
       {snapshot.plan && <p>Plano de ação · {snapshot.plan.measures} medidas · {snapshot.plan.completed} de {snapshot.plan.executions} execuções concluídas</p>}
@@ -127,7 +128,7 @@ function History({request,base,profile,path,canRestore}) {
         {scope.indicators?.map(i=><p key={i.id}>{i.name} · {i.class} · {i.unfavorablePercent}% desfavoráveis</p>)}
         {scope.risks?.map(r=><p key={r.name}>{r.name} · {r.level} · probabilidade {r.probability} × severidade {r.severity}</p>)}
       </details>)}
-      {cycle.files.length>0 && <><h5>Originais recuperados</h5><ul>{cycle.files.map((f,i)=><li key={f.entry} style={{overflowWrap:'anywhere'}}>
+      {cycle.files.length>0 && <><h5>Originais recuperados</h5><ul>{cycle.files.map((f,i)=><li key={f.entry}>
         <button type="button" disabled={busy} onClick={e=>downloadOriginal(e.currentTarget,f)}>{fileLabels[i]}</button>
         {f.title && f.title!==f.name && <div>{f.title}</div>}
         <div>{f.author} · {new Date(f.at).toLocaleString('pt-BR')} · {f.size} bytes</div>

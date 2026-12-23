@@ -11,11 +11,21 @@
 
 .section label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
   gap: .25rem;
+}
+
+.section select {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .section form {
   display: flex;
+  min-width: 0;
   flex-wrap: wrap;
   align-items: end;
   gap: .75rem;

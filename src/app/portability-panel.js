@@ -6,10 +6,11 @@ import {cycleLabels} from './portability-labels';
 import {useDeadline} from './use-deadline';
 import {usePortabilityDownload} from './use-portability-download';
 import {request as demoRequest} from './demo-request';
+import styles from './portability.module.css';
 
 export default function PortabilityPanel({request=demoRequest,base,profile,org,canRestore=true}) {
   const [open,setOpen]=useState(false);
-  return <><details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
+  return <><details className={styles.panel} onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Exportar documentação e histórico</summary>
     {open && <ExportForm key={org} request={request} base={base} profile={profile} org={org}/>}
   </details><PortabilityReturn request={request} canRestore={canRestore} base={base} profile={profile} org={org}/></>;
