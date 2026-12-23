@@ -4,7 +4,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {request as demoRequest} from './demo-request';
 import {useDeadline} from './use-deadline';
 import {usePortabilityDownload} from './use-portability-download';
-import {cycleLabels} from './portability-labels';
+import {cycleLabels,originalLabels} from './portability-labels';
 
 export default function PortabilityReturn({request=demoRequest,base,profile,org,canRestore=true}) {
   const [opened,setOpened]=useState(false);
@@ -73,6 +73,7 @@ function History({request,base,profile,path,canRestore}) {
   const snapshot=cycle?.snapshot;
   const previewLabels=cycleLabels(preview?.cycles || []);
   const historyLabels=cycleLabels(history);
+  const fileLabels=originalLabels(cycle?.files || []);
   return <>
     {canRestore && <><label>Pacote de portabilidade <input type="file" accept=".zip,application/zip" disabled={busy}
       onChange={e=>{setFile(e.target.files[0] || null);setPreview(null);setMessage('');}}/></label>
@@ -93,9 +94,15 @@ function History({request,base,profile,path,canRestore}) {
         {scope.indicators?.map(i=><p key={i.id}>{i.name} · {i.class} · {i.unfavorablePercent}% desfavoráveis</p>)}
         {scope.risks?.map(r=><p key={r.name}>{r.name} · {r.level} · probabilidade {r.probability} × severidade {r.severity}</p>)}
       </details>)}
-      {cycle.files.length>0 && <><h5>Originais recuperados</h5><ul>{cycle.files.map(f=><li key={f.entry}>
-        <button type="button" disabled={busy} onClick={e=>downloadOriginal(e.currentTarget,f)}>{f.name} · versão {f.revision}</button>
-        {' · '+f.author}</li>)}</ul></>}
+      {cycle.files.length>0 && <><h5>Originais recuperados</h5><ul>{cycle.files.map((f,i)=><li key={f.entry} style={{overflowWrap:'anywhere'}}>
+        <button type="button" disabled={busy} onClick={e=>downloadOriginal(e.currentTarget,f)}>{fileLabels[i]}</button>
+        {f.title && f.title!==f.name && <div>{f.title}</div>}
+        <div>{f.author} · {new Date(f.at).toLocaleString('pt-BR')} · {f.size} bytes</div>
+        <details><summary>Dados do original</summary>
+          <p>Caminho no ZIP · <code>{f.entry}</code></p>
+          <p>SHA-256 · <code>{f.sha256}</code></p>
+        </details>
+      </li>)}</ul></>}
     </section>}
   </>;
 }

@@ -1,14 +1,32 @@
+function duplicates(values) {
+  const seen=new Set(), repeated=new Set();
+  for(const value of values){
+    if(seen.has(value))repeated.add(value);
+    seen.add(value);
+  }
+  return repeated;
+}
+
 // The restored row has its own local ID. Keep the source reference on every screen.
 export function cycleLabels(cycles) {
-  const seen=new Set(), repeated=new Set();
-  for(const cycle of cycles){
-    const code=(cycle.source || cycle.id)?.slice(0,8);
-    if(seen.has(code))repeated.add(code);
-    seen.add(code);
-  }
+  const repeated=duplicates(cycles.map(c=>(c.source || c.id)?.slice(0,8)));
   return cycles.map(cycle=>{
     const source=cycle.source || cycle.id;
     const short=source?.slice(0,8);
     return [cycle.year,repeated.has(short)?source:short,cycle.name].filter(Boolean).join(' · ');
+  });
+}
+
+export function originalLabels(files) {
+  const labels=files.map(f=>{
+    const activities=f.kind==='journey_evidence' && f.links?.length ? ' · Jornada '+f.links.join(', ') : '';
+    return 'Baixar '+f.name+' · versão '+f.revision+activities;
+  });
+  const repeated=duplicates(labels);
+  const codes=files.map(f=>f.id.slice(0,8));
+  const collisions=duplicates(codes);
+  return labels.map((label,i)=>{
+    if(!repeated.has(label))return label;
+    return label+' · '+(collisions.has(codes[i]) ? files[i].entry : codes[i]);
   });
 }
