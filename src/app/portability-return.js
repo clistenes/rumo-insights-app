@@ -1,6 +1,6 @@
 'use client';
 
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useEffectEvent,useRef,useState} from 'react';
 import {request as demoRequest} from './demo-request';
 import {useDeadline} from './use-deadline';
 import {usePortabilityDownload} from './use-portability-download';
@@ -14,6 +14,11 @@ export default function PortabilityReturn({request=demoRequest,base,profile,org,
   </details>;
 }
 
+function pendingCycles(preview,history) {
+  const sources=new Set(history.map(row=>row.source));
+  return new Set(preview?.cycles.filter(c=>!c.exists && !sources.has(c.source)));
+}
+
 function History({request,base,profile,path,canRestore}) {
   const [history,setHistory]=useState([]);
   const [file,setFile]=useState(null);
@@ -24,6 +29,7 @@ function History({request,base,profile,path,canRestore}) {
   const {download,downloading,cancel}=usePortabilityDownload(request,base,profile);
   const busy=uploading || downloading;
   const [message,setMessage]=useState('');
+  const [historyError,setHistoryError]=useState('');
   const [revision,setRevision]=useState(0);
   const checkButton=useRef(null);
   const confirmButton=useRef(null);
@@ -33,12 +39,36 @@ function History({request,base,profile,path,canRestore}) {
     setMessage('O prazo da prévia terminou. Confira o pacote novamente.');
   },[]);
   useDeadline(!busy && preview?.expires,expire);
+  const refreshHistory=useEffectEvent(rows=>{
+    if(selected && !rows.some(row=>row.id===selected)){
+      cancel();
+      setSelected('');
+      setView(null);
+    }
+    if(preview && document.activeElement===confirmButton.current && !pendingCycles(preview,rows).size)
+      checkButton.current?.focus();
+    setHistory(rows);
+  });
   useEffect(()=>{
-    const c=new AbortController();
-    request(base,profile,path+'/history',{signal:c.signal}).then(setHistory).catch(e=>{
-      if(!c.signal.aborted)setMessage(e.message);
-    });
-    return ()=>c.abort();
+    let current;
+    async function load(){
+      current?.abort();
+      const c=new AbortController();
+      current=c;
+      try{
+        const rows=await request(base,profile,path+'/history',{signal:c.signal});
+        if(c.signal.aborted)return;
+        refreshHistory(rows);
+        setHistoryError('');
+      }catch(e){
+        if(c.signal.aborted)return;
+        if([401,403,404].includes(e.status))refreshHistory([]);
+        setHistoryError(e.message);
+      }
+    }
+    load();
+    window.addEventListener('focus',load);
+    return ()=>{current.abort();window.removeEventListener('focus',load);};
   },[base,profile,path,revision,request]);
   useEffect(()=>{
     if(!selected)return;
@@ -72,6 +102,7 @@ function History({request,base,profile,path,canRestore}) {
   const cycle=view?.cycle;
   const snapshot=cycle?.snapshot;
   const previewLabels=cycleLabels(preview?.cycles || []);
+  const pending=pendingCycles(preview,history);
   const historyLabels=cycleLabels(history);
   const fileLabels=originalLabels(cycle?.files || []);
   return <>
@@ -79,10 +110,12 @@ function History({request,base,profile,path,canRestore}) {
       onChange={e=>{setFile(e.target.files[0] || null);setPreview(null);setMessage('');}}/></label>
     <button ref={checkButton} type="button" disabled={busy || !file} onClick={()=>upload(false)}>Conferir pacote</button>
     {preview && <section><h4>Prévia da recuperação</h4>
-      <ul>{preview.cycles.map((c,i)=><li key={c.source || i} title={c.source}>{previewLabels[i]} · {c.originals} arquivo(s) · {c.exists?'Já existe':'Disponível para recuperar'}</li>)}</ul>
+      <ul>{preview.cycles.map((c,i)=><li key={c.source || i} title={c.source}>{previewLabels[i]} · {c.originals} arquivo(s) · {pending.has(c)?'Disponível para recuperar':'Já existe'}</li>)}</ul>
+      {pending.size<preview.added && <p role="status">O histórico mudou desde a prévia. {pending.size ? 'Ciclos disponíveis para recuperar: '+pending.size+'.' : 'Todos os ciclos já existem.'}</p>}
       {preview.expires && <p>Prévia válida até {new Date(preview.expires).toLocaleTimeString('pt-BR')}.</p>}
-      <button ref={confirmButton} type="button" disabled={busy || !preview.added} onClick={()=>upload(true)}>Confirmar recuperação</button></section>}</>}
+      <button ref={confirmButton} type="button" disabled={busy || !pending.size} onClick={()=>upload(true)}>Confirmar recuperação</button></section>}</>}
     {message && <p role="status">{message}</p>}
+    {historyError && <p role="alert">{historyError}</p>}
     {history.length>0 && <label>Ciclo recuperado <select value={selected} onChange={e=>{cancel();setSelected(e.target.value);setView(null);}}>
       <option value="">Selecione</option>{history.map((c,i)=><option key={c.id} value={c.id}>{historyLabels[i]}</option>)}</select></label>}
     {cycle && <section><h4>{cycle.name}</h4>
