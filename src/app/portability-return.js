@@ -3,13 +3,14 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {request as demoRequest} from './demo-request';
 import {useDeadline} from './use-deadline';
+import {usePortabilityDownload} from './use-portability-download';
 import {cycleLabels} from './portability-labels';
 
 export default function PortabilityReturn({request=demoRequest,base,profile,org,canRestore=true}) {
   const [opened,setOpened]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpened(e.currentTarget.open);}}>
     <summary>Recuperar histórico da empresa</summary>
-    {opened && <History key={String(canRestore)} canRestore={canRestore} request={request} base={base} profile={profile} path={'/organizations/'+org+'/portability'}/>}
+    {opened && <History key={org+':'+canRestore} canRestore={canRestore} request={request} base={base} profile={profile} path={'/organizations/'+org+'/portability'}/>}
   </details>;
 }
 
@@ -19,7 +20,9 @@ function History({request,base,profile,path,canRestore}) {
   const [preview,setPreview]=useState(null);
   const [selected,setSelected]=useState('');
   const [view,setView]=useState(null);
-  const [busy,setBusy]=useState(false);
+  const [uploading,setUploading]=useState(false);
+  const {download,downloading,cancel}=usePortabilityDownload(request,base,profile);
+  const busy=uploading || downloading;
   const [message,setMessage]=useState('');
   const [revision,setRevision]=useState(0);
   const checkButton=useRef(null);
@@ -46,7 +49,7 @@ function History({request,base,profile,path,canRestore}) {
     return ()=>c.abort();
   },[base,profile,path,selected,request]);
   async function upload(confirm) {
-    setBusy(true);setMessage('');
+    setUploading(true);setMessage('');
     if(!confirm)setPreview(null);
     try{
       const result=await request(base,profile,path+(confirm?'/restore/'+preview.id:'/preview'),{method:'POST',body:file});
@@ -59,15 +62,12 @@ function History({request,base,profile,path,canRestore}) {
         setPreview(null);
         setMessage('A prévia está indisponível. Confira o pacote novamente.');
       }else setMessage(e.message);
-    }finally{setBusy(false);}
+    }finally{setUploading(false);}
   }
-  async function download(f){
-    setBusy(true);
+  async function downloadOriginal(button,f){
     try{
-      const data=await request(base,profile,path+'/history/'+selected+'/'+view.originals[f.entry],{binary:true});
-      const href=URL.createObjectURL(data),a=document.createElement('a');
-      a.href=href;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(href),2000);
-    }catch(e){setMessage(e.message);}finally{setBusy(false);}
+      await download(button,path+'/history/'+selected+'/'+view.originals[f.entry],f.name);
+    }catch(e){setMessage(e.message);}
   }
   const cycle=view?.cycle;
   const snapshot=cycle?.snapshot;
@@ -82,7 +82,7 @@ function History({request,base,profile,path,canRestore}) {
       {preview.expires && <p>Prévia válida até {new Date(preview.expires).toLocaleTimeString('pt-BR')}.</p>}
       <button ref={confirmButton} type="button" disabled={busy || !preview.added} onClick={()=>upload(true)}>Confirmar recuperação</button></section>}</>}
     {message && <p role="status">{message}</p>}
-    {history.length>0 && <label>Ciclo recuperado <select value={selected} onChange={e=>{setSelected(e.target.value);setView(null);}}>
+    {history.length>0 && <label>Ciclo recuperado <select value={selected} onChange={e=>{cancel();setSelected(e.target.value);setView(null);}}>
       <option value="">Selecione</option>{history.map((c,i)=><option key={c.id} value={c.id}>{historyLabels[i]}</option>)}</select></label>}
     {cycle && <section><h4>{cycle.name}</h4>
       <p style={{overflowWrap:'anywhere'}}>Ciclo de origem · {cycle.year} · {cycle.id}</p>
@@ -94,7 +94,7 @@ function History({request,base,profile,path,canRestore}) {
         {scope.risks?.map(r=><p key={r.name}>{r.name} · {r.level} · probabilidade {r.probability} × severidade {r.severity}</p>)}
       </details>)}
       {cycle.files.length>0 && <><h5>Originais recuperados</h5><ul>{cycle.files.map(f=><li key={f.entry}>
-        <button type="button" disabled={busy} onClick={()=>download(f)}>{f.name} · versão {f.revision}</button>
+        <button type="button" disabled={busy} onClick={e=>downloadOriginal(e.currentTarget,f)}>{f.name} · versão {f.revision}</button>
         {' · '+f.author}</li>)}</ul></>}
     </section>}
   </>;

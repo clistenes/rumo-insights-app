@@ -4,13 +4,14 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import PortabilityReturn from './portability-return';
 import {cycleLabels} from './portability-labels';
 import {useDeadline} from './use-deadline';
+import {usePortabilityDownload} from './use-portability-download';
 import {request as demoRequest} from './demo-request';
 
 export default function PortabilityPanel({request=demoRequest,base,profile,org,canRestore=true}) {
   const [open,setOpen]=useState(false);
   return <><details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Exportar documentação e histórico</summary>
-    {open && <ExportForm request={request} base={base} profile={profile} org={org}/>}
+    {open && <ExportForm key={org} request={request} base={base} profile={profile} org={org}/>}
   </details><PortabilityReturn request={request} canRestore={canRestore} base={base} profile={profile} org={org}/></>;
 }
 
@@ -20,7 +21,9 @@ function ExportForm({request,base,profile,org}) {
   const [all,setAll]=useState(false);
   const [selected,setSelected]=useState([]);
   const [ticket,setTicket]=useState(null);
-  const [busy,setBusy]=useState(false);
+  const [issuing,setIssuing]=useState(false);
+  const {download,downloading}=usePortabilityDownload(request,base,profile);
+  const busy=issuing || downloading;
   const [message,setMessage]=useState('');
   const prepareButton=useRef(null);
   const downloadButton=useRef(null);
@@ -38,25 +41,21 @@ function ExportForm({request,base,profile,org}) {
     return ()=>controller.abort();
   },[base,profile,path,request]);
   async function issue(e) {
-    e.preventDefault();setBusy(true);setMessage('');setTicket(null);
+    e.preventDefault();setIssuing(true);setMessage('');setTicket(null);
     try {
       setTicket(await request(base,profile,path,{method:'POST',body:{all,cycles:all?[]:selected}}));
-    } catch(error){setMessage(error.message);}finally{setBusy(false);}
+    } catch(error){setMessage(error.message);}finally{setIssuing(false);}
   }
-  async function download() {
-    setBusy(true);setMessage('');
+  async function downloadArchive(event) {
+    setMessage('');
     try {
-      const data=await request(base,profile,path+'/'+ticket.id+'/archive',{binary:true});
-      const url=URL.createObjectURL(data);
-      const a=document.createElement('a');
-      a.download='historico-'+org+'.zip';a.href=url;a.click();
-      window.setTimeout(()=>URL.revokeObjectURL(url),2000);
+      await download(event.currentTarget,path+'/'+ticket.id+'/archive','historico-'+org+'.zip');
     }catch(error){
       if(error.status===404){
         setTicket(null);
         setMessage('O pedido está indisponível. Prepare uma nova exportação.');
       }else setMessage(error.message);
-    }finally{setBusy(false);}
+    }
   }
   const labels=cycleLabels(cycles || []);
   return <>
@@ -72,7 +71,7 @@ function ExportForm({request,base,profile,org}) {
       <button ref={prepareButton} disabled={busy || (!all && !selected.length)}>Preparar exportação</button>
     </form>}
     {ticket && <><p>{ticket.count} ciclo(s). Download disponível até {new Date(ticket.expires).toLocaleTimeString('pt-BR')}.</p>
-      <button ref={downloadButton} type="button" disabled={busy} onClick={download}>Baixar histórico em ZIP</button></>}
+      <button ref={downloadButton} type="button" disabled={busy} onClick={downloadArchive}>Baixar histórico em ZIP</button></>}
     {message && <p role="alert">{message}</p>}
   </>;
 }
