@@ -34,6 +34,15 @@ function History({request,base,profile,path,canRestore}) {
   const [revision,setRevision]=useState(0);
   const checkButton=useRef(null);
   const confirmButton=useRef(null);
+  const status=useRef(null);
+  const returnFocus=useRef(null);
+  useEffect(()=>{
+    const target=returnFocus.current;
+    if(uploading || !target)return;
+    returnFocus.current=null;
+    // Leave the user's focus alone if they moved while the ZIP was being checked.
+    if(document.activeElement===document.body)target.current?.focus();
+  },[uploading,message]);
   const expire=useCallback(()=>{
     if(document.activeElement===confirmButton.current)checkButton.current?.focus();
     setPreview(null);
@@ -80,16 +89,19 @@ function History({request,base,profile,path,canRestore}) {
     return ()=>c.abort();
   },[base,profile,path,selected,request]);
   async function upload(confirm) {
+    const focused=confirm && document.activeElement===confirmButton.current;
     setUploading(true);setMessage('');
     if(!confirm)setPreview(null);
     try{
       const result=await request(base,profile,path+(confirm?'/restore/'+preview.id:'/preview'),{method:'POST',body:file});
       if(confirm){
+        if(focused)returnFocus.current=status;
         setPreview(null);setMessage('Ciclos recuperados: '+result.added+'. Já existentes: '+result.skipped+'.');
         setRevision(v=>v+1);
       }else setPreview(result);
     }catch(e){
       if(confirm && e.status===404){
+        if(focused)returnFocus.current=checkButton;
         setPreview(null);
         setMessage('A prévia está indisponível. Confira o pacote novamente.');
       }else setMessage(e.message);
@@ -115,7 +127,7 @@ function History({request,base,profile,path,canRestore}) {
       {pending.size<preview.added && <p role="status">O histórico mudou desde a prévia. {pending.size ? 'Ciclos disponíveis para recuperar: '+pending.size+'.' : 'Todos os ciclos já existem.'}</p>}
       {preview.expires && <p>Prévia válida até {new Date(preview.expires).toLocaleTimeString('pt-BR')}.</p>}
       <button ref={confirmButton} type="button" disabled={busy || !pending.size} onClick={()=>upload(true)}>Confirmar recuperação</button></section>}</>}
-    {message && <p role="status">{message}</p>}
+    {message && <p role="status" tabIndex={-1} ref={status}>{message}</p>}
     {historyError && <p role="alert">{historyError}</p>}
     {history.length>0 && <label>Ciclo recuperado <select value={selected} onChange={e=>{cancel();setSelected(e.target.value);setView(null);}}>
       <option value="">Selecione</option>{history.map((c,i)=><option key={c.id} value={c.id}>{historyLabels[i]}</option>)}</select></label>}
