@@ -2,7 +2,7 @@
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import PortabilityReturn from './portability-return';
-import {cycleLabels} from './portability-labels';
+import {cycleLabels} from './portability-labels.mjs';
 import {useDeadline} from './use-deadline';
 import {usePortabilityDownload} from './use-portability-download';
 import {request as demoRequest} from './demo-request';

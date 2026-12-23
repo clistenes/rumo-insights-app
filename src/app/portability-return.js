@@ -4,7 +4,7 @@ import {useCallback,useEffect,useEffectEvent,useRef,useState} from 'react';
 import {request as demoRequest} from './demo-request';
 import {useDeadline} from './use-deadline';
 import {usePortabilityDownload} from './use-portability-download';
-import {cycleLabels,originalLabels} from './portability-labels';
+import {cycleLabels,originalLabels} from './portability-labels.mjs';
 import styles from './portability.module.css';
 
 export default function PortabilityReturn({request=demoRequest,base,profile,org,canRestore=true}) {

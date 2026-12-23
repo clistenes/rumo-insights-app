@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {cycleLabels, originalLabels} from './portability-labels.js';
+import {cycleLabels, originalLabels} from './portability-labels.mjs';
 
 test('o histórico mantém a referência de origem mesmo com outro código local', () => {
   const cycle = {id:'12345678-abcd', name:'Avaliação', year:2026};
