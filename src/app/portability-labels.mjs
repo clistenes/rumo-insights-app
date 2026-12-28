@@ -17,10 +17,19 @@ export function cycleLabels(cycles) {
   });
 }
 
-export function originalLabels(files) {
+export function originalLabels(files, executions = []) {
+  const scopes = new Map();
+  if (Array.isArray(executions)) {
+    for (const row of executions) {
+      if (typeof row?.scope === 'string' && row.scope.trim()) {
+        scopes.set([row.measure, row.execution, row.revision].join('/'), row.scope);
+      }
+    }
+  }
   const labels=files.map(f=>{
     const activities=f.kind==='journey_evidence' && f.links?.length ? ' · Jornada '+f.links.join(', ') : '';
-    return 'Baixar '+f.name+' · versão '+f.revision+activities;
+    const scope=f.kind==='execution_evidence' && scopes.get([f.links?.[0], f.id, f.revision].join('/'));
+    return 'Baixar '+f.name+' · versão '+f.revision+activities+(scope?' · Execução · '+scope:'');
   });
   const repeated=duplicates(labels);
   const codes=files.map(f=>f.id.slice(0,8));

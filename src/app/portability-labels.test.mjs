@@ -27,3 +27,17 @@ test('documentos não apresentam os códigos de fontes como atividades da Jornad
   const file = {id:'12345678-abcd', name:'plano.pdf', kind:'plan', revision:2, links:['98765432']};
   assert.deepEqual(originalLabels([file]), ['Baixar plano.pdf · versão 2']);
 });
+
+test('cada comprovante usa a abrangência da medida, execução e revisão exportadas', () => {
+  const proof = {id:'abc', name:'comprovante.txt', kind:'execution_evidence', revision:2, links:['medida-a']};
+  const rows = [
+    {measure:'medida-a', execution:'abc', revision:2, scope:'Atendimento'},
+    {measure:'medida-b', execution:'abc', revision:2, scope:'Oficina'},
+  ];
+  assert.deepEqual(originalLabels([proof, {...proof, links:['medida-b']}], rows), [
+    'Baixar comprovante.txt · versão 2 · Execução · Atendimento',
+    'Baixar comprovante.txt · versão 2 · Execução · Oficina',
+  ]);
+  assert.deepEqual(originalLabels([{...proof, revision:1}], rows), ['Baixar comprovante.txt · versão 1']);
+  assert.deepEqual(originalLabels([proof]), ['Baixar comprovante.txt · versão 2']);
+});

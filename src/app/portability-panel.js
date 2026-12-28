@@ -28,6 +28,12 @@ function ExportForm({request,base,profile,org}) {
   const [message,setMessage]=useState('');
   const prepareButton=useRef(null);
   const downloadButton=useRef(null);
+  const returnToPrepare=useRef(false);
+  useEffect(()=>{
+    if(busy || !returnToPrepare.current)return;
+    returnToPrepare.current=false;
+    if(document.activeElement===document.body)prepareButton.current?.focus();
+  },[busy,ticket]);
   const expire=useCallback(()=>{
     if(document.activeElement===downloadButton.current)prepareButton.current?.focus();
     setTicket(null);
@@ -48,11 +54,13 @@ function ExportForm({request,base,profile,org}) {
     } catch(error){setMessage(error.message);}finally{setIssuing(false);}
   }
   async function downloadArchive(event) {
+    const focused=document.activeElement===event.currentTarget;
     setMessage('');
     try {
       await download(event.currentTarget,path+'/'+ticket.id+'/archive','historico-'+org+'.zip');
     }catch(error){
       if(error.status===404){
+        returnToPrepare.current=focused;
         setTicket(null);
         setMessage('O pedido está indisponível. Prepare uma nova exportação.');
       }else setMessage(error.message);

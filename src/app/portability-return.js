@@ -5,6 +5,7 @@ import {request as demoRequest} from './demo-request';
 import {useDeadline} from './use-deadline';
 import {usePortabilityDownload} from './use-portability-download';
 import {cycleLabels,originalLabels} from './portability-labels.mjs';
+import {PlanCounts} from './plan-project';
 import styles from './portability.module.css';
 
 export default function PortabilityReturn({request=demoRequest,base,profile,org,canRestore=true}) {
@@ -55,7 +56,7 @@ function History({request,base,profile,path,canRestore}) {
       setSelected('');
       setView(null);
     }
-    if(preview && document.activeElement===confirmButton.current && !pendingCycles(preview,rows).size)
+    if(preview && !preview.receiptMissing && document.activeElement===confirmButton.current && !pendingCycles(preview,rows).size)
       checkButton.current?.focus();
     setHistory(rows);
   });
@@ -104,6 +105,11 @@ function History({request,base,profile,path,canRestore}) {
         if(focused)returnFocus.current=checkButton;
         setPreview(null);
         setMessage('A prévia está indisponível. Confira o pacote novamente.');
+      }else if(confirm && (!e.status || e.status===408 || e.status>=500)){
+        // The server may already have saved the cycles. Retry the same preview to obtain its counts.
+        setPreview(current=>current && {...current,receiptMissing:true});
+        if(focused)returnFocus.current=confirmButton;
+        setMessage('Não foi possível confirmar o resultado do envio. Repita a confirmação para consultar o resultado.');
       }else setMessage(e.message);
     }finally{setUploading(false);}
   }
@@ -117,7 +123,7 @@ function History({request,base,profile,path,canRestore}) {
   const previewLabels=cycleLabels(preview?.cycles || []);
   const pending=pendingCycles(preview,history);
   const historyLabels=cycleLabels(history);
-  const fileLabels=originalLabels(cycle?.files || []);
+  const fileLabels=originalLabels(cycle?.files || [],snapshot?.executions);
   return <>
     {canRestore && <><label>Pacote de portabilidade <input type="file" accept=".zip,application/zip" disabled={busy}
       onChange={e=>{setFile(e.target.files[0] || null);setPreview(null);setMessage('');}}/></label>
@@ -126,7 +132,8 @@ function History({request,base,profile,path,canRestore}) {
       <ul>{preview.cycles.map((c,i)=><li key={c.source || i} title={c.source}>{previewLabels[i]} · {c.originals} arquivo(s) · {pending.has(c)?'Disponível para recuperar':'Já existe'}</li>)}</ul>
       {pending.size<preview.added && <p role="status">O histórico mudou desde a prévia. {pending.size ? 'Ciclos disponíveis para recuperar: '+pending.size+'.' : 'Todos os ciclos já existem.'}</p>}
       {preview.expires && <p>Prévia válida até {new Date(preview.expires).toLocaleTimeString('pt-BR')}.</p>}
-      <button ref={confirmButton} type="button" disabled={busy || !pending.size} onClick={()=>upload(true)}>Confirmar recuperação</button></section>}</>}
+      <button ref={confirmButton} type="button" disabled={busy || (!pending.size && !preview.receiptMissing)} onClick={()=>upload(true)}>
+        {preview.receiptMissing?'Repetir confirmação':'Confirmar recuperação'}</button></section>}</>}
     {message && <p role="status" tabIndex={-1} ref={status}>{message}</p>}
     {historyError && <p role="alert">{historyError}</p>}
     {history.length>0 && <label>Ciclo recuperado <select value={selected} onChange={e=>{cancel();setSelected(e.target.value);setView(null);}}>
@@ -135,7 +142,9 @@ function History({request,base,profile,path,canRestore}) {
       <p>Ciclo de origem · {cycle.year} · {cycle.id}</p>
       <p>{snapshot.instrument} · {snapshot.instrumentVersion}{snapshot.method && ' · '+snapshot.method}</p>
       {snapshot.participation && <p>Participação registrada · {snapshot.participation.completed} questionários concluídos · {snapshot.participation.eligible ?? '—'} elegíveis</p>}
-      {snapshot.plan && <p>Plano de ação · {snapshot.plan.measures} medidas · {snapshot.plan.completed} de {snapshot.plan.executions} execuções concluídas</p>}
+      {snapshot.plan && <section><h5>Plano de ação na exportação</h5>
+        <PlanCounts counts={{...snapshot.plan,pendingProof:snapshot.plan.pending_proof ?? snapshot.plan.pendingProof}}/>
+      </section>}
       {cycle.assessment?.scopes?.map(scope=><details key={scope.id || 'company'}><summary>{scope.name} · {scope.base} respostas válidas</summary>
         {scope.indicators?.map(i=><p key={i.id}>{i.name} · {i.class} · {i.unfavorablePercent}% desfavoráveis</p>)}
         {scope.risks?.map(r=><p key={r.name}>{r.name} · {r.level} · probabilidade {r.probability} × severidade {r.severity}</p>)}

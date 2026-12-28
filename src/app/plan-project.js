@@ -19,7 +19,8 @@ function executionSummary(rows) {
 export function PlanCounts({ counts }) {
   if (!counts) return null;
   return <p>Medidas · {counts.measures} · Execuções · {counts.executions} · Concluídas · {counts.completed}
-    {' · '}Atrasadas · {counts.overdue} · Evidência pendente · {counts.pendingProof}</p>;
+    {counts.overdue!=null && <> · Atrasadas · {counts.overdue}</>}
+    {counts.pendingProof!=null && <> · Evidência pendente · {counts.pendingProof}</>}</p>;
 }
 
 export default function PlanProject({access,onChange,decisions,exportRoute,editable=true}) {
