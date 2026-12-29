@@ -1,6 +1,7 @@
 'use client';
 
 import CyclePicker from './cycle-picker';
+import ComparisonReports from './comparison-reports';
 import { useEffect, useRef, useState } from 'react';
 import { request as demoRequest } from './demo-request';
 
@@ -70,7 +71,9 @@ function Pair({ request,base,profile,path }){
       </form></details>}
       {view.history.length>0 && <details><summary>Histórico de comparabilidade</summary>{view.history.map((r) =>
         <p key={r.revision}>Revisão {r.revision} · {r.compatible?'Comparáveis':'Incompatíveis'} · {r.author}<br/>{r.rationale}</p>)}</details>}
-      {view.metrics.length>0 && <Metrics rows={view.metrics}/>}
+      {view.metrics.length>0 && <><Metrics rows={view.metrics}/>
+        <ComparisonReports key={view.basis} view={view} request={request} base={base} profile={profile} path={path}/>
+      </>}
     </>}
   </section>;
 }

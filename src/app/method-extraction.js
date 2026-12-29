@@ -31,7 +31,7 @@ function appendLines(definition, lines) {
   return {...definition, items, dimensions};
 }
 
-export default function MethodExtraction({proposal, kind, access, definition, setDefinition}) {
+export default function MethodExtraction({individual,proposal, kind, access, definition, setDefinition}) {
   const [lines, setLines] = useState([]);
   const [start, setStart] = useState(1);
   const [next, setNext] = useState(null);
@@ -79,7 +79,7 @@ export default function MethodExtraction({proposal, kind, access, definition, se
 
   return <section>
     {busy ? <button type="button" onClick={() => {current.current.abort(); setBusy(false);}}>Cancelar análise do {source}</button>
-      : !lines.length && start && <button type="button" onClick={analyze}>Analisar {source} com IA local · linha {start}</button>}
+      : !lines.length && start && <button type="button" onClick={analyze}>Analisar {source} com {individual?'regras locais':'IA local'} · linha {start}</button>}
     <p role="status">{busy ? 'Analisando o ' + source + '…' : message}</p>
     {lines.length > 0 && <>
       <p>{manual ? 'Cada critério será anexado à referência da última dimensão. Confira a fórmula no manual.'

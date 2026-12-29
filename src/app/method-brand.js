@@ -3,13 +3,13 @@
 import {useEffect,useState} from 'react';
 import {request as demoRequest} from './demo-request';
 
-export default function MethodBrand({base,profile,request=demoRequest}){
+export default function MethodBrand({base,profile,request=demoRequest,partner}){
   const [open,setOpen]=useState(false);
   return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
-    <summary>Identidade do Método FAROL por contrato</summary>{open && <Terms request={request} base={base} profile={profile}/>}
+    <summary>{partner?'Configurar identidade da parceira':'Identidade do Método FAROL por contrato'}</summary>{open && <Terms request={request} base={base} profile={profile} partner={partner}/>}
   </details>;
 }
-function Terms({base,profile,request}){
+function Terms({base,profile,request,partner}){
   const [parties,setParties]=useState([]),[selected,setSelected]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[version,setVersion]=useState(0);
   const path='/commercial/method-brand';
   useEffect(()=>{
@@ -17,7 +17,7 @@ function Terms({base,profile,request}){
       .catch(e=>{if(!c.signal.aborted){setParties([]);setMessage(e.message);}});
     return ()=>c.abort();
   },[base,profile,version,request]);
-  const party=parties.find(p=>p.id===selected),term=party?.history[0];
+  const party=parties.find(p=>p.id===(partner || selected)),term=party?.history[0];
   async function save(e){
     e.preventDefault();setBusy(true);const f=new FormData(e.currentTarget);
     try{
@@ -26,8 +26,8 @@ function Terms({base,profile,request}){
       setMessage('Condição contratual registrada.');setVersion(v=>v+1);
     }catch(e){setMessage(e.message);}finally{setBusy(false);}
   }
-  return <><label>Parte contratante <select value={selected} onChange={e=>{setSelected(e.target.value);setMessage('');}}>
-    <option value="">Selecione</option>{parties.map(p=><option key={p.id} value={p.id}>{p.name} · {p.kind==='partner'?'Parceira':'Cliente direta'}</option>)}</select></label>
+  return <>{!partner && <label>Parte contratante <select value={selected} onChange={e=>{setSelected(e.target.value);setMessage('');}}>
+    <option value="">Selecione</option>{parties.map(p=><option key={p.id} value={p.id}>{p.name} · {p.kind==='partner'?'Parceira':'Cliente direta'}</option>)}</select></label>}
     {party && <><form key={party.id+':'+(term?.revision || 0)} onSubmit={save}>
       <label>Referência contratual <input name="reference" defaultValue={term?.reference} maxLength={150} required/></label>
       <label>Início da vigência <input type="date" name="starts" defaultValue={term?.starts} required/></label>

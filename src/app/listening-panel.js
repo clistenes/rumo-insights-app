@@ -125,6 +125,7 @@ function DraftSuggestion({ row, busy, request, base, profile, path, apply }) {
   }
 
   return <div>
+    {profile.individual && <p>A IA local recebe apenas categorias coletivas que atingiram a base mínima. Confira o sentido das menções antes de incorporar o rascunho. A publicação exige revisão e liberação.</p>}
     {!running && !suggestion && <button type="button" disabled={busy} onClick={prepare}>Preparar rascunho com IA local</button>}
     <p role="status">{running ? 'Analisando os registros do tema…' : message}</p>
     {suggestion && <>

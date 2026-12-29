@@ -2,15 +2,17 @@
 
 import {useEffect,useState} from 'react';
 import {request as demoRequest} from './demo-request';
+import CompanyProfile from './company-profile';
 
 const names={unit:'Unidade',sector:'Setor',job:'Função',group:'Grupo de exposição'};
 
 export default function StructurePanel({request=demoRequest,base,profile,org}) {
   const [open,setOpen]=useState(false);
-  return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
+  return <>{request!==demoRequest && <CompanyProfile base={base} org={org}/>}
+  <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Estrutura e população da empresa</summary>
     {open && <Catalog request={request} base={base} profile={profile} path={'/organizations/'+org+'/structure'}/>}
-  </details>;
+  </details></>;
 }
 function Catalog({request,base,profile,path}) {
   const [view,setView]=useState(null),[edit,setEdit]=useState(null),[history,setHistory]=useState(null);

@@ -1,6 +1,7 @@
 'use client';
 
 import {useMemo,useRef,useState} from 'react';
+import {TechnicalRequests} from './technical-access';
 import {HelpAdmin,HelpPanel} from './help-panel';
 import ModuleDesk,{CompanyModules,ModulePanels} from './module-menu';
 import {EditionAdmin} from './journey-editions';
@@ -14,6 +15,45 @@ import CycleRequests from './cycle-requests';
 import CapacityPanel from './capacity-panel';
 import {ContractNotice,SignedDownloads} from './contract-access';
 import {individualAPI,individualJSON,useRecord} from './individual-request';
+
+function partnerPeriod(term){
+  return term.starts && term.ends?term.starts.split('-').reverse().join('/')+' a '+term.ends.split('-').reverse().join('/'):'Vigência não registrada';
+}
+
+function PartnerDesk({base,profile,version}){
+  const [selected,setSelected]=useState('');
+  const {data,message}=useRecord(base,'/auth/commercial/help-partners',version);
+  if(!data)return <p role="status">{message || 'Consultando parceiras…'}</p>;
+  const partner=data.find(p=>p.id===selected);
+  const brand=partner?.brand;
+  return <>
+    <details><summary>Ficha da parceira</summary>
+      {!data.length?<p>Nenhuma parceira cadastrada.</p>:<label>Consultoria parceira
+        <select value={partner?.id || ''} onChange={e=>setSelected(e.target.value)}>
+          <option value="">Selecione uma parceira</option>
+          {data.map(p=><option key={p.id} value={p.id}>{p.name} · {p.document || p.id.slice(0,8)}</option>)}
+        </select>
+      </label>}
+      {partner && <article key={partner.id} style={{overflowWrap:'anywhere'}}>
+        <h4>{partner.name}</h4>
+        {partner.document && <p>Documento · {partner.document}</p>}
+        <p>Identificador da parceira · {partner.id}</p>
+        <h5>Carteira e equipe</h5>
+        <p>Empresas na carteira · {partner.portfolio.clients} no total, {partner.portfolio.private} com marca própria e {partner.portfolio.clients-partner.portfolio.private} com marca Rumo.</p>
+        <p>Consultoria · {partner.team.assigned} de {partner.team.consultants} pessoas com perfil ativo têm atribuição em pelo menos uma empresa.</p>
+        <h5>Contratos de capacidade da parceira</h5>
+        {partner.contracts.length?<ul>{partner.contracts.map(c=><li key={c.reference}>{c.reference}{c.plan && ' · '+c.plan} · {partnerPeriod(c)}</li>)}</ul>:
+          <p>Nenhum contrato de capacidade registrado para a parceira.</p>}
+        <h5>Última condição registrada para a marca</h5>
+        {brand?<p>{brand.reference} · revisão {brand.revision} · {partnerPeriod(brand)}. Exibição do Método FAROL na marca Rumo · {brand.showRumo?'sim':'não'}. Na marca própria · {brand.showPrivate?'sim':'não'}.</p>:
+          <p>Nenhuma condição de marca registrada.</p>}
+        <MethodBrand base={base} profile={profile} request={individualAPI} partner={partner.id}/>
+        <HelpAdmin base={base} profile={profile} organizations={[partner]} request={individualAPI} partner={partner}/>
+      </article>}
+    </details>
+    <HelpAdmin base={base} profile={profile} organizations={data} request={individualAPI}/>
+  </>;
+}
 
 export default function IndividualCommercial({base,grants}){
   const [open,setOpen]=useState(false),[choice,setChoice]=useState('');
@@ -54,7 +94,8 @@ function CommercialDesk({base,admin}){
     <SellerCatalog base={base} profile={profile} request={individualAPI}/><CycleRequests base={base} profile={profile} request={individualAPI}/>
     {admin && <EditionAdmin base={base} profile={profile} request={individualAPI}/>}
     {admin && <MethodBrand base={base} profile={profile} request={individualAPI}/>}
-    {admin && data && <HelpAdmin base={base} profile={profile} organizations={data} request={individualAPI}/>}
+    {admin && data && <TechnicalRequests base={base} companies={data}/>}
+    {admin && <PartnerDesk base={base} profile={profile} version={version}/>}
     {admin && data && <ModuleDesk base={base} profile={profile} organizations={data} request={individualAPI}/>}
     {data && <CapacityPanel base={base} profile={profile} organizations={data} request={individualAPI}/>}
   </>;

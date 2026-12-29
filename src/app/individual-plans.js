@@ -5,11 +5,13 @@ import {useCallback,useState} from 'react';
 import {useRecord,individualJSON} from './individual-request';
 import PlanProject from './plan-project';
 import PreventiveMeasures from './preventive-measures';
+import PlanOpinions from './plan-opinions';
 
-export function IndividualProject({base,path,sourcePath,editable,onChange}){
+export function IndividualProject({base,path,sourcePath,editable,onChange,target}){
   const access=useCallback((route,options)=>individualJSON(base,route==='/preliminary'?sourcePath:path+route,options),[base,path,sourcePath]);
-  return <PlanProject access={access} editable={editable} onChange={onChange}
-    decisions={refresh=><PreventiveMeasures access={access} showPreliminary={Boolean(sourcePath)} editable={editable} poll refresh={refresh}/>}/>;
+  return <PlanProject target={target} access={access} editable={editable} onChange={onChange}
+    decisions={refresh=><PreventiveMeasures access={access} showPreliminary={Boolean(sourcePath)} editable={editable} poll refresh={refresh}
+      opinions={(preliminary,changed)=><PlanOpinions base={base} path={path+'/opinions'} editable={editable} preliminary={preliminary} refresh={changed}/>}/>}/>;
 }
 export default function IndividualPlans({base,grants}){
   const companies=grants.filter(g=>g.role==='plan_member' && !grants.some(a=>a.role==='client_admin' && a.organization===g.organization));

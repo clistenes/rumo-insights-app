@@ -1,12 +1,18 @@
 'use client';
 
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {individualJSON,useRecord} from './individual-request';
 import {overlapInPeriodAndSectors} from './cycle-overlap.mjs';
 import PreparationFields,{cycleFields} from './cycle-preparation';
 
 export default function IndividualCycleDraft({base,path,created,selectedID,version}){
-  const {data}=useRecord(base,path,version);
+  const [refresh,setRefresh]=useState(0);
+  useEffect(()=>{
+    const update=()=>setRefresh(v=>v+1);
+    window.addEventListener('rumo-company-changed',update);
+    return ()=>window.removeEventListener('rumo-company-changed',update);
+  },[]);
+  const {data}=useRecord(base,path,version+'-'+refresh);
   const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
   const pending=useRef(null);
   const [prospective,setProspective]=useState(null);
@@ -32,7 +38,7 @@ export default function IndividualCycleDraft({base,path,created,selectedID,versi
     {data.instruments.length===0?<p>A preparação aguarda a publicação de uma edição do COPSOQ II-Br pela equipe metodológica.</p>:
       <form onSubmit={submit} onChange={e=>readWindow(e.currentTarget)}><label>Edição publicada do instrumento<select name="instrument" required>
         {data.instruments.map(v=><option key={v.id} value={v.id}>{v.version} · {new Date(v.at).toLocaleString('pt-BR')}</option>)}</select></label>
-        <PreparationFields sectors={data.sectors}/><OverlapNotice cycle={prospective} cycles={cycles}/><button disabled={busy}>Criar ciclo</button></form>}
+        <PreparationFields sectors={data.sectors} defaults={data.companyDefaults}/><OverlapNotice cycle={prospective} cycles={cycles}/><button disabled={busy}>Criar ciclo</button></form>}
     {message && <p role="status">{message}</p>}</details></>;
 }
 

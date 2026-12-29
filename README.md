@@ -21,6 +21,10 @@ Cadastre os usuários pelo [assistente do banco](../bd/README.md#primeiro-acesso
 
 Na entrada, cada pessoa autentica no provedor com MFA. Confira **Administração Rumo** ou **Administração da cliente** em **Acessos ativos**. Uma empresa recém-criada começa sem ciclos. Não há seletor de usuários fictícios ou senha padrão.
 
+Antes de preparar uma avaliação, confira a [publicação do instrumento e os perfis necessários](../bd/README.md#perfis-e-credenciais). No acesso da cliente, abra **Empresa e campos**. O cadastro simples reúne razão social, CNPJ, CNAE principal e preferências de novos ciclos. O completo inclui população, outros CNAEs e responsáveis. Aguarde a confirmação do rascunho privado para retomar mais tarde ou escolha **Salvar cadastro** para publicar. A matriz e a população servem como valores iniciais na preparação. Confirme os elegíveis de cada ciclo e o enquadramento de cada percurso documental.
+
+Para incluir alguém na equipe, use **Convidar pessoas para a empresa**. Depois do aceite, abra **Usuários e permissões** para buscar a pessoa, alterar os perfis ou revogar o acesso. O [guia de acesso individual](../api/docs/acesso-individual.md#perfis-depois-do-aceite) explica os efeitos da alteração.
+
 ## Acompanhar e atualizar
 
 | Tarefa | Comando |

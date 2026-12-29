@@ -55,12 +55,12 @@ function HelpList({base,profile,org,stage,request}) {
   </>;
 }
 
-export function HelpAdmin({base,profile,organizations,request=demoRequest}) {
+export function HelpAdmin({base,profile,organizations,request=demoRequest,partner}) {
   const [open,setOpen]=useState(false);
-  return <details onToggle={e=>{if(e.currentTarget===e.target)setOpen(e.currentTarget.open);}}><summary>Gestão de tutoriais e vídeos</summary>
-    {open && <HelpEditor request={request} base={base} profile={profile} partners={organizations.filter(o=>o.kind==='partner')}/>}</details>;
+  return <details onToggle={e=>{if(e.currentTarget===e.target)setOpen(e.currentTarget.open);}}><summary>{partner?'Gerenciar tutoriais desta carteira':'Gestão de tutoriais e vídeos'}</summary>
+    {open && <HelpEditor request={request} base={base} profile={profile} partners={organizations.filter(o=>o.kind==='partner')} partner={partner}/>}</details>;
 }
-function HelpEditor({base,profile,partners,request}){
+function HelpEditor({base,profile,partners,request,partner}){
   const [items,setItems]=useState([]);
   const [modules,setModules]=useState([]);
   const [plans,setPlans]=useState([]);
@@ -83,18 +83,18 @@ function HelpEditor({base,profile,partners,request}){
   return <>
     <p role="status">{status}</p>
     <button onClick={()=>setEditing({id:crypto.randomUUID(),revision:0,category:'operational',audience:'all',content:emptyContent})}>Novo material</button>
-    {items.map(i=><details key={i.id}><summary>{i.content.title} · {states[i.state]} · revisão {i.revision}</summary>
+    {items.filter(i=>!partner || i.partner===partner.id).map(i=><details key={i.id}><summary>{i.content.title} · {states[i.state]} · revisão {i.revision}</summary>
       <button onClick={()=>setEditing(i)}>Editar material</button>
       {i.state==='draft' && <button disabled={busy} onClick={()=>send({id:i.id,operation:'publish',revision:i.revision})}>Publicar esta versão</button>}
       {i.state!=='retired' && <button disabled={busy} onClick={()=>send({id:i.id,operation:'retire',revision:i.revision})}>Retirar de circulação</button>}
       <Video content={i.content}/>
       <details><summary>Histórico editorial</summary><ol>{i.history.map(h=><li key={h.revision}>Revisão {h.revision} · {states[h.state]} · {h.title} · {h.author} · {new Date(h.at).toLocaleString('pt-BR')}</li>)}</ol></details>
     </details>)}
-    {editing && <MaterialForm key={editing.id+':'+editing.revision} item={editing} modules={modules} plans={plans} partners={partners} busy={busy} send={send} cancel={()=>setEditing(null)}/>}
+    {editing && <MaterialForm key={editing.id+':'+editing.revision} item={editing} modules={modules} plans={plans} partners={partners} partner={partner} busy={busy} send={send} cancel={()=>setEditing(null)}/>}
   </>;
 }
 
-function MaterialForm({item,modules,plans,partners,send,busy,cancel}) {
+function MaterialForm({item,modules,plans,partners,partner,send,busy,cancel}) {
   const [kind,setKind]=useState(item.category);
   const c=item.content;
   function submit(e) {
@@ -102,7 +102,7 @@ function MaterialForm({item,modules,plans,partners,send,busy,cancel}) {
     const f=Object.fromEntries(new FormData(e.currentTarget));
     const content=Object.fromEntries(Object.keys(emptyContent).map(k=>[k,f[k] || '']));
     send({operation:'save',id:item.id,revision:item.revision,category:kind,plan:f.plan||null,stage:f.stage?Number(f.stage):null,
-      module:f.module,audience:f.audience,partner:f.partner||null,content});
+      module:f.module,audience:f.audience,partner:partner?.id || f.partner || null,content});
   }
   return <form onSubmit={submit}>
     <label>Título <input name="title" required maxLength={160} defaultValue={c.title}/></label>
@@ -114,8 +114,8 @@ function MaterialForm({item,modules,plans,partners,send,busy,cancel}) {
     <label>Tela relacionada <select name="module" defaultValue={item.module||'v7journey'}>{modules.map(m=><option key={m.code} value={m.code}>{m.label}</option>)}</select></label>
     <label>Etapa da Jornada <select name="stage" defaultValue={item.stage||''}><option value="">Todas as etapas</option>{[1,2,3,4,5,6,7,8].map(n=><option key={n} value={n}>{n}</option>)}</select></label>
     <label>Público <select name="audience" defaultValue={item.audience}>{Object.entries(audiences).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-    <label>Carteira da parceira <select name="partner" defaultValue={item.partner || ''}><option value="">Todas as empresas autorizadas</option>
-      {partners.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+    {partner?<p>Carteira da parceira · {partner.name}</p>:<label>Carteira da parceira <select name="partner" defaultValue={item.partner || ''}><option value="">Todas as empresas autorizadas</option>
+      {partners.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
     <label>Idioma <input name="language" required maxLength={32} defaultValue={c.language}/></label>
     <label>Versão do material <input name="version" required maxLength={100} defaultValue={c.version}/></label>
     <label>Duração <input name="duration" maxLength={32} defaultValue={c.duration}/></label>

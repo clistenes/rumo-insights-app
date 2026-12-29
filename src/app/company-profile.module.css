@@ -1,0 +1,10 @@
+.profile { min-width: 0; max-width: 68rem; }
+.profile fieldset { min-inline-size: 0; }
+.profile h4 { margin-block: 1.25rem .35rem; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: .3rem 1rem;
+}
+.grid label, .grid input, .grid select { width: 100%; min-width: 0; }
+.actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-block: .85rem; }

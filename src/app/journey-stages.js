@@ -8,9 +8,9 @@ export default function JourneyStages({tasks, current, change, selector, childre
     if (!stages.has(task.stage)) stages.set(task.stage, []);
     stages.get(task.stage).push(task);
   }
-  function go(items) {
+  async function go(items) {
     if (!items.some(item => item.id === current)) {
-      if (!allowJourneyNavigation()) return;
+      if (!await allowJourneyNavigation()) return;
       change(items[0].id);
     }
     selector.current?.focus();

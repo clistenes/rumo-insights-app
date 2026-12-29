@@ -24,3 +24,12 @@
   .indicator {grid-template-columns:minmax(0,1fr); gap:5px}
   .indicator > div:last-child {text-align:left}
 }
+.legend td {vertical-align:top}
+.legend td:has(.hazard) {min-width:9.25rem}
+.panel .legend button.hazard {
+  display:block; margin:.45rem 0; padding:.55rem; width:100%; color:var(--fg);
+  background:rgba(255,255,255,.84); text-align:left; line-height:1.4; font-weight:600;
+  font-size:.84rem; white-space:normal; border:1px solid rgba(12,59,70,.24);
+}
+.legend .hazard small {display:block; text-decoration:underline; margin-top:.2rem}
+.panel .legend button.hazard:hover {background:#fff; border-color:var(--primary)}

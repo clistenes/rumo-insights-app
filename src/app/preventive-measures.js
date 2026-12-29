@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const decisions = { accept: 'Aceitar', adapt: 'Adaptar', replace: 'Substituir', create: 'Criar medida própria', defer: 'Adiar', decline: 'Recusar' };
 
-export default function PreventiveMeasures({ access, showPreliminary, editable, refresh, poll=false }) {
+export default function PreventiveMeasures({ access, showPreliminary, editable, refresh, poll=false, opinions }) {
   const [data, setData] = useState(null);
   const [preliminary, setPreliminary] = useState([]);
   const [version, setVersion] = useState(0);
@@ -36,6 +36,7 @@ export default function PreventiveMeasures({ access, showPreliminary, editable, 
   return <section aria-label="Decisões preventivas">
     <p role="status">{message || (!data ? 'Consultando plano…' : '')}</p>
     {data && <>
+      {opinions?.(preliminary,async()=>{setVersion(v=>v+1);await refresh?.();})}
       {editable && <details><summary>Selecionar recomendação ou criar medida</summary>
         <Decision library={data.library} preliminary={preliminary} save={save} busy={busy} />
       </details>}
@@ -46,9 +47,11 @@ export default function PreventiveMeasures({ access, showPreliminary, editable, 
       </select></label><button disabled={busy}>Vincular medida a este ciclo</button></form>}
       {data.measures.map((m) => <article key={m.id}><h5>{m.title}</h5>
         <p>{decisions[m.decision]} · ciclo de origem {m.origin}</p>
-        {m.location && <p>Levantamento preliminar · {m.location}</p>}
+        {m.hazards?.length>0 ? m.hazards.map(h=><p key={h.id}>Levantamento preliminar · {h.location} · {h.observation} · Decisão {h.revision}</p>) :
+          m.location && <p>Levantamento preliminar · {m.location}</p>}
+        {m.technicalReview && <p>Para alterar esta medida, abra Pareceres e aprovação de medidas no ciclo de origem.</p>}
         {m.recommendation && <Recommendation item={m.recommendation} />}
-        {editable && <details><summary>Revisar decisão da empresa</summary>
+        {editable && !m.technicalReview && <details><summary>Revisar decisão da empresa</summary>
           <Decision key={m.revision} item={m} library={data.library} preliminary={preliminary} save={save} busy={busy} />
         </details>}
         <details><summary>Histórico de decisões</summary>{m.history.map((h) => <div key={h.revision}>
@@ -80,7 +83,7 @@ function Decision({ item, library, preliminary, save, busy }) {
     key.current ||= crypto.randomUUID();
     const ok = await save('/decisions', { id: item?.id || key.current, revision: item?.revision || 0,
       decision, recommendation: ref, title: fields.get('title') || '', justification: fields.get('justification') || '',
-      preliminary: item?.preliminary || fields.get('preliminary') || null,
+      preliminary: item?.preliminary || null, hazards: fields.getAll('hazards'),
     });
     if (ok && !item) { form.reset(); setRef(''); setDecision('create'); key.current = null; }
   }}>
@@ -92,9 +95,14 @@ function Decision({ item, library, preliminary, save, busy }) {
       </optgroup>)}
     </select></label>}
     {!item && rec && <Recommendation item={rec} />}
-    {!item && preliminary.length > 0 && <label>Origem no levantamento preliminar<select name="preliminary" defaultValue="">
-      <option value="">Sem vínculo</option>{preliminary.map((r) => <option key={r.id} value={r.id}>{r.location} · {r.observation}</option>)}
-    </select></label>}
+    {preliminary.length>0 && <fieldset><legend>Perigos no levantamento preliminar (opcional)</legend>
+      <p>Selecione um ou mais registros. Os vínculos já registrados serão preservados.</p>
+      {preliminary.map(r=>{
+        const linked=item?.hazards?.some(h=>h.id===r.id);
+        return <label key={r.id}><input type="checkbox" name="hazards" value={r.id} disabled={linked} defaultChecked={linked}/>
+          {r.location} · {r.observation}</label>;
+      })}
+    </fieldset>}
     <label>Decisão da empresa<select value={decision} onChange={(e) => setDecision(e.target.value)}>
       {Object.entries(decisions).filter(([k]) => ref ? k !== 'create' : k === 'create').map(([k,v]) => <option key={k} value={k}>{v}</option>)}
     </select></label>

@@ -257,3 +257,21 @@ dialog::backdrop {background:rgba(12,38,46,.56)}
 .cycle-picker > .cycle-pages,.cycle-picker > label:has(input[type=checkbox]),.cycle-picker > p {flex-basis:100%}
 .cycle-picker > .cycle-pages button {margin:0}
 .cycle-picker :is(select,input):focus-visible {outline-offset:-3px}
+
+.account-context {display:flex; flex-wrap:wrap; gap:6px 20px; width:100%; align-items:baseline; overflow-wrap:anywhere}
+.account-context > :last-child {margin-inline-start:auto; color:var(--muted); font-size:13px}
+.workspace .collective-alert {padding:14px 18px; margin:14px 0; border-left:4px solid #a72c26; background:#fbeae8; color:#79261e; font-weight:750; border-radius:6px}
+.workspace .cycle-results {padding:18px 20px; border:1px solid var(--line); margin:12px 0}
+.workspace .cycle-results li {margin:.45rem 0}
+@media(max-width:640px){
+  .account-context {display:grid}
+  .account-context > :last-child {margin:0}
+  .workspace .cycle-results {padding:12px}
+}
+
+.report-actions {max-width:100%;overflow-x:auto;margin:.75rem 0}
+.report-actions table {width:100%;border-collapse:collapse}
+.report-actions th,.report-actions td {padding:.65rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.report-actions th {background:#0c3b46;color:white}
+.report-actions tbody tr:nth-child(odd) {background:#edf5f3}
+.report-actions th:last-child,.report-actions td:last-child {white-space:nowrap}

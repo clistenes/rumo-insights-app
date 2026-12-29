@@ -2,7 +2,7 @@
 
 import {useEffect,useRef,useState} from 'react';
 
-const statuses = { planned: 'Planejada', underway: 'Em andamento', completed: 'Concluída' };
+const statuses = { planned: 'Planejada', underway: 'Em andamento', completed: 'Concluída', suspended: 'Suspensa', cancelled: 'Cancelada' };
 const date = (value) => value ? value.split('-').reverse().join('/') : '';
 
 function executionSummary(rows) {
@@ -26,8 +26,16 @@ export function PlanCounts({ counts }) {
     <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>;
 }
 
-export default function PlanProject({access,onChange,decisions,exportRoute,editable=true}) {
+export default function PlanProject({access,onChange,decisions,exportRoute,editable=true,target}) {
   const [data, setData] = useState(null);
+  const execution=useRef(null);
+  const loaded=Boolean(data);
+  useEffect(()=>{
+    if(!loaded || !target || !execution.current)return;
+    execution.current.closest('details').open=true;
+    execution.current.focus();
+    execution.current.scrollIntoView({block:'center'});
+  },[target,loaded]);
   const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -72,14 +80,29 @@ export default function PlanProject({access,onChange,decisions,exportRoute,edita
         return <details key={m.id}><summary>{m.title} · {executionSummary(rows)}</summary>
           {editable && data.admin && !['defer','decline'].includes(m.decision) && <details><summary>Programar execução</summary>
             <ExecutionForm data={data} measure={m.id} busy={busy} save={save} /></details>}
-          {rows.map((row) => <article key={row.id}>
+          {rows.map((row) => <article key={row.id} tabIndex={-1} ref={target?.id===row.id && target.measure===m.id?execution:null}>
             <h5>{row.scope} · {statuses[row.status]}{row.overdue && ' · Atrasada'}</h5>
             <p>{row.mine && 'Atribuída a você · '}Responsáveis · {row.names.join(', ') || 'A definir'} · Prazo · {date(row.due)}</p>
             {row.planned && <p>Início previsto · {date(row.planned)}</p>}{row.started && <p>Início efetivo · {date(row.started)}</p>}
             {row.finished && <p>Conclusão efetiva · {date(row.finished)}</p>}<p>Revisão {row.revision} · {row.author}</p>
-            {row.proof && (data.admin || data.mode === 'general' || row.mine) && <button type="button" onClick={() => download('/executions/' + m.id + '/' + row.id + '/evidence',row.proof)}>Baixar {row.proof}</button>}
+            {row.resources && <p>Recursos · {row.resources}</p>}
+            {row.status==='completed' && !row.proof && (data.admin || data.mode === 'general' || row.mine) && <p>Pendente de comprovação</p>}
+            {row.history?.length>0 && <details><summary>Histórico da execução ({row.history.length})</summary>
+              {row.history.map(h=><section key={h.revision}>
+                <strong>Revisão {h.revision} · {statuses[h.status]}</strong>
+                <p>{h.author} · {new Date(h.at).toLocaleString('pt-BR')}</p>
+                <p>Responsáveis · {h.owners.join(', ') || 'A definir'} · Prazo · {date(h.due)}</p>
+                {h.planned && <p>Início previsto · {date(h.planned)}</p>}
+                {h.started && <p>Início efetivo · {date(h.started)}</p>}
+                {h.finished && <p>Conclusão efetiva · {date(h.finished)}</p>}
+                {h.resources && <p>Recursos · {h.resources}</p>}
+                {h.reason && <p>Motivo · {h.reason}</p>}
+                {h.proof && <p>Evidência registrada</p>}
+              </section>)}
+            </details>}
+            {row.proof && (data.admin || data.mode === 'general' || row.mine) && <button type="button" onClick={() => download('/executions/' + m.id + '/' + row.id + '/evidence?revision='+row.revision,row.proof)}>Baixar {row.proof}</button>}
             {editable && !data.partnerReadOnly && (data.admin || data.mode === 'general' || row.mine) && <details><summary>Atualizar execução</summary>
-              <ExecutionForm key={row.revision} data={data} measure={m.id} row={row} busy={busy} save={save} /></details>}
+              <ExecutionEditor data={data} measure={m.id} row={row} busy={busy} save={save} /></details>}
           </article>)}
         </details>;
       })}
@@ -88,12 +111,26 @@ export default function PlanProject({access,onChange,decisions,exportRoute,edita
   </section>;
 }
 
-function ExecutionForm({ data, measure, row, busy, save }) {
+// Keep the revision being edited stable while the project refreshes in the background.
+function ExecutionEditor({row, ...props}){
+  const [editing,setEditing]=useState(null);
+  const conflict=editing && editing.revision!==row.revision;
+  return <>
+    {conflict && <p role="alert">A execução mudou durante a edição. Confira seu texto e o histórico antes de carregar a revisão atual.
+      <button type="button" disabled={props.busy} onClick={()=>setEditing(null)}>Descartar edição e carregar revisão atual</button></p>}
+    <ExecutionForm key={(editing||row).revision} {...props} row={editing||row} conflict={conflict}
+      onEdit={()=>setEditing(editing||row)} onSaved={()=>setEditing(null)}/>
+  </>;
+}
+
+function ExecutionForm({ data, measure, row, busy, save, onEdit, onSaved, conflict }) {
   const key = useRef(null);
   const [error, setError] = useState('');
   const [status, setStatus] = useState(row?.status || 'planned');
-  return <form onSubmit={async (event) => {
-    event.preventDefault(); setError('');
+  const [schedule,setSchedule]=useState({planned:row?.planned||'',due:row?.due||''});
+  const rescheduled = row && (schedule.planned!==row.planned || schedule.due!==row.due);
+  return <form onChange={onEdit} onSubmit={async (event) => {
+    event.preventDefault(); if(conflict || busy)return; setError('');
     const form = event.currentTarget;
     const fields = new FormData(form);
     const confirmOther = !data.admin && !row?.mine;
@@ -101,6 +138,7 @@ function ExecutionForm({ data, measure, row, busy, save }) {
     key.current ||= crypto.randomUUID();
     const body = { id: row?.id || key.current, measure, revision: row?.revision || 0, status, confirmOther,
       sector: row?.sector || fields.get('sector') || null, accounts: data.admin ? fields.getAll('accounts') : row.accounts,
+      reason: fields.get('reason') || '', resources: fields.get('resources') || '',
       planned: fields.get('planned'), due: fields.get('due'), started: fields.get('started'), finished: fields.get('finished') || '' };
     const file = fields.get('attachment');
     if (file?.size) {
@@ -110,7 +148,10 @@ function ExecutionForm({ data, measure, row, busy, save }) {
         body.proof = { name:file.name, data:text.split(',')[1] };
       } catch { setError('Não foi possível ler a evidência selecionada.'); return; }
     }
-    if (await save('/executions', body) && !row) { key.current = null; form.reset(); setStatus('planned'); }
+    if (await save('/executions', body)) {
+      onSaved?.();
+      if (!row) { key.current = null; form.reset(); setStatus('planned'); setSchedule({planned:'',due:''}); }
+    }
   }}>
     {!row && <label>Abrangência<select name="sector"><option value="">Empresa toda</option>{data.sectors.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
     {data.admin && <fieldset><legend>Responsáveis pela execução</legend>{data.candidates.map((p) =>
@@ -118,9 +159,13 @@ function ExecutionForm({ data, measure, row, busy, save }) {
     <label>Situação<select value={status} onChange={(e) => setStatus(e.target.value)}>{Object.entries(statuses).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></label>
     {[['planned','Início previsto'],['due','Prazo'],['started','Início efetivo'],['finished','Conclusão efetiva']].map(([k,label]) =>
       <label key={k}>{label}<input name={k} type="date" defaultValue={row?.[k] || ''} disabled={k === 'finished' && status !== 'completed'}
-        required={k === 'due' || (k === 'started' && status !== 'planned') || (k === 'finished' && status === 'completed')} /></label>)}
+        onChange={k==='planned'||k==='due'?e=>setSchedule({...schedule,[k]:e.target.value}):undefined}
+        required={k === 'due' || (k === 'started' && ['underway','completed'].includes(status)) || (k === 'finished' && status === 'completed')} /></label>)}
+    <label>Recursos necessários (opcional)<textarea name="resources" maxLength={2000} defaultValue={row?.resources || ''}/></label>
+    {row && <label>{rescheduled?'Motivo da reprogramação (obrigatório)':'Motivo da alteração (opcional)'}
+      <textarea name="reason" maxLength={2000} required={rescheduled}/></label>}
     <label>Anexar evidência de até 4 MiB<input type="file" name="attachment" /></label>
-    <button disabled={busy}>Salvar execução</button>{error && <p role="alert">{error}</p>}
+    <button disabled={busy || conflict}>Salvar execução</button>{error && <p role="alert">{error}</p>}
   </form>;
 }
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { request as demoRequest } from './demo-request';
-import { ReportPreview } from './report-panel';
+import { ReportPreview, guardEditorialClose } from './report-panel';
 
 const initial={
   variant:'full',opening:'Apresentamos os riscos identificados, os pontos fortes e as medidas assumidas neste ciclo.',
@@ -11,8 +11,8 @@ const initial={
 export default function FeedbackPanel({ base,profile,path,request=demoRequest,documentsPath=path+'/documents' }){
   const [open,setOpen]=useState(false);
   return <details onToggle={(e) => {if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
-    <summary>Devolutiva aos trabalhadores</summary>
-    {open && <FeedbackEditor request={request} documentsPath={documentsPath} base={base} profile={profile} path={path}/>}
+    <summary onClick={guardEditorialClose}>Devolutiva aos trabalhadores</summary>
+    {open && <FeedbackEditor key={path} request={request} documentsPath={documentsPath} base={base} profile={profile} path={path}/>}
   </details>;
 }
 
@@ -20,6 +20,7 @@ function FeedbackEditor({ base,profile,path,request,documentsPath }) {
   const [available,setAvailable]=useState([]);
   const [previous,setPrevious]=useState([]);
   const [edit,setEdit]=useState(initial);
+  const [dirty,setDirty]=useState(false);
   const [preview,setPreview]=useState(null);
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
@@ -34,7 +35,7 @@ function FeedbackEditor({ base,profile,path,request,documentsPath }) {
       }).catch((e) => {if(!controller.signal.aborted)setMessage(e.message);});
     return () => controller.abort();
   },[base,profile,path,reload,request,documentsPath]);
-  function change(data){setEdit(data);setPreview(null);pending.current=null;setMessage('');}
+  function change(data){setDirty(true);setEdit(data);setPreview(null);pending.current=null;setMessage('');}
   async function prepare(){
     setBusy(true);setMessage('');
     try {setPreview(await request(base,profile,path+'/feedback',{method:'POST',body:{edit}}));}
@@ -46,7 +47,7 @@ function FeedbackEditor({ base,profile,path,request,documentsPath }) {
     try{
       pending.current ||= crypto.randomUUID();
       await request(base,profile,path+'/feedback',{method:'POST',body:{edit,id:pending.current,digest:preview.digest}});
-      setPreview(null);pending.current=null;setReload((n) => n+1);setMessage('Versão guardada. Os originais estão disponíveis abaixo.');
+      setDirty(false);setPreview(null);pending.current=null;setReload((n) => n+1);setMessage('Versão guardada. Os originais estão disponíveis abaixo.');
     }catch(e){setMessage(e.message);if(e.status===409){pending.current=null;setPreview(null);setReload((n) => n+1);}}
     finally{setBusy(false);}
   }
@@ -57,7 +58,7 @@ function FeedbackEditor({ base,profile,path,request,documentsPath }) {
       setTimeout(() => URL.revokeObjectURL(href),1000);
     }catch(e){setMessage(e.message);setReload((n) => n+1);}
   }
-  return <section><p role="status">{message}</p>
+  return <section data-editor-pending={dirty || busy ? "true" : undefined}><p role="status">{message}</p>
     <fieldset disabled={busy || profile.canWrite===false}><legend>Redação da devolutiva</legend>
       <label>Formato de comunicação<select value={edit.variant} onChange={(e) => change({...edit,variant:e.target.value})}>
         <option value="full">Completa</option><option value="brief">Resumida</option><option value="text">Comunicado em texto</option>

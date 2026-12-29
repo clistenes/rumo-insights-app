@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useModule } from './module-menu';
 import SelectionPanel from './selection-panel';
+import DocumentStatus from './document-status';
 import { ReportPreview } from './report-panel';
 import {AEPForm,PathwayForm} from './document-forms';
 import PlanPreview from './plan-preview';
@@ -75,7 +76,8 @@ function Documents({ base, profile, path }) {
       </>}
       {admin && <SelectionPanel base={base} profile={profile} path={path} documents={view.documents} refresh={revision} />}
       {view.documents.map((d) => <article key={d.id}><h5>{d.title} · versão {d.version}</h5>
-        <p>{d.pathwayRevision && 'Revisão de enquadramento '+d.pathwayRevision+' · '}{d.details.state==='signed' && 'Assinado · '}{d.author} · {new Date(d.at).toLocaleString('pt-BR')}</p>
+        <DocumentStatus kind={d.kind}/>
+        <p>{d.pathwayRevision && 'Revisão de enquadramento '+d.pathwayRevision+' · '}{d.author} · {new Date(d.at).toLocaleString('pt-BR')}</p>
         {d.details.feedback && <ReportPreview report={d.details.feedback}/>}
         {d.details.report && <ReportPreview report={d.details.report}/>}
         {d.kind==='plan' && <PlanPreview details={d.details} busy={busy} registerEvidence={admin && evidence ? (m,e) => registerEvidence(d.id,m,e) : undefined} />}

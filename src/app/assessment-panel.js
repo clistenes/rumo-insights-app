@@ -96,21 +96,22 @@ export function Assessment({base,profile,path,page,request=demoRequest}) {
           {writable && (profile.mode==='client' || profile.client) && !action.completed && <ActionForm key={action.revision} action={action} alternatives={data.alternatives} busy={busy} save={save} />}
         </div>)}
       </section>}
-      {scopes.length>0 && <div><label>Filtrar recorte <select value={filter} onChange={e=>setFilter(e.target.value)}>
+      {scopes.length>0 && <div><p>Os setores só aparecem quando há pelo menos cinco respostas válidas no grupo e outras cinco fora dele.</p>
+        <label>Filtrar recorte <select value={filter} onChange={e=>setFilter(e.target.value)}>
         <option value="">Todos os recortes divulgáveis</option>{scopes.filter(s=>s.id).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <button type="button" onClick={()=>setFilter('')}>Limpar filtros</button></div>}
-      {matrix && data.matrixLegend && <MatrixLegend rows={data.matrixLegend}/>}
-      {displayed.map((scope) => <details key={scope.id || 'company'}>
+      {matrix && data.matrixLegend && <MatrixLegend rows={data.matrixLegend} scopes={displayed}/>}
+      {displayed.map((scope) => <details key={scope.id || 'company'} data-inventory-scope={scope.id || "company"}>
         <summary>{scope.name} · {scope.base} respostas válidas</summary>
         {!matrix && scope.reports?.map((r) => <div key={r.type}><strong>{reports[r.type]} · sob apuração</strong>
           {r.protection && <p>{r.protection}</p>}{r.origins && <ul>{Object.entries(r.origins).map(([label, n]) => <li key={label}>{label} · {n}</li>)}</ul>}
         </div>)}
-        {!matrix && scope.indicators?.length > 0 && <Indicators rows={scope.indicators} />}
+        {!matrix && scope.indicators?.length > 0 && <Indicators rows={scope.indicators} scope={scope.name}/>}
         {matrix && scope.risks?.length > 0 && <section><h5>Matriz e inventário</h5>
           <p>P é a probabilidade, S é a severidade. P igual a zero indica prevalência desfavorável zero na base válida.</p>
           {scope.risks.map((risk) => {
             const reviews = (data.reviews ?? []).filter((r) => r.sector === (scope.id || '') && r.hazard === risk.name);
-            return <details key={risk.name}><summary>{risk.name} · {reviews[0]?.level || risk.level}{risk.underReview && ' · Sob apuração'}</summary>
+            return <details key={risk.name} data-inventory-risk={risk.name}><summary>{risk.name} · {reviews[0]?.level || risk.level}{risk.underReview && ' · Sob apuração'}</summary>
               <p>Cálculo original: {risk.level} · P {risk.probability} × S {risk.severity} · prevalência {risk.prevalence}%</p>
               {reviews.map((r) => <p key={r.revision}>Revisão {r.revision} · {r.author} · {new Date(r.at).toLocaleString('pt-BR')} · {r.level}
                 <br />{r.source} · {r.justification}<br />Evidência: {r.evidence}</p>)}
@@ -128,29 +129,56 @@ export function Assessment({base,profile,path,page,request=demoRequest}) {
   </div>;
 }
 
-function MatrixLegend({rows}){
+export function MatrixLegend({rows,scopes,readOnly=false}){
+  function go(e,scope,name){
+    const panel=e.currentTarget.closest('.'+styles.panel);
+    const group=[...panel.querySelectorAll('[data-inventory-scope]')].find(el=>el.dataset.inventoryScope===(scope.id || 'company'));
+    const target=[...group.querySelectorAll('[data-inventory-risk]')].find(el=>el.dataset.inventoryRisk===name);
+    if(!target)return;
+    group.open=true;
+    target.open=true;
+    target.querySelector('summary').focus({preventScroll:true});
+    target.scrollIntoView({block:'start',behavior:'instant'});
+  }
+  const entries=scopes.flatMap(scope=>(scope.risks || []).map(risk=>({scope,risk})));
+  const link=({scope,risk})=>readOnly?<div key={[scope.id,risk.name].join('/')}>{risk.name} · {scope.name}</div>:
+    <button type="button" className={styles.hazard} key={[scope.id,risk.name].join('/')}
+    onClick={e=>go(e,scope,risk.name)} title="Ver registro no Inventário">
+    {risk.name} · {scope.name}<small>Ver registro no Inventário</small>
+  </button>;
   return <div className={styles.legend}><table><caption>Matriz {rows.length} × {rows.length} · probabilidade nas linhas e severidade nas colunas</caption>
     <thead><tr><th>P / S</th>{rows[0].map((_,i)=><th key={i} scope="col">{i+1}</th>)}</tr></thead><tbody>
-    {rows.map((row,p)=><tr key={p}><th scope="row">{p+1}</th>{row.map((level,s)=><td data-level={level} key={s}>{level}</td>)}</tr>)}</tbody>
-    </table></div>;
+    {rows.map((row,p)=><tr key={p}><th scope="row">{p+1}</th>{row.map((level,s)=><td data-level={level} key={s}><b>{level}</b>
+        {entries.filter(({risk})=>risk.probability===p+1 && risk.severity===s+1).map(link)}</td>)}</tr>)}</tbody>
+    </table>
+    {!readOnly && <p>A posição mostra o cálculo original. Consulte o registro no Inventário para ver a classificação revisada e as evidências.</p>}
+    {entries.some(({risk})=>risk.probability===0) && <details>
+      <summary>Prevalência desfavorável zero · P = 0</summary>
+      {entries.filter(({risk})=>risk.probability===0).map(link)}
+    </details>}
+  </div>;
 }
-function Indicators({ rows }) {
+export function Indicators({ rows,scope }) {
   const dimensions = rows.filter((r) => r.id.startsWith('V'));
   const exposures = rows.filter((r) => r.direction === 'exposicao');
   function row(r) {
     return <li key={r.id} className={styles.indicator}>
-      <div><b>{r.name}</b><small>Base · {r.base} · {r.class}</small></div>
+      <div><b>{r.name}</b><small>{scope && scope+' · '}{r.base} respostas válidas · {r.class}</small>
+        {r.direction!=='exposicao' && <small>{r.direction==='risco'?'Fator de risco':'Fator de proteção'}</small>}</div>
       <div className={styles.track} aria-hidden="true"><span style={{width:r.unfavorablePercent+'%'}}/></div>
       <div><strong>{r.unfavorablePercent.toLocaleString('pt-BR')}% desfavorável</strong>
-        {r.mean != null && <small>Escore {r.mean}/100 · soma média {r.meanSum} · {r.direction === 'risco' ? 'risco' : 'proteção'}</small>}
+        {r.mean != null && <small>Escore {r.mean}/100 · soma média {r.meanSum}</small>}
       </div>
     </li>;
   }
   return <section className={styles.indicators}><h5>Resultados do questionário</h5>
+    <p>Consulte as respostas agregadas por dimensão. As barras mostram o percentual de respostas na faixa desfavorável.</p>
+    <p><b>Fator de risco.</b> Quanto maior a pontuação, menos favorável é o resultado.<br/>
+      <b>Fator de proteção.</b> Quanto maior a pontuação, mais favorável é o resultado.</p>
     {[...new Set(dimensions.map((r) => r.domain))].map((domain) => <div key={domain}><strong>{domain}</strong>
       <ul>{dimensions.filter((r) => r.domain === domain).map(row)}</ul></div>)}
     {exposures.length > 0 && <div><strong>Comportamentos ofensivos</strong><ul>{exposures.map(row)}</ul></div>}
-    <details><summary>Subdimensões</summary><ul>{rows.filter((r) => r.id.startsWith('D')).map(row)}</ul></details>
+    <details><summary>Subdimensões</summary><ul>{rows.filter((r) => r.id.startsWith('D') && r.direction!=='exposicao').map(row)}</ul></details>
   </section>;
 }
 

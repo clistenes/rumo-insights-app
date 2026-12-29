@@ -144,6 +144,7 @@ function Fieldwork({ base, profile, path, scopes, request, selection, returnToRe
         <label>Nota técnica coletiva<textarea name="note" required maxLength={1500} onChange={clearSuggestion} /></label>
         <p>Registre o contexto observado sem nomes ou transcrições identificáveis.</p>
         {data.canSuggestTheme && <>
+          {profile.individual && <p>A IA local recebe apenas categorias do vocabulário de trabalho. Confira o contexto da nota e escolha o tema.</p>}
           <button type="button" disabled={suggesting || busy} onClick={e=>suggest(e.currentTarget.form)}>
             {suggesting ? 'Consultando modelo local…' : 'Sugerir tema com IA local'}</button>
           {suggested && <div><p role="status">Tema sugerido · {suggested}</p>

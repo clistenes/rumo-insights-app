@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DocumentPreview from './document-preview';
+import DocumentStatus from './document-status';
 
 function sameSelection(saved,current) {
   return saved?.revision===current.revision && saved.documents.length===current.documents.length &&
@@ -129,6 +130,7 @@ export default function DocumentSelection({access,documents,refresh,editable,inv
     {selection && <>
       <p>Selecione a versão e o acesso de cada documento. A apresentação e o ZIP usam a seleção salva{selection.revision>0?' (revisão '+selection.revision+')':''}.</p>
       {editable && available.map((d) => <label key={d.id}>{d.title} · versão {d.version}
+        <DocumentStatus kind={d.kind}/>
         <span>Arquivos · {(d.formats || []).map((f) => f.name).join(', ')}</span>
         <select disabled={busy} value={choices[d.id]||''} onChange={(e) => setChoices({...choices,[d.id]:e.target.value})}>
           <option value="">Fora da seleção</option><option value="read">Leitura da prévia</option>

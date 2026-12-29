@@ -29,7 +29,7 @@ const groups = [
   ['Apoio técnico', {metodo:'met', v7help:'met'}],
 ];
 
-function destinations(root) {
+function destinations(root, published) {
   const areas = new Map();
   const targets = root.querySelectorAll('[data-area], :scope > details, :scope > section[aria-label="Painel da empresa"] > details');
   for (const element of targets) {
@@ -40,11 +40,36 @@ function destinations(root) {
     // An article's results button opens the company-wide results desk.
     if (code === 'resultados' && element.querySelector(':scope > button') &&
         root.querySelector(':scope > [data-area="resultados"] > details')) continue;
+    if (element.hasAttribute('data-assessment-products')) {
+      for (const [product, title] of [['results','Resultados do questionário'],['matrix','Matriz de risco']]) {
+        const key = code + '/' + product;
+        areas.set(key, {key, label:title, code, product, nodes:[element]});
+      }
+      continue;
+    }
     const key = code + '/' + label;
     if (!areas.has(key)) areas.set(key, {key, label, code, nodes:[]});
     areas.get(key).nodes.push(element);
   }
-  return [...areas.values()];
+  const entries=[...areas.values()];
+  if(!published)return entries;
+  const order=new Map(published.map((item,i)=>[item.code,i]));
+  const options=new Map(published.map(item=>[item.code,item]));
+  const ordered=[];
+  for(const entry of entries){
+    const code=entry.product==='matrix'?'inventario':entry.code;
+    const config=options.get(code);
+    // Central and partner tools use their own grants, independent of the client's plan.
+    const scoped=entry.nodes.every(node=>node.closest('[data-area="v8dashboard"]') || node.matches('[data-assessment-products]'));
+    if(scoped && !config && !['v8dashboard','v7config','autorizacoes'].includes(code))continue;
+    if(config?.renamed && scoped){
+      const siblings=entries.filter(other=>other.code===code && !other.product);
+      entry.label=siblings.length>1?config.label+' · '+entry.label:config.label;
+    }
+    entry.order=order.get(code) ?? Infinity;
+    ordered.push(entry);
+  }
+  return ordered.sort((a,b)=>a.order-b.order);
 }
 
 function MenuGroup({title, children, current}) {
@@ -53,7 +78,7 @@ function MenuGroup({title, children, current}) {
   return <details ref={ref}><summary>{title}</summary>{children}</details>;
 }
 
-export default function WorkspaceShell({name, title, description, context, actions, children, demo}) {
+export default function WorkspaceShell({name, title, description, context, actions, children, demo, published}) {
   const root = useRef(null);
   const [entries, setEntries] = useState([]);
   const [selected, setSelected] = useState('');
@@ -65,8 +90,8 @@ export default function WorkspaceShell({name, title, description, context, actio
   useEffect(() => {
     const node = root.current;
     function update() {
-      const next = destinations(node);
-      setEntries(old => old.length === next.length && old.every((entry, i) => entry.key === next[i].key &&
+      const next = destinations(node,published);
+      setEntries(old => old.length === next.length && old.every((entry, i) => entry.key === next[i].key && entry.label === next[i].label &&
         entry.nodes.length === next[i].nodes.length && entry.nodes.every((n, j) => n === next[i].nodes[j])) ? old : next);
     }
     const observer = new MutationObserver(update);
@@ -80,10 +105,11 @@ export default function WorkspaceShell({name, title, description, context, actio
       window.removeEventListener('hashchange', showAll, true);
       window.removeEventListener('rumo-open-results', showAll, true);
     };
-  }, []);
+  }, [published]);
   // Keep forms mounted when switching views. If permissions remove the
   // selected panel, drop its heading and restore the remaining workspace.
-  const current = page && entries.find(entry => entry.nodes.includes(page));
+  const current = page && (entries.find(entry=>entry.key===selected && entry.nodes.includes(page)) ||
+    entries.find(entry => entry.nodes.includes(page)));
   useLayoutEffect(() => {
     if (!page) return;
     if (!current) {setPage(null); return;}
@@ -99,6 +125,7 @@ export default function WorkspaceShell({name, title, description, context, actio
     }
     const node = target || entry.nodes[0];
     if (!root.current.contains(node)) return;
+    if(entry.product) node.dispatchEvent(new CustomEvent('rumo-assessment-product',{detail:entry.product}));
     setSelected(entry.key);
     setExpanded(false);
     setChoose('');

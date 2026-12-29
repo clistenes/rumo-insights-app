@@ -3,6 +3,7 @@
 import {useCallback,useRef,useState} from 'react';
 import {individualJSON,useRecord} from './individual-request';
 import DocumentSelection from './document-selection';
+import DocumentStatus from './document-status';
 import InvitationPanel from './invitation-panel';
 import PlanPreview from './plan-preview';
 import {AEPForm,PathwayForm} from './document-forms';
@@ -61,6 +62,7 @@ function Documents({base,path,editable}){
     <DocumentSelection access={selection} documents={data.documents} refresh={version} editable={editable}
       invitation={(saved,onConflict,updating)=><InvitationPanel access={invites} selection={saved} onConflict={onConflict} updating={updating} editable={editable}/>}/>
     {data.documents.map(d=><article key={d.id}><h5>{d.title} · versão {d.version}</h5>
+      <DocumentStatus kind={d.kind}/>
       <p>{d.author} · {new Date(d.at).toLocaleString('pt-BR')}</p>
       {d.plan && <PlanPreview details={d.plan} busy={busy} registerEvidence={editable && data.evidenceAvailable?(m,e)=>registerEvidence(d.id,m,e):undefined}/>}
       {d.formats?.map(f=><div key={f.format}>

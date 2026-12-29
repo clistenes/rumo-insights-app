@@ -5,6 +5,7 @@ import {useEffect,useState} from 'react';
 export function useRecord(base,path,version=0){
   const [result,setResult]=useState({path:'',data:null,message:''});
   useEffect(()=>{
+    if(!path)return;
     let active=true,seq=0;const controller=new AbortController();
     async function load(){
       const current=++seq;

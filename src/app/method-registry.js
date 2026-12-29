@@ -57,10 +57,11 @@ function Methods({access,individual}){
       <label>Questionário original<input type="file" name="questionnaire" required/></label>
       <label>Manual técnico<input type="file" name="manual"/></label>
       <p>Arquivos JSON estruturados podem preencher o rascunho. Confira cada item, fórmula e referência no original.</p>
+      {individual && <p>TXT em UTF-8 e DOCX permitem revisar linhas e parágrafos do texto principal por regras locais. Confira o arquivo original, inclusive tabelas, figuras, fórmulas e cabeçalhos. Uma proposta do catálogo não altera o questionário do ciclo COPSOQ II-Br.</p>}
       <button disabled={busy}>Guardar proposta</button></form></details>}
     {view && <label>Instrumento<select value={selected} onChange={(e) => {setSelected(e.target.value);setMessage('');}}>
       <option value="">Selecione</option>{view.proposals.map((p) => <option key={p.id} value={p.id}>{p.name} · {stateNames[p.state]}</option>)}</select></label>}
-    {proposal && <Method key={proposal.id+'-'+proposal.revision} p={proposal} canSuggest={view.canSuggest} access={access} roles={view.roles}
+    {proposal && <Method key={proposal.id+'-'+proposal.revision} p={proposal} individual={individual} canSuggest={view.canSuggest} access={access} roles={view.roles}
       busy={busy} save={save} setMessage={setMessage}/>}
   </section>;
 }
@@ -68,7 +69,7 @@ const newItem=()=>({id:'',text:'',reference:'',options:[]});
 const newDimension=()=>({id:'',name:'',reference:'',items:[],operation:'',decimals:null,interpretation:'',bands:[]});
 const newExample=()=>({reference:'',answers:{},expected:{}});
 const replace=(rows,index,next) => rows.map((r,i) => i===index?next:r);
-function Method({ p,canSuggest,access,roles,busy,save,setMessage }){
+function Method({ p,individual,canSuggest,access,roles,busy,save,setMessage }){
   const [def,setDef]=useState({...p.definition,items:p.definition.items||[],dimensions:p.definition.dimensions||[],examples:p.definition.examples||[]});
   const [rights,setRights]=useState(p.rights);
   const [manual,setManual]=useState(null);
@@ -94,8 +95,8 @@ function Method({ p,canSuggest,access,roles,busy,save,setMessage }){
   return <article><h4>{p.name} · revisão {p.revision} · {stateNames[p.state]}</h4>
     {p.sources.map((f) => <p key={f.kind}><button onClick={() => download(f)}>Baixar {f.name}</button> <small style={{overflowWrap:'anywhere'}}>SHA-256 {f.sha256}</small></p>)}
     <fieldset disabled={!writable||busy}><legend>Critérios documentados</legend>
-      {canSuggest && p.state==='draft' && p.sources.filter(f => /\.txt$/i.test(f.name)).map(file =>
-        <MethodExtraction key={file.kind} proposal={p} kind={file.kind} access={access} definition={def} setDefinition={setDef} />)}
+      {canSuggest && p.state==='draft' && p.sources.filter(f => /\.txt$/i.test(f.name) || individual && /\.docx$/i.test(f.name)).map(file =>
+        <MethodExtraction individual={individual} key={file.kind} proposal={p} kind={file.kind} access={access} definition={def} setDefinition={setDef} />)}
       {!p.sources.some((f) => f.kind==='manual') && <label>Acrescentar manual técnico<input type="file" onChange={(e) => setManual(e.target.files[0])}/></label>}
       <label>Direitos de uso e referência<textarea value={rights} onChange={(e) => setRights(e.target.value)}/></label>
       <details><summary>Itens e opções · {def.items.length}</summary>

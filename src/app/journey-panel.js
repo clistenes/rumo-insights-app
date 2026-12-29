@@ -142,7 +142,7 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
         </>}
         <JourneyStages tasks={data.stages.flatMap(s=>s.activities.map(a=>({...a,stage:s.name})))}
           current={active} selector={activitySelect} change={setActive}>
-        <label>Etapa e atividade<select ref={activitySelect} value={active} onChange={(e) => {if(allowJourneyNavigation())setActive(e.target.value);}}>
+        <label>Etapa e atividade<select ref={activitySelect} value={active} onChange={async e=>{const id=e.target.value;if(await allowJourneyNavigation())setActive(id);}}>
           {data.stages.map((s) => <optgroup key={s.name} label={s.name}>
             {s.activities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </optgroup>)}
@@ -173,8 +173,8 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
               setNotice('Andamento salvo.'); setVersion((n) => n + 1); await refresh();
             }} reload={() => setVersion((n) => n + 1)} />}
           {(admin || member) && <JourneyEvidence key={task.id} base={base} profile={profile} url={url} task={task} stages={data.stages}
-            embedded editable={editable} accessRevision={data.accessRevision} selectTask={id => {
-              if(!allowJourneyNavigation())return;
+            embedded editable={editable} accessRevision={data.accessRevision} selectTask={async id => {
+              if(!await allowJourneyNavigation())return;
               setActive(id);
               activitySelect.current?.focus();
             }} />}
@@ -188,7 +188,7 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
         </>}
         </JourneyStages>
       </>}
-      <button type="button" onClick={() => {if(allowJourneyNavigation()){setOpen(false);setShowEvidence(false);}}}>Fechar Jornada</button>
+      <button type="button" onClick={async () => {if(await allowJourneyNavigation()){setOpen(false);setShowEvidence(false);}}}>Fechar Jornada</button>
     </section>}
   </section>;
 }
