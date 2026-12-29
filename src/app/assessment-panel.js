@@ -138,10 +138,15 @@ function Indicators({ rows }) {
   const dimensions = rows.filter((r) => r.id.startsWith('V'));
   const exposures = rows.filter((r) => r.direction === 'exposicao');
   function row(r) {
-    return <li key={r.id}>{r.name} · {r.class} · base {r.base} · desfavorável {r.unfavorablePercent}%
-      {r.mean != null && <> · escore {r.mean}/100 · soma média {r.meanSum} · {r.direction === 'risco' ? 'risco' : 'proteção'}</>}</li>;
+    return <li key={r.id} className={styles.indicator}>
+      <div><b>{r.name}</b><small>Base · {r.base} · {r.class}</small></div>
+      <div className={styles.track} aria-hidden="true"><span style={{width:r.unfavorablePercent+'%'}}/></div>
+      <div><strong>{r.unfavorablePercent.toLocaleString('pt-BR')}% desfavorável</strong>
+        {r.mean != null && <small>Escore {r.mean}/100 · soma média {r.meanSum} · {r.direction === 'risco' ? 'risco' : 'proteção'}</small>}
+      </div>
+    </li>;
   }
-  return <section><h5>Resultados do questionário</h5>
+  return <section className={styles.indicators}><h5>Resultados do questionário</h5>
     {[...new Set(dimensions.map((r) => r.domain))].map((domain) => <div key={domain}><strong>{domain}</strong>
       <ul>{dimensions.filter((r) => r.domain === domain).map(row)}</ul></div>)}
     {exposures.length > 0 && <div><strong>Comportamentos ofensivos</strong><ul>{exposures.map(row)}</ul></div>}

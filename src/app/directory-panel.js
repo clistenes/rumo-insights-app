@@ -33,7 +33,7 @@ export default function DirectoryPanel({base,profile,onSelect,request=demoReques
     load();window.addEventListener('focus',load);
     return ()=>{c.abort();window.removeEventListener('focus',load);};
   },[base,profile,filters,request]);
-  return <section className={styles.panel} aria-labelledby="directory-heading">
+  return <section data-area="home" className={styles.panel} aria-labelledby="directory-heading">
     <h3 id="directory-heading">Carteira de empresas</h3>
     <div className={styles.filters}>
       <label>Buscar nome, CNPJ ou código <input type="search" value={filters.q} maxLength={120} onChange={e=>filter('q',e.target.value)}/></label>
@@ -47,7 +47,7 @@ export default function DirectoryPanel({base,profile,onSelect,request=demoReques
     {(filters.q || filters.kind || filters.state || filters.sort!=='name') && <button type="button" onClick={()=>setFilters(defaults)}>Limpar filtros</button>}
     {error && <p role="alert">{error}</p>}
     {view && <>
-      <dl className={styles.totals}>
+      <dl className="metrics">
         <div><dt>Empresas</dt><dd>{view.companies}</dd></div>
         <div><dt>Clientes de parceiras</dt><dd>{view.partners}</dd></div>
         {view.activeSubscriptions!=null && <div><dt>Assinaturas vigentes consultáveis</dt><dd>{view.activeSubscriptions}</dd></div>}

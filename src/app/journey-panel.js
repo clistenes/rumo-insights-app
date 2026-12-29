@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AssignmentNotice, RecentUpdates, Structure } from './journey-tools';
+import JourneyStages from './journey-stages';
 import JourneyMail from './journey-mail';
 import ProgramSummary from './program-summary';
 import JourneyEvidence from './journey-evidence';
@@ -11,7 +12,7 @@ import { useModule } from './module-menu';
 import { request } from './demo-request';
 
 import AssignmentForm from './journey-assignment-form';
-import ActivityForm, {statuses} from './journey-activity-form';
+import ActivityForm, {allowJourneyNavigation, statuses} from './journey-activity-form';
 
 function dateLabel(value) {
   return value ? value.split('-').reverse().join('/') : '';
@@ -84,7 +85,7 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
     {summary && <p>{label || 'Jornada'} · {summary.done} de {summary.total} atividades resolvidas.
       {summary.next && <> Próxima atividade · {summary.next.name}{summary.next.due && ' · ' + dateLabel(summary.next.due)}</>}
     </p>}
-    <button type="button" onClick={() => {
+    <button type="button" data-journey-toggle="" aria-expanded={open} onClick={() => {
       setActive(summary?.next?.id || data?.next?.id || data?.stages[0].activities[0].id || ''); setOpen(true);
       if (open) panel.current?.scrollIntoView({ block: 'start' });
     }}>{summary ? 'Continuar Jornada' : 'Abrir Jornada'}</button>
@@ -122,7 +123,9 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
             <button disabled={busy}>Salvar responsável geral</button>
           </form></details>
         </>}
-        <label>Etapa e atividade<select ref={activitySelect} value={active} onChange={(e) => setActive(e.target.value)}>
+        <JourneyStages tasks={data.stages.flatMap(s=>s.activities.map(a=>({...a,stage:s.name})))}
+          current={active} selector={activitySelect} change={setActive}>
+        <label>Etapa e atividade<select ref={activitySelect} value={active} onChange={(e) => {if(allowJourneyNavigation())setActive(e.target.value);}}>
           {data.stages.map((s) => <optgroup key={s.name} label={s.name}>
             {s.activities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </optgroup>)}
@@ -136,7 +139,7 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
           {help && <HelpPanel base={base} profile={profile} org={path.split('/')[2]} stage={data.stages.indexOf(stage)+1} label="Materiais desta etapa"/>}
           <h5>{task.name}</h5><p>{task.guide}</p><p>Exemplo de evidência · {task.evidence}</p>
           {!member && task.name === 'Levantar perigos evidentes' && <button type="button" id={'journey-preliminary-' + cycle.id} onClick={goToPreliminary}>Abrir levantamento preliminar</button>}
-          {admin && <Structure key={task.id + ':' + data.structureRevision} stage={stage} task={task} revision={data.structureRevision}
+          {admin && <Structure key={'structure:' + task.id + ':' + data.structureRevision} stage={stage} task={task} revision={data.structureRevision}
             save={async (fields) => {
               await request(base,profile,url+'/structure',{method:'POST',body:fields});
               setActive(fields.activity); setVersion((n) => n+1); await refresh();
@@ -145,7 +148,7 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
             due={history[0]?.due} responsible={data.assignments.filter((a) => a.activity === active).map((a) => a.name).join(', ') || history[0]?.responsible} />}
           {admin && data.startedAt && <JourneyMail base={base} profile={profile} url={url} activity={active} revision={history[0]?.revision || 0}/>}
           {data.assignments.filter((a) => a.activity === active).map((a) => <p key={a.account}>Pessoa designada · {a.name}</p>)}
-          {admin && <Assignments key={active + ':' + data.accessRevision} base={base} profile={profile} path={path} data={data} task={task}
+          {admin && <Assignments key={'assignments:' + active + ':' + data.accessRevision} base={base} profile={profile} path={path} data={data} task={task}
             changed={() => setVersion((n) => n + 1)} />}
           {editable && <ActivityForm key={task.id + '-' + (history[0]?.revision || 0)} task={task} current={history[0]}
             cache={'rumo.journey.' + profile.token + '.' + cycle.id + '.' + task.id} save={async (fields) => {
@@ -165,8 +168,9 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
             </article>)}
           </details>
         </>}
+        </JourneyStages>
       </>}
-      <button type="button" onClick={() => setOpen(false)}>Fechar Jornada</button>
+      <button type="button" onClick={() => {if(allowJourneyNavigation())setOpen(false);}}>Fechar Jornada</button>
     </section>}
   </section>;
 }

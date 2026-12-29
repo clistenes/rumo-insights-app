@@ -1,5 +1,5 @@
 .panel {
-  border-top: 1px solid #bfcec4;
+  border-top: 1px solid var(--line);
   padding-top: .5rem;
 }
 .panel details { margin: 1rem 0; }
@@ -7,10 +7,10 @@
 .panel textarea { font: inherit; padding: .5rem; }
 .cycle {
   background: white;
-  border: 1px solid #cadacd;
+  border: 1px solid var(--line);
   padding: 1rem;
   margin: .75rem 0;
-  border-radius: .5rem;
+  border-radius: 12px;
   overflow-wrap: anywhere;
 }
 .cycle h4 { margin: 0; }

@@ -1,5 +1,6 @@
 'use client';
 
+import {PublicHeader} from '../workspace-shell';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {useDeadline} from '../use-deadline';
 import DocumentPreview from '../document-preview';
@@ -44,10 +45,10 @@ export default function VisitorPage(){
   const individual=fragment?.startsWith(prefix) ?? false;
   const invite=individual?fragment.slice(prefix.length):fragment;
   const available=(individual?individualEnabled:demoEnabled) && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(invite ?? '');
-  return <main className={styles.page}><h1>Documentos compartilhados</h1>
+  return <><PublicHeader>Acesso documental</PublicHeader><main className={`public ${styles.page}`}><h1>Documentos compartilhados</h1>
     {available?<VisitorSession key={fragment} invite={invite} individual={individual}/>:
       <p role="status">{fragment!==null && 'Abra o link individual recebido por e-mail.'}</p>}
-  </main>;
+  </main></>;
 }
 
 function clockTime(value){

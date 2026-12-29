@@ -1,0 +1,244 @@
+/* Rumo Insights V8.1.12. The final V8 contrast rules override the earlier V7 palette. */
+@font-face {
+  font-family: Manrope;
+  src: url('./brand/manrope.ttf') format('truetype');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('./brand/bricolagegrotesque.ttf') format('truetype');
+  font-weight: 200 800;
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --side: #0c3b46;
+  --side-2: #124b58;
+  --side-fg: #e8eeec;
+  --side-muted: #9db5b6;
+  --accent: #b45309;
+  --accent-ink: #fff;
+  --bg: #f5f6f5;
+  --surface: #ffffff;
+  --surface-2: #eef2f0;
+  --line: #dce4e1;
+  --line-2: #b9c8c3;
+  --fg: #17252a;
+  --muted: #52625f;
+  --primary: #0f4c5c;
+  --primary-fg: #fff;
+  --ok: #2f7d52;
+  --ok-bg: #e3f1e8;
+  --warn: #87570e;
+  --warn-bg: #fbefd6;
+  --bad: #b0372e;
+  --bad-bg: #f8e1de;
+  --shadow: 0 1px 2px rgba(23,37,42,.06), 0 4px 14px rgba(23,37,42,.05);
+  --display: 'Bricolage Grotesque', 'Trebuchet MS', system-ui, sans-serif;
+  --body: Manrope, 'Segoe UI', system-ui, sans-serif;
+}
+*, *::before, *::after {box-sizing:border-box}
+body {margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 var(--body)}
+h1,h2,h3,h4,h5,h6 {font-family:var(--display); margin:0; text-wrap:balance; letter-spacing:-.01em; line-height:1.25}
+h1 {font-size:26px}
+h2 {font-size:20px}
+h3 {font-size:17px}
+h4,h5,h6 {font-size:16px}
+p {margin:0}
+p + p {margin-top:6px}
+a {color:var(--primary); text-underline-offset:3px}
+img,video,canvas,iframe,svg {max-width:100%}
+button,input,select,textarea {font:inherit; color:inherit; max-width:100%; min-width:0}
+input,textarea,select {accent-color:var(--primary)}
+:focus-visible {outline:2px solid var(--accent); outline-offset:3px}
+button {
+  display:inline-flex; gap:8px; align-items:center; justify-content:center;
+  min-height:40px; padding:9px 16px; border-radius:8px; font-size:14px;
+  font-weight:700; cursor:pointer; border:1px solid var(--primary);
+  background:var(--primary); color:var(--primary-fg); white-space:normal; overflow-wrap:anywhere;
+}
+button.secondary, button[aria-pressed="false"] {color:var(--fg); background:var(--surface); border-color:var(--line-2)}
+button:hover:enabled {filter:brightness(.93)}
+button:disabled {opacity:.55; cursor:not-allowed}
+input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea {
+  width:100%; background:var(--surface); border:1px solid var(--line-2);
+  border-radius:8px; padding:9px 11px; color:var(--fg); font-size:15px; font-weight:500;
+}
+input[type=checkbox],input[type=radio] {width:18px; height:18px; flex:none; vertical-align:middle; margin:0 5px 0 0}
+input[type=file]::file-selector-button {border:0; border-radius:5px; padding:6px 9px; color:var(--primary); background:var(--surface-2)}
+textarea {resize:vertical; min-height:80px}
+label:not(:has(> input:is([type=radio],[type=checkbox]))) {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:5px; align-content:start;
+  color:var(--muted); font-size:13px; font-weight:700;
+}
+fieldset {min-width:0; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:12px 0}
+legend {font-weight:700; max-width:100%; white-space:normal; overflow-wrap:anywhere}
+summary {cursor:pointer; font-weight:700; color:var(--primary); padding:10px 0}
+summary::marker {color:var(--primary)}
+table {border-collapse:collapse; width:100%; font-size:13.5px}
+th,td {padding:9px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle}
+th {font-size:12.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:700; background:var(--surface-2)}
+caption {font:700 16px var(--display); padding:12px 0; text-align:left}
+dialog {background:var(--surface); color:var(--fg); border:1px solid var(--line); border-radius:14px; width:min(92vw,48rem);
+  padding:clamp(12px,3vw,24px); max-height:90dvh; overflow:auto; overflow-wrap:anywhere; box-shadow:var(--shadow)}
+dialog::backdrop {background:rgba(12,38,46,.56)}
+[role=alert]:not(:empty) {background:var(--bad-bg); color:var(--bad); padding:10px 14px; border-radius:8px; margin-block:8px}
+[role=status]:not(:empty) {border-left:3px solid var(--primary); background:var(--surface-2); padding:8px 12px; margin-block:10px; font-size:14px}
+[role=status]:empty {margin:0}
+[hidden] {display:none!important}
+
+.login {
+  min-height:100dvh; display:grid; place-items:center; grid-template-columns:minmax(0,1fr);
+  padding:24px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left));
+  background:linear-gradient(160deg,var(--side) 0 38%,var(--bg) 38%);
+}
+.card, .workspace > details, .workspace > section:not([data-area="v8dashboard"]),
+.workspace > [data-area]:not(:empty,:is(section,details),[data-area="v8dashboard"],h3),
+.workspace :where(article, .journey-hero, [aria-label="Jornada do ciclo"]) {
+  background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow);
+  padding:16px 18px; min-width:0; overflow-wrap:anywhere;
+}
+.login .card {width:min(420px,100%); padding:26px; display:grid; gap:14px}
+.login h1 {font-size:20px}
+.login p,.topbar p {font-size:13px; color:var(--muted)}
+.login form {display:grid; gap:14px}
+.login .connection {border-top:1px solid var(--line); padding-top:12px}
+.logo {display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:0 8px}
+.logo img {width:170px; height:auto; display:block}
+.logo span {font-size:12px; color:var(--side-muted)}
+.login .logo {padding:0; gap:8px}
+.login .logo img {width:220px}
+.login .logo span {color:var(--muted)}
+.app {display:grid; grid-template-columns:246px minmax(0,1fr); min-height:100dvh}
+.side {
+  background:var(--side); color:var(--side-fg); position:sticky; top:0; height:100dvh;
+  padding:20px 14px 20px max(14px,env(safe-area-inset-left)); display:flex; flex-direction:column;
+  gap:15px; min-width:0; overflow:auto; overflow-wrap:anywhere;
+}
+.side .nav {min-height:0; overflow-y:auto; overscroll-behavior:contain}
+.side .nav details {margin:0 0 8px}
+.side summary {color:#c9dad8; font-size:13px; font-weight:700; padding:10px 8px; list-style-position:inside}
+.side summary::marker {color:inherit}
+.side button {background:none; color:var(--side-fg); font-weight:600; border:0; padding:9px 10px}
+.nav button {display:flex; width:100%; text-align:left; padding-left:16px; justify-content:start; gap:10px}
+.nav button.subitem {padding-left:32px; font-size:12px; color:#c9dad8}
+.nav button:hover,.side-foot button:hover {background:var(--side-2); filter:none}
+.nav button[aria-current] {background:var(--side-2); box-shadow:inset 3px 0 0 var(--accent)}
+.nav svg {width:17px; height:17px; flex:none; opacity:.85}
+.side :focus-visible {outline:2px solid #ffb668; outline-offset:-2px}
+.side-foot {margin-top:auto; font-size:12px; color:#c9dad8; padding:0 8px; display:grid; gap:6px; flex-shrink:0}
+.side-foot button {border:1px solid var(--side-2); padding:7px 10px}
+.v8-nav-toggle {display:none}
+
+.main {min-width:0; width:100%; padding:24px clamp(16px,2.5vw,36px) 48px; overflow-wrap:anywhere}
+.topbar {display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:18px}
+.topbar p {margin-top:6px}
+.eyebrow,.demo {font-size:12.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+.demo {background:var(--accent); color:var(--accent-ink); padding:3px 8px; border-radius:5px; font-size:12px}
+.v8-context {display:flex; align-items:end; flex-wrap:wrap; margin:0 0 18px; padding:10px 14px; background:white; border:1px solid var(--line); border-radius:8px; gap:16px}
+.v8-context label {flex:1 1 225px}
+/* WebKit includes the full selected option in the label's scroll width. */
+:is(.v8-context,.login) label:has(> select) {overflow:clip}
+:is(.v8-context,.login) label > select:focus-visible {outline-offset:-3px}
+.v8-context > *, .topbar > *, .workspace :where(div,section,article,details,form,label,nav,li,header) {min-width:0; max-width:100%}
+.workspace > * {margin-block:12px}
+.workspace:has(> [data-current-panel]) > :not([data-current-panel], [role="alert"], [role="status"]) {display:none}
+.workspace > :empty:not(input,hr),.workspace > div[data-area]:empty {margin:0}
+.workspace :where(h2,h3,h4,h5,h6) {margin-bottom:8px}
+.workspace :where(section,article,details,fieldset,nav,form) + :where(h2,h3,h4,h5,h6) {margin-top:18px}
+.workspace :where(details,section,article,form,label,nav) {margin-block:10px; scroll-margin-top:14px}
+.workspace details {border-top:1px solid var(--line)}
+.workspace > details {padding-block:6px}
+.workspace > details[open] {padding-bottom:16px}
+.workspace > div[data-area] > details:first-child {margin-top:0; border-top:0}
+.workspace > div[data-area] > details:last-child {margin-bottom:0}
+.workspace :where(article,section) > :where(section,article,details) {margin-block:12px}
+.workspace :where(article,section) :where(article,section) article {box-shadow:none}
+.workspace button {margin:4px 6px 4px 0}
+.workspace label:has(>input:is([type=checkbox],[type=radio])) {display:block; padding-block:4px; cursor:pointer}
+.workspace form {display:flex; flex-wrap:wrap; gap:10px 14px; align-items:end}
+.workspace form > :where(label,div) {flex:1 1 230px; margin:0}
+.workspace form > :where(p,section,fieldset,h2,h3,h4,h5,details,article,ul) {flex-basis:100%}
+.workspace form > button {margin:0}
+.workspace :where(ul,ol) {padding-inline-start:20px}
+.workspace li + li {margin-top:6px}
+.workspace :where(pre,code) {white-space:pre-wrap; overflow-wrap:anywhere}
+.workspace table {display:block; max-width:100%; overflow:auto; font-variant-numeric:tabular-nums}
+.workspace :where(dl) {display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}
+.workspace dd {margin:0; font-weight:700}
+.workspace .journey-hero {padding:22px; border-left:4px solid var(--primary)}
+.journey-hero > h3,.journey-hero > h4 {font-size:20px}
+.journey-hero > p {color:var(--muted); margin-bottom:8px}
+.public {max-width:720px; margin:auto; padding:22px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left)); overflow-wrap:anywhere}
+.resp-top {background:var(--side); color:var(--side-fg)}
+.resp-top .in {max-width:720px; margin:auto; padding:16px; display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap}
+.resp-top img {height:38px; width:auto}
+.resp-top span {font-size:12.5px; color:var(--side-fg)}
+@media (max-width:1000px) {
+  .app {display:block}
+  .side {position:relative; top:auto; height:auto; padding:12px 16px; gap:10px; flex-flow:row wrap; align-items:center}
+  .side .logo {padding:0; margin-right:auto}
+  .side .nav {display:none; max-height:60dvh; flex:1 1 100%; overflow:auto; white-space:normal}
+  .side.v8-open .nav {display:block}
+  .side-foot {display:flex; align-items:center; flex-wrap:wrap; gap:8px; justify-content:space-between; margin:0; padding:0; width:100%}
+  .side .v8-nav-toggle {display:inline-flex; border:1px solid var(--side-muted); padding:9px 13px}
+  .main {padding:18px 16px 40px}
+}
+@media (max-width:600px) {
+  .main {padding:14px 12px 34px}
+  .side .logo img {width:145px}
+  .topbar {align-items:start}
+  .v8-context {gap:8px}
+  button, summary {min-height:44px}
+  .workspace :where(fieldset,article,dialog,.journey-hero) {padding:10px}
+  .workspace > :is(details,section,div[data-area]) {padding-inline:12px}
+  .workspace form > label {flex-basis:100%}
+  .workspace table {font-size:13px}
+  input:not([type=checkbox],[type=radio]),select,textarea {font-size:16px}
+}
+
+.workspace .metrics {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:16px; margin-block:16px}
+.workspace [data-area="plano"]:has(> details[open] .metrics) > .metrics {display:none}
+.metrics > div {display:flex; flex-direction:column-reverse; justify-content:flex-end; padding:14px 16px; border-radius:12px; border:1px solid var(--line); box-shadow:var(--shadow); background:var(--surface)}
+.metrics dd {font:700 30px/1.1 var(--display); font-variant-numeric:tabular-nums}
+.metrics dt {font-size:12.5px; color:var(--muted); margin-top:2px}
+@media(max-width:600px) {
+  .workspace .metrics {grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr)); gap:8px}
+  .metrics > div {padding:12px}
+}
+
+.j-layout {display:grid; grid-template-columns:minmax(180px,230px) minmax(0,1fr); gap:20px; align-items:start}
+.workspace .j-nav {display:grid; gap:7px; position:sticky; top:12px; max-height:calc(100dvh - 24px); overflow:auto}
+.j-nav button {align-items:center; justify-content:flex-start; gap:10px; text-align:left; border:1px solid var(--line);
+  background:white; color:#283e36; border-radius:9px; padding:12px; width:100%; font:inherit; margin:0}
+.j-nav button[aria-current] {border-color:#43866a; background:#edf5f0}
+.j-nav button > span:first-child {display:inline-grid; place-items:center; flex:0 0 30px; height:30px; border-radius:50%; background:#e4efe8; color:#276045; font-weight:700}
+.j-nav small {display:block; color:var(--muted); margin-top:4px}
+.j-body {min-width:0; padding:0 4px}
+.j-body summary {color:#32684e}
+.j-body p {margin:8px 0}
+@media (max-width:1000px) {
+  .j-layout {grid-template-columns:minmax(0,1fr); gap:8px}
+  .workspace .j-nav {position:static; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); max-height:none}
+}
+@media (max-width:600px) {
+  .workspace .j-nav {grid-template-columns:minmax(0,1fr)}
+}
+
+.accessible {position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+.workspace .collection, .workspace .journey-hero {padding:20px; border:1px solid var(--line); margin:0}
+.workspace .collection > h3 {font-size:20px}
+.workspace .collection > p, .workspace .journey-hero > p {color:var(--fg); margin:12px 0}
+.workspace .collection > button, .workspace .journey-hero > button {width:100%; margin:6px 0}
+.reference-grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr)); gap:12px}
+.reference-grid h5:first-letter {text-transform:uppercase}
+.reference-grid article {margin:0; box-shadow:none}
+.card .metrics dd {font-size:21px}
+.workspace .card > summary {padding:2px 0}
+.workspace .card[open] > summary {margin-bottom:14px}
+.workspace .card {border-color:var(--line)}
+@media(max-width:600px) {
+  .workspace .collection,.workspace .journey-hero,.workspace .card {padding:12px}
+}
+.nav .sec {padding:10px 10px 4px; color:var(--side-muted); font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase}

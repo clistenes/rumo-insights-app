@@ -9,7 +9,7 @@ import {AEPForm,PathwayForm} from './document-forms';
 
 export default function IndividualDocuments({base,path,editable}){
   const [open,setOpen]=useState(false);
-  return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
+  return <details data-area="fiscal" onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Documentos do ciclo</summary>{open && <Documents base={base} path={path} editable={editable}/>}</details>;
 }
 function Documents({base,path,editable}){

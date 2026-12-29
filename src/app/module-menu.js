@@ -37,7 +37,7 @@ export function CompanyModules({ base, profile, org, children,request=demoReques
 }
 
 export function ModulePanels({ panels }) {
-  return useContext(Menu).map(m => panels[m.code] ? <div key={m.code}>{panels[m.code](m.label)}</div> : null);
+  return useContext(Menu).map(m => panels[m.code] ? <div key={m.code} data-area={m.code} data-label={m.label}>{panels[m.code](m.label)}</div> : null);
 }
 
 export default function ModuleDesk({ base,profile,organizations,request=demoRequest }) {

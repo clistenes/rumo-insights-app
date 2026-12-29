@@ -27,7 +27,7 @@ export default function IndividualAssessments({base,grants,target}){
   if(!org)return choice?<section><p role="status">A empresa selecionada está indisponível para consulta da matriz.</p>
     {companies.length>0 && <button onClick={()=>setChoice('')}>Escolher empresa avaliada</button>}</section>:null;
   const roles=grants.filter(g=>g.organization===org.organization).map(g=>g.role);
-  return <details open={open} onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
+  return <details data-area="resultados" open={open} onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary ref={summary}>Resultados e matriz de riscos</summary>
     {open && <>{companies.length>1?<label>Empresa avaliada <select value={org.organization} onChange={e=>setChoice(e.target.value)}>
       {companies.map(g=><option key={g.organization} value={g.organization}>{g.name}</option>)}</select></label>:<p>{org.name}</p>}

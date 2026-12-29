@@ -33,18 +33,26 @@ docker compose run --rm --no-deps frontend npm run build
 
 ## Conferir a carteira com perfis fictícios
 
-Carregue os [dados da demonstração](../bd/README.md#dados-fictícios-da-etapa-1) e abra a seção **Empresas e carteira** na página inicial do container de desenvolvimento.
+Carregue os [dados da demonstração](../bd/README.md#dados-fictícios-da-etapa-1). Na página inicial do container de desenvolvimento, escolha **Consultoria Horizonte** em **Perfil fictício** e clique em **Entrar na demonstração**. Para mudar de perfil use o seletor acima do título. Em telas de até 1.000 px, abra **Menu** para acessar os grupos da barra lateral.
 
-1. Selecione **Consultoria Horizonte**. Na carga inicial, a carteira mostra a **Empresa Alfa**.
+1. Confira **Empresas e carteira**. Na carga inicial, a carteira mostra a **Empresa Alfa**.
 2. Selecione **Administração Rumo** e revogue o vínculo entre a consultoria e Alfa. Abra novamente a visão da consultoria ou clique em **Atualizar acesso** em outra aba que já o exiba. A lista deixa de mostrar Alfa.
 3. Para restaurar o cenário de demonstração, volte a **Administração Rumo**, selecione Horizonte e Alfa e clique em **Vincular à carteira**. Na carga da etapa 6, abra **Gestão da Horizonte** e atribua o acesso cadastral à consultora no novo vínculo. Cada vínculo tem seu próprio histórico de atribuições.
 4. Selecione **Administração Alfa** ou **Administração Beta** para consultar e cadastrar contatos da respectiva empresa fictícia.
+
+## Conferir o layout
+
+As fontes Manrope e Bricolage Grotesque e os logotipos são servidos pela própria aplicação. A pasta `src/app/brand` contém as licenças das fontes. A [conferência do protótipo V8.1.12](../api/docs/aceite-layout-v8.md) mapeia as áreas, diferenças e condições de acesso. Para gerar capturas e relatórios com dados fictícios, prepare também as imagens de desenvolvimento da API e do banco e execute a partir de `app/`.
+
+```sh
+python3 -B ../api/tests/layout_containers.py --saida /tmp/rumo-layout
+```
 
 ## Conferir a coleta e a adesão
 
 Aplique as [cargas fictícias das etapas 1 e 2](../bd/README.md#dados-fictícios-da-etapa-2) e abra a página inicial de desenvolvimento.
 
-1. Escolha **Administração Alfa** e abra **Ciclos e adesão → Preparar novo ciclo**. Informe finalidade, elegíveis e prazo futuro. Para coletar por setor, distribua o total entre os setores. Para coletar na empresa toda, deixe as populações setoriais em branco.
+1. Escolha **Administração Alfa** e abra **Ciclos e links → Preparar novo ciclo**. Informe finalidade, elegíveis e prazo futuro. Para coletar por setor, distribua o total entre os setores. Para coletar na empresa toda, deixe as populações setoriais em branco.
 2. Clique em **Iniciar teste**. Use o convite apresentado e envie uma resposta fictícia. É possível ajustar as perguntas complementares e a mensagem final na configuração do rascunho. Iniciar outro teste gera uma cópia vazia com essa configuração e encerra o teste anterior.
 3. Clique em **Abrir coleta oficial** ou informe um horário em **Agendar abertura**. O convite antecipado começa a aceitar respostas quando o servidor abre o ciclo. Na abertura oficial, o contador começa em zero e o convite de teste deixa de aceitar respostas.
 4. Distribua o link coletivo ou o QR Code exibido. O link coletivo de um ciclo setorial permite escolher um setor da abrangência. Em **Convite com setor predefinido**, gere um link que já traz o setor. **Substituir convite** gera outro link coletivo. **Revogar convites** desativa todos os links daquele ciclo.

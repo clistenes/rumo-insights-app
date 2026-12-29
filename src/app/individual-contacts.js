@@ -5,7 +5,7 @@ import {individualJSON,useRecord} from './individual-request';
 
 export default function IndividualContacts({base,org}){
   const [open,setOpen]=useState(false);
-  return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
+  return <details data-area="acessos" onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Contatos da empresa</summary>
     {open && <Contacts key={org} base={base} path={'/auth/organizations/'+org+'/people'}/>}
   </details>;

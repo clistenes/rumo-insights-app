@@ -1,5 +1,6 @@
 'use client';
 
+import {PublicHeader} from '../workspace-shell';
 import { useEffect, useRef, useState } from 'react';
 import {ChannelLink} from '../external-channel';
 import styles from './survey.module.css';
@@ -38,10 +39,10 @@ export default function SurveyPage() {
     };
   }, []);
 
-  return <main className={styles.page}>
+  return <><PublicHeader>Questionário sobre o trabalho</PublicHeader><main className={`public ${styles.page}`}>
     {base && token && (token.startsWith('convite=')?individual:demo) && /^(?:convite=)?[A-Za-z0-9_-]{43}$/.test(token) ? <Survey key={token} token={token} /> :
       <p role="status">{token === null ? 'Abrindo coleta…' : 'Abra o convite de coleta fornecido pela empresa.'}</p>}
-  </main>;
+  </main></>;
 }
 
 function Survey({ token }) {
@@ -180,6 +181,7 @@ function Questionnaire({ token, instrument, sectorId, onDone, onUnavailable }) {
   }
 
   return <form onSubmit={advance} autoComplete="off">
+    <progress aria-label="Progresso do questionário" value={page + 1} max={last + 1}/>
     <h2 ref={heading} tabIndex={-1}>{page === last ? 'Perguntas abertas (opcionais)' :
       `Perguntas ${page * perPage + 1} a ${page * perPage + items.length} de ${instrument.itens.length}`}</h2>
     <fieldset disabled={busy || !!pending} className={styles.group}>

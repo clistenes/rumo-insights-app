@@ -3,7 +3,7 @@
 import AssistedQuotes from './assisted-quotes';
 
 import { useEffect, useState } from 'react';
-import styles from './access-demo.module.css';
+import WorkspaceShell, {Entry} from './workspace-shell';
 import { MemberPlans } from './execution-plan';
 import { MemberJourneys } from './journey-panel';
 import { EditionAdmin, EditionReviews } from './journey-editions';
@@ -21,6 +21,7 @@ import PartnerPanel from './partner-panel';
 import ModuleDesk, { CompanyModules, ModulePanels } from './module-menu';
 import {ContractNotice,SignedDownloads} from './contract-access';
 import CapacityPanel from './capacity-panel';
+import ModelUsage from './model-usage';
 import MethodPanel from './method-panel';
 import LibraryPanel from './library-panel';
 import ComparisonPanel from './comparison-panel';
@@ -49,22 +50,33 @@ const profiles = [
   { name: 'Administração Beta', token: 'rumo-demo-beta', mode: 'client' },
 ];
 
-export default function AccessDemo({ apiBaseURL }) {
+export default function AccessDemo({apiBaseURL, connection}) {
   const [profile, setProfile] = useState(profiles.find(p=>p.mode==='partner'));
-  return (
-    <section className={styles.section} aria-labelledby="access-title">
-      <h2 id="access-title">Empresas e carteira</h2>
-      <label>
-        Perfil fictício
-        <select value={profile.token} onChange={(event) => {
-          setProfile(profiles.find((item) => item.token === event.target.value));
-        }}>
-          {profiles.map((item) => <option key={item.token} value={item.token}>{item.name}</option>)}
-        </select>
-      </label>
-      <Workspace key={profile.token} profile={profile} apiBaseURL={apiBaseURL} />
-    </section>
-  );
+  const [entered, setEntered] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const selector = <label>Perfil fictício
+    <select disabled={!ready} value={profile.token} onChange={event => setProfile(profiles.find(item => item.token === event.target.value))}>
+      {profiles.map(item => <option key={item.token} value={item.token}>{item.name}</option>)}
+    </select>
+  </label>;
+  if (!entered) return <Entry area="Perfis de demonstração">
+    <h1>Acesso da empresa</h1>
+    <p>Escolha um perfil para explorar as áreas disponíveis. Use apenas dados fictícios.</p>
+    <form onSubmit={e=>{e.preventDefault();setEntered(true);}}>
+      {selector}
+      <button type="submit" disabled={!ready}>Entrar na demonstração</button>
+    </form>
+    {connection}
+  </Entry>;
+  const admin = ['partner','partner-admin','consultant','rumo','commercial','support'].includes(profile.mode);
+  const title = admin ? 'Empresas e carteira' : profile.mode === 'client' ? 'Painel executivo' : profile.name;
+  return <WorkspaceShell key={profile.token} demo name={profile.name} title={title}
+    description={profile.mode === 'client' ? 'Confira a situação do ciclo, as prioridades e a próxima atividade.' : null}
+    context={<>{selector}{connection}</>}
+    actions={<button type="button" onClick={()=>setEntered(false)}>Sair</button>}>
+    <Workspace profile={profile} apiBaseURL={apiBaseURL}/>
+  </WorkspaceShell>;
 }
 
 function Workspace({ profile, apiBaseURL }) {
@@ -134,6 +146,7 @@ function Workspace({ profile, apiBaseURL }) {
           {(managesPortfolio || commercial) && <><CycleRequests base={apiBaseURL} profile={profile}/><NoticePanel base={apiBaseURL} profile={profile} label="Avisos comerciais"/></>}
           {['partner-admin','consultant'].includes(profile.mode) && <NoticePanel base={apiBaseURL} profile={profile} label="Avisos da consultoria"/>}
           {profile.mode==='partner-admin' && <PartnerPanel base={apiBaseURL} profile={profile} onChange={()=>run(async()=>{})}/>}
+          {managesPortfolio && <ModelUsage base={apiBaseURL} profile={profile}/>}
           {managesPortfolio && <MethodBrand base={apiBaseURL} profile={profile}/>}
           {managesPortfolio && <EditionAdmin base={apiBaseURL} profile={profile}/>}
           {managesPortfolio && <HelpAdmin base={apiBaseURL} profile={profile} organizations={organizations}/>}
@@ -157,7 +170,7 @@ function Workspace({ profile, apiBaseURL }) {
                 </label>
                 <button disabled={busy}>Cadastrar organização</button>
               </form>
-              <h3>Vínculos de carteira</h3>
+              <h3 data-area="empresa" data-label="Vínculos de carteira">Vínculos de carteira</h3>
               {assignments.length ? <ul>{assignments.map((item) => (
                 <li key={item.id}>{item.partner} · {item.client}{' '}
                   <button type="button" disabled={busy} onClick={() => {
@@ -195,7 +208,7 @@ function Workspace({ profile, apiBaseURL }) {
             }}/>}
           {managesPeople && clientID && !restricted && (
             <>
-              <h3>Pessoas</h3>
+              <h3 data-area="acessos" data-label="Pessoas">Pessoas</h3>
               <ul>{people.map((item) => <li key={item.id}>{item.name}{item.email && ` · ${item.email}`}</li>)}</ul>
               {writable && <form onSubmit={submit(`/organizations/${clientID}/people`, 'Contato cadastrado.')}>
                 <label>Nome do contato <input name="name" required maxLength={200} /></label>

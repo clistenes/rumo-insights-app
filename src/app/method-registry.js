@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import MethodExtraction from './method-extraction';
 import NativeMethod from './native-method';
 
 const stateNames={draft:'Rascunho',reviewed:'Revisado',published:'Publicado'};
@@ -13,7 +14,7 @@ async function sourceFile(file){
 }
 export default function MethodRegistry({access,individual=false}){
   const [open,setOpen]=useState(false);
-  return <details onToggle={(e) => {if(e.currentTarget===e.target)setOpen(e.currentTarget.open);}}>
+  return <details data-area="instrumento" onToggle={(e) => {if(e.currentTarget===e.target)setOpen(e.currentTarget.open);}}>
     <summary>Governança e importação de instrumentos</summary>
     {open && <Methods access={access} individual={individual}/>}
   </details>;
@@ -59,7 +60,7 @@ function Methods({access,individual}){
       <button disabled={busy}>Guardar proposta</button></form></details>}
     {view && <label>Instrumento<select value={selected} onChange={(e) => {setSelected(e.target.value);setMessage('');}}>
       <option value="">Selecione</option>{view.proposals.map((p) => <option key={p.id} value={p.id}>{p.name} · {stateNames[p.state]}</option>)}</select></label>}
-    {proposal && <Method key={proposal.id+'-'+proposal.revision} p={proposal} access={access} roles={view.roles}
+    {proposal && <Method key={proposal.id+'-'+proposal.revision} p={proposal} canSuggest={view.canSuggest} access={access} roles={view.roles}
       busy={busy} save={save} setMessage={setMessage}/>}
   </section>;
 }
@@ -67,7 +68,7 @@ const newItem=()=>({id:'',text:'',reference:'',options:[]});
 const newDimension=()=>({id:'',name:'',reference:'',items:[],operation:'',decimals:null,interpretation:'',bands:[]});
 const newExample=()=>({reference:'',answers:{},expected:{}});
 const replace=(rows,index,next) => rows.map((r,i) => i===index?next:r);
-function Method({ p,access,roles,busy,save,setMessage }){
+function Method({ p,canSuggest,access,roles,busy,save,setMessage }){
   const [def,setDef]=useState({...p.definition,items:p.definition.items||[],dimensions:p.definition.dimensions||[],examples:p.definition.examples||[]});
   const [rights,setRights]=useState(p.rights);
   const [manual,setManual]=useState(null);
@@ -93,6 +94,8 @@ function Method({ p,access,roles,busy,save,setMessage }){
   return <article><h4>{p.name} · revisão {p.revision} · {stateNames[p.state]}</h4>
     {p.sources.map((f) => <p key={f.kind}><button onClick={() => download(f)}>Baixar {f.name}</button> <small style={{overflowWrap:'anywhere'}}>SHA-256 {f.sha256}</small></p>)}
     <fieldset disabled={!writable||busy}><legend>Critérios documentados</legend>
+      {canSuggest && p.state==='draft' && p.sources.filter(f => /\.txt$/i.test(f.name)).map(file =>
+        <MethodExtraction key={file.kind} proposal={p} kind={file.kind} access={access} definition={def} setDefinition={setDef} />)}
       {!p.sources.some((f) => f.kind==='manual') && <label>Acrescentar manual técnico<input type="file" onChange={(e) => setManual(e.target.files[0])}/></label>}
       <label>Direitos de uso e referência<textarea value={rights} onChange={(e) => setRights(e.target.value)}/></label>
       <details><summary>Itens e opções · {def.items.length}</summary>

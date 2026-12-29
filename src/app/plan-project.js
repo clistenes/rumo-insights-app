@@ -18,9 +18,12 @@ function executionSummary(rows) {
 
 export function PlanCounts({ counts }) {
   if (!counts) return null;
-  return <p>Medidas · {counts.measures} · Execuções · {counts.executions} · Concluídas · {counts.completed}
-    {counts.overdue!=null && <> · Atrasadas · {counts.overdue}</>}
-    {counts.pendingProof!=null && <> · Evidência pendente · {counts.pendingProof}</>}</p>;
+  const metrics = [
+    ['Medidas', counts.measures], ['Execuções', counts.executions], ['Concluídas', counts.completed],
+    ['Atrasadas', counts.overdue], ['Evidência pendente', counts.pendingProof],
+  ];
+  return <dl className="metrics">{metrics.map(([key,value]) => value != null &&
+    <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>;
 }
 
 export default function PlanProject({access,onChange,decisions,exportRoute,editable=true}) {

@@ -28,7 +28,7 @@ export default function IndividualCycleDraft({base,path,created,selectedID,versi
   if(!data)return null;
   const cycles=data.activeCycles || [];
   const selected=cycles.find(c=>c.id===selectedID);
-  return <><OverlapNotice cycle={selected} cycles={cycles} saved/><details><summary>Preparar novo ciclo</summary>
+  return <><OverlapNotice cycle={selected} cycles={cycles} saved/><details data-area="ciclo"><summary>Preparar novo ciclo</summary>
     {data.instruments.length===0?<p>A preparação aguarda a publicação de uma edição do COPSOQ II-Br pela equipe metodológica.</p>:
       <form onSubmit={submit} onChange={e=>readWindow(e.currentTarget)}><label>Edição publicada do instrumento<select name="instrument" required>
         {data.instruments.map(v=><option key={v.id} value={v.id}>{v.version} · {new Date(v.at).toLocaleString('pt-BR')}</option>)}</select></label>

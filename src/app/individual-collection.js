@@ -45,7 +45,7 @@ export default function IndividualCollection({base,path,refresh,org}){
   }
   if(!data)return null;
   const state=data.status, collecting=state==='open' || state==='suspended';
-  return <details><summary>Gerenciar coleta</summary><fieldset disabled={busy}>
+  return <details data-area="ciclo"><summary>Gerenciar coleta</summary><fieldset disabled={busy}>
     <legend>{data.expired && collecting?'Prazo vencido':states[state]}</legend>
     <p>Prazo · {new Date(data.deadline).toLocaleString('pt-BR')}</p>
     {data.scheduled && state==='scheduled' && <p>Abertura prevista · {new Date(data.scheduled).toLocaleString('pt-BR')}</p>}

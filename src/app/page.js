@@ -2,6 +2,7 @@
 
 import IndividualAccess from './individual-access';
 import { useState } from 'react';
+import { Entry } from './workspace-shell';
 
 const apiBaseURL = process.env.NEXT_PUBLIC_API_BASE_URL;
 const AccessDemo = process.env.NEXT_PUBLIC_RUMO_DEMO === 'true'
@@ -28,19 +29,15 @@ export default function HomePage() {
     }
   }
 
-  return (
-    <main>
-      <h1>Rumo Insights</h1>
-      {apiBaseURL && process.env.NEXT_PUBLIC_RUMO_LOGIN === 'true' && <IndividualAccess base={apiBaseURL}/>}
-      {apiBaseURL ? (
-        <button type="button" onClick={checkConnection} disabled={checking}>
-          Verificar conexão
-        </button>
-      ) : (
-        <p>Configure a URL da API para verificar a conexão.</p>
-      )}
-      <p role="status">{status}</p>
-      {apiBaseURL && AccessDemo && <AccessDemo apiBaseURL={apiBaseURL} />}
-    </main>
-  );
+  if (apiBaseURL && process.env.NEXT_PUBLIC_RUMO_LOGIN === 'true') {
+    return <IndividualAccess base={apiBaseURL}/>;
+  }
+  const connection = <div className="connection">
+    {apiBaseURL ? <button className="secondary" type="button" onClick={checkConnection} disabled={checking}>
+      Verificar conexão
+    </button> : <p>Configure a URL da API para verificar a conexão.</p>}
+    <p role="status">{status}</p>
+  </div>;
+  if (apiBaseURL && AccessDemo) return <AccessDemo apiBaseURL={apiBaseURL} connection={connection}/>;
+  return <Entry><h1>Acesso da empresa</h1>{connection}</Entry>;
 }

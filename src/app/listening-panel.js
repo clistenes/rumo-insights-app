@@ -9,7 +9,7 @@ const additionalSources = ['Entrevista', 'Observação', 'Grupo de discussão', 
 
 export default function ListeningPanel({ base, profile, path, scopes, label, request=demoRequest }) {
   const [open, setOpen] = useState(false);
-  return <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+  return <details data-area="escuta" onToggle={(event) => setOpen(event.currentTarget.open)}>
     <summary>{label || 'Escuta qualitativa'}</summary>
     {open && <Listening request={request} key={path} base={base} profile={profile} path={path + '/listening'} scopes={scopes} />}
   </details>;
@@ -84,17 +84,78 @@ function Listening({ base, profile, path, scopes, request }) {
       {technical && <>
         <p>{row.needsReview ? 'Fontes de campo atualizadas. Revise a síntese novamente.' : row.released ? 'Síntese liberada' : row.revision ? 'Revisada, aguardando liberação' : 'Aguardando revisão humana'}</p>
         {row.basis === 'fieldwork' && <button type="button" onClick={e => inspectSources(e, row.theme)}>Conferir notas de {row.theme}</button>}
-        {profile.canWrite!==false && <Review row={row} busy={busy} change={change} />}
+        {profile.canWrite!==false && <Review row={row} busy={busy} change={change} request={request} base={base} profile={profile} path={path} />}
       </>}
     </article>)}
   </section>;
 }
 
-function Review({ row, busy, change }) {
+function DraftSuggestion({ row, busy, request, base, profile, path, apply }) {
+  const [suggestion, setSuggestion] = useState('');
+  const [message, setMessage] = useState('');
+  const [running, setRunning] = useState(false);
+  const active = useRef(null);
+  useEffect(() => () => active.current?.abort(), []);
+
+  function cancel() {
+    active.current?.abort();
+    setRunning(false);
+    setSuggestion('');
+    setMessage('');
+  }
+
+  async function prepare() {
+    const controller = new AbortController();
+    active.current = controller;
+    setRunning(true);
+    setMessage('');
+    const {basis, theme, revision, fieldVersion} = row;
+    try {
+      const response = await request(base, profile, path + '/draft', {
+        method:'POST', body:{basis, theme, revision, fieldVersion}, signal:controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      setSuggestion(response.synthesis);
+      if (!response.synthesis) setMessage('A análise não identificou um padrão que possa ser divulgado. Redija a síntese manualmente.');
+    } catch (error) {
+      if (!controller.signal.aborted) setMessage(error.message);
+    } finally {
+      if (active.current === controller) setRunning(false);
+    }
+  }
+
+  return <div>
+    {!running && !suggestion && <button type="button" disabled={busy} onClick={prepare}>Preparar rascunho com IA local</button>}
+    <p role="status">{running ? 'Analisando os registros do tema…' : message}</p>
+    {suggestion && <>
+      <p>{row.basis === 'survey' ? 'Tema por palavras-chave' : 'Tema registrado no caderno'} · {row.theme}</p>
+      <p><strong>Rascunho para conferência</strong> · análise por IA local</p>
+      <p>{suggestion}</p>
+      <p>Confira as menções e as perguntas sugeridas. Revise o texto antes de salvar.</p>
+      <button type="button" disabled={busy} onClick={() => {if (apply(suggestion)) cancel();}}>Inserir no fim da síntese</button>
+    </>}
+    {(running || suggestion) && <button type="button" onClick={cancel}>{running ? 'Cancelar análise' : 'Descartar sugestão'}</button>}
+  </div>;
+}
+
+function Review({ row, busy, change, request, base, profile, path }) {
   const [draft, setDraft] = useState(null);
+  const editor = useRef(null);
+  const [insertMessage, setInsertMessage] = useState('');
   const current = { revision: row.revision, fieldVersion: row.fieldVersion, synthesis: row.synthesis || '', sources: row.sources || [] };
   const values = draft || current;
   const outdated = values.revision !== current.revision || values.fieldVersion !== current.fieldVersion;
+  function insert(suggestion) {
+    const synthesis = [values.synthesis, suggestion].filter(Boolean).join('\n\n');
+    if (synthesis.length > 2000) {
+      setInsertMessage('O texto combinado excede 2.000 caracteres. Encurte a síntese antes de inserir a sugestão.');
+      return false;
+    }
+    setDraft({...values, synthesis});
+    setInsertMessage('');
+    editor.current.focus();
+    return true;
+  }
   return <><details><summary>Revisar síntese</summary>
     <form onSubmit={async (event) => {
       event.preventDefault();
@@ -102,9 +163,12 @@ function Review({ row, busy, change }) {
       if (await change(row, 'review', { synthesis: values.synthesis, sources: values.sources })) setDraft(null);
     }}>
       <label>Síntese para a cliente
-        <textarea name="synthesis" required maxLength={2000} disabled={busy} value={values.synthesis}
-          onChange={event => setDraft({ ...values, synthesis: event.target.value })} />
+        <textarea ref={editor} name="synthesis" required maxLength={2000} disabled={busy} value={values.synthesis}
+          onChange={event => {setInsertMessage(''); setDraft({ ...values, synthesis: event.target.value });}} />
       </label>
+      {row.canDraft && !outdated && <DraftSuggestion key={[row.revision,row.fieldVersion].join('/')}
+        row={row} busy={busy} request={request} base={base} profile={profile} path={path} apply={insert}/>}
+      {insertMessage && <p role="alert">{insertMessage}</p>}
       {row.basis === 'fieldwork' && <p>Confira o tema e as fontes de campo que acompanharão a síntese · {row.sources.join(', ')}.</p>}
       <p>Descreva o contexto coletivo e as sugestões. Omita nomes, citações literais e detalhes que identifiquem pessoas.</p>
       {row.basis === 'survey' && <fieldset><legend>Outras fontes consideradas na revisão</legend>

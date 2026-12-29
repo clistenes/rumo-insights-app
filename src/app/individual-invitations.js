@@ -7,7 +7,7 @@ const states={pending:'Aguardando aceite',accepted:'Aceito',revoked:'Revogado',e
 
 export default function IndividualInvitations({base,org}){
   const [open,setOpen]=useState(false);
-  return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
+  return <details data-area="acessos" onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Convidar pessoas para a empresa</summary>{open && <Invitations key={org} base={base} org={org}/>}
   </details>;
 }

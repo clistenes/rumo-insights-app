@@ -15,7 +15,7 @@ export default function IndividualPlans({base,grants}){
   const [choice,setChoice]=useState(''),[open,setOpen]=useState(false);
   const org=companies.find(g=>g.organization===choice) || companies[0];
   if(!org)return null;
-  return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}><summary>Planos de ação da equipe</summary>
+  return <details data-area="plano" onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}><summary>Planos de ação da equipe</summary>
     {open && <>{companies.length>1?<label>Empresa do projeto <select value={org.organization} onChange={e=>setChoice(e.target.value)}>
       {companies.map(g=><option key={g.organization} value={g.organization}>{g.name}</option>)}</select></label>:<p>{org.name}</p>}
       <Projects key={org.organization} base={base} path={'/auth/organizations/'+org.organization+'/plans'}/></>}</details>;

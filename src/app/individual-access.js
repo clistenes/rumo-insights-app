@@ -1,5 +1,6 @@
 'use client';
 
+import WorkspaceShell, {Entry} from './workspace-shell';
 import {allowJourneyNavigation} from './journey-activity-form';
 import MethodRegistry from './method-registry';
 import DirectoryPanel from './directory-panel';
@@ -113,17 +114,33 @@ export default function IndividualAccess({base}){
       setProfile(null);setTarget(null);setMessage(all?'Sessões da plataforma encerradas em todos os dispositivos.':'Sessão da plataforma encerrada.');
     }catch(e){setMessage(e.message);}finally{setBusy(false);}
   }
-  return <section aria-label="Acesso individual"><h2>Acesso individual</h2>
-    {!ready && <p>Consultando sessão…</p>}
-    {ready && (!profile || invitation) && <form action={new URL('/auth/login',base).href} method="post">
-      {invitation && <><input type="hidden" name="invitation" value={invitation}/><p>Para aceitar, entre no provedor com o endereço de e-mail que recebeu o convite.</p></>}
-      <button>{invitation?'Aceitar convite e entrar':'Entrar com minha conta'}</button></form>}
-    {profile && <><p>{profile.name}</p><IndividualWorkspace key={[profile.account,target?.org,target?.cycle,target?.activity].join('/')} base={base} grants={profile.grants} target={target} onOpenMatrix={openMatrix}/><IndividualPlans key={'plan-'+profile.account} base={base} grants={profile.grants}/><IndividualMonitoring key={'monitor-'+profile.account} base={base} grants={profile.grants}/><IndividualCommercial key={'commercial-'+profile.account} base={base} grants={profile.grants}/><IndividualPartners key={'portfolio-'+profile.account} base={base} profile={profile}/><IndividualAssessments key={[account,destination?.visit].join('/')} base={base} grants={profile.grants} target={destination}/><IndividualParticipation key={'rh-'+profile.account} base={base} grants={profile.grants}/>{profile.grants.some(g=>['method_admin','method_reviewer'].includes(g.role)) && <MethodRegistry key={'methods-'+profile.account} access={methods} individual/>}<IndividualResources base={base} grants={profile.grants}/><IndividualDirectory base={base} grants={profile.grants}/>
+  const login = ready && (!profile || invitation) && <form action={new URL('/auth/login',base).href} method="post">
+    {invitation && <><input type="hidden" name="invitation" value={invitation}/><p>Para aceitar, entre com o e-mail que recebeu o convite.</p></>}
+    <button>{invitation?'Aceitar convite e entrar':'Entrar com minha conta'}</button>
+  </form>;
+  if (!profile) return <Entry>
+    <h1>Acesso da empresa</h1>
+    <p>{ready ? 'Entre com o acesso cadastrado pela empresa. O menu apresenta as áreas disponíveis ao seu perfil.' : 'Consultando sessão…'}</p>
+    {login}
+    {message && <p role="status">{message}</p>}
+  </Entry>;
+  const client = profile.grants.some(g=>g.role==='client_admin');
+  return <WorkspaceShell key={account} title={client?'Painel executivo':'Minha área'} name={profile.name}
+    description={client?'Confira a situação do ciclo, as prioridades e a próxima atividade.':null}
+    actions={<><button disabled={busy} onClick={()=>logout(false)}>Sair deste dispositivo</button>
+      <button disabled={busy} onClick={()=>logout(true)}>Sair de todos os dispositivos</button></>}>
+    {login}{message && <p role="status">{message}</p>}
+    <IndividualWorkspace key={[profile.account,target?.org,target?.cycle,target?.activity].join('/')} base={base} grants={profile.grants} target={target} onOpenMatrix={openMatrix}/>
+    <IndividualPlans key={'plan-'+profile.account} base={base} grants={profile.grants}/>
+    <IndividualMonitoring key={'monitor-'+profile.account} base={base} grants={profile.grants}/>
+    <IndividualCommercial key={'commercial-'+profile.account} base={base} grants={profile.grants}/>
+    <IndividualPartners key={'portfolio-'+profile.account} base={base} profile={profile}/>
+    <IndividualAssessments key={[account,destination?.visit].join('/')} base={base} grants={profile.grants} target={destination}/>
+    <IndividualParticipation key={'rh-'+profile.account} base={base} grants={profile.grants}/>{profile.grants.some(g=>['method_admin','method_reviewer'].includes(g.role)) && <MethodRegistry key={'methods-'+profile.account} access={methods} individual/>}<IndividualResources base={base} grants={profile.grants}/>
+    <IndividualDirectory base={base} grants={profile.grants}/>
       {profile.grants.some(g=>['rumo_admin','commercial','finance','partner_admin','client_admin'].includes(g.role)) && <AuditPanel base={base} request={individualAPI}/>}
       {profile.grants.some(g=>g.role==='library_curator') && <LibraryPanel key={'curator-'+profile.account} base={base} profile={curatorProfile} request={individualAPI} label="Curadoria da biblioteca"/>}
-      <NoticePanel base={base} request={individualAPI} label="Meus avisos"/><h3>Acessos ativos</h3>
+      <NoticePanel base={base} request={individualAPI} label="Meus avisos"/><h3 data-area="acessos" data-label="Acessos ativos">Acessos ativos</h3>
       <ul>{profile.grants.map(g=><li key={g.organization+g.role}>{g.name} · {roleNames[g.role] || g.role}</li>)}</ul>
-      <button disabled={busy} onClick={()=>logout(false)}>Sair deste dispositivo</button>
-      <button disabled={busy} onClick={()=>logout(true)}>Sair de todos os dispositivos</button>
-    </>}{message && <p role="status">{message}</p>}</section>;
+  </WorkspaceShell>;
 }

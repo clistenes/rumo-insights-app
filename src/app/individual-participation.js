@@ -9,7 +9,7 @@ export default function IndividualParticipation({base,grants}){
   const [choice,setChoice]=useState(''),[open,setOpen]=useState(false);
   const org=companies.find(g=>g.organization===choice) || companies[0];
   if(!org)return null;
-  return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
+  return <details data-area="ciclo" onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Adesão à coleta</summary>
     {open && <>{companies.length>1?<label>Empresa da coleta <select value={org.organization} onChange={e=>setChoice(e.target.value)}>
       {companies.map(g=><option key={g.organization} value={g.organization}>{g.name}</option>)}</select></label>:<p>{org.name}</p>}

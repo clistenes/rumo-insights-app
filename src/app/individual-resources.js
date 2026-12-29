@@ -24,7 +24,7 @@ export default function IndividualResources({base,grants}){
     && grants.findIndex(other=>other.organization===g.organization && roles.includes(other.role))===i);
   const selected=companies.find(g=>g.organization===choice) || companies[0];
   if(!selected)return null;
-  return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
+  return <details data-area="v7help" onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Materiais de apoio</summary>
     {open && <>{companies.length>1 && <label>Empresa dos materiais <select value={selected.organization} onChange={e=>setChoice(e.target.value)}>
       {companies.map(g=><option key={g.organization} value={g.organization}>{g.name}</option>)}</select></label>}

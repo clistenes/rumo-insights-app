@@ -18,7 +18,7 @@ export default function IndividualPartners({base,profile}){
   const central=profile.grants.some(g=>g.role==='rumo_admin');
   if(central && !admin && !profile.grants.some(g=>g.role==='partner_consultant'))return <TransferPanel base={base} profile={profile} request={individualAPI}/>;
   if(!admin && !profile.grants.some(g=>g.role==='partner_consultant'))return null;
-  return <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
+  return <details data-area="home" onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>Carteira da parceira</summary>
     {open && <>{admin && <><SellerCatalog base={base} profile={profile} request={individualAPI}/><PartnerPanel base={base} profile={profile} request={individualAPI}/></>}
       {(admin || central) && <TransferPanel base={base} profile={profile} request={individualAPI}/>}<PartnerClients base={base} admin={admin}/></>}

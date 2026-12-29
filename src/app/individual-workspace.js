@@ -1,9 +1,12 @@
 'use client';
 
+import {CollectionStatus, InstrumentGuide} from './cycle-overview';
+import JourneyStages from './journey-stages';
 import StructurePanel from './structure-panel';
 import CycleRequests from './cycle-requests';
 import ReportLogo from './report-logo';
 import TransferPanel from './transfer-panel';
+import {PlanCounts} from './plan-project';
 import {IndividualProject} from './individual-plans';
 import {EditionNotice} from './journey-editions';
 import {CycleHistory} from './cycle-settings';
@@ -34,7 +37,7 @@ export default function IndividualWorkspace({base,grants,target,onOpenMatrix}){
     {companies.length>0 && <button onClick={()=>setChoice('')}>Escolher outra empresa</button>}
   </section>:null;
   const team=org.role==='journey_member',title=team?'Jornadas da equipe':'Painel da empresa';
-  return <section aria-label={title}><h2>{title}</h2>
+  return <section aria-label={title} data-area="v8dashboard"><h2>{title}</h2>
     {companies.length>1?<label>Empresa <select value={org.organization} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {companies.map(o=><option key={o.organization} value={o.organization}>{o.name}</option>)}</select></label>:<p>{org.name}</p>}
     <Cycles key={org.organization+org.role} base={base} team={team} org={org.organization} onOpenMatrix={onOpenMatrix} target={target?.org===org.organization?target:null} path={'/auth/organizations/'+org.organization+(team?'/journeys':'/dashboard')}/>
@@ -63,27 +66,30 @@ function Cycle({base,path,org,initialActivity,onOpenMatrix}){
   const [open,setOpen]=useState(Boolean(initialActivity));
   if(!data)return <p role="status">{message || 'Consultando o ciclo…'}</p>;
   const j=data.journey,plan=data.plan;
-  return <>{data.journeyAvailable && <section><h3>{!j?'Jornada do ciclo':j.next?'Próxima atividade':'Jornada concluída'}</h3>
+  return <>
+    <CollectionStatus cycle={data}/>
+    {data.journeyAvailable && <section data-area="v7journey" data-label="Jornada de gestão" className="journey-hero"><h3>{!j?'Jornada do ciclo':j.next?'Próxima atividade':'Jornada concluída'}</h3>
     {j?.next && <p>{j.next.name}{j.next.due && ' · prazo '+date(j.next.due)}</p>}
     <IndividualJourneyVisit base={base} path={path+'/journey'}/>
     {j?.assignedToMe && <p>Esta atividade foi atribuída a você.</p>}
-    <button aria-expanded={open} onClick={()=>{if(!open || allowJourneyNavigation())setOpen(!open);}}>{open?'Fechar Jornada':'Consultar Jornada'}</button>
+    <button data-journey-toggle="" aria-expanded={open} onClick={()=>{if(!open || allowJourneyNavigation())setOpen(!open);}}>{open?'Fechar Jornada':'Consultar Jornada'}</button>
     {open && <Journey initialActivity={initialActivity} preliminary={data.preliminaryAvailable} base={base} path={path+'/journey'} version={version} refresh={()=>setVersion(v=>v+1)}/>}
     {j && <IndividualProgram base={base} path={path+'/journey'} editable={data.canWrite} coordinator={j.coordinator}
       revision={j.coordinationRevision} refresh={()=>setVersion(v=>v+1)}/>}
   </section>}
     {data.canWrite && <IndividualCollection org={org} base={base} path={path.replace('/dashboard/','/cycles/')+'/commands'} refresh={()=>setVersion(v=>v+1)}/>}
     {data.preliminaryAvailable && <PreliminaryRecords access={preliminary} editable={data.canWrite} cycleId={data.id} poll/>}
-    {plan && <details onToggle={e=>{if(e.target===e.currentTarget)setMeasures(e.currentTarget.open);}}>
+    {plan && <details data-area="plano" onToggle={e=>{if(e.target===e.currentTarget)setMeasures(e.currentTarget.open);}}>
       <summary>Medidas e execuções do plano</summary>
       {measures && <IndividualProject base={base} path={path.replace('/dashboard/','/plans/')} sourcePath={data.preliminaryAvailable?path+'/preliminary':null}
         editable={data.canWrite} onChange={()=>setVersion(v=>v+1)}/>}
     </details>}
     {data.documentsAvailable && <IndividualDocuments base={base} path={path+'/documents'} editable={data.canWrite}/>}
     {data.cycleHistoryAvailable && <CycleHistory base={base} path={path.slice(5).replace('/dashboard/','/cycles/')+'/history'} request={individualAPI} revision={version}/>}
+    <InstrumentGuide value={data.instrument}/>
     <h3>Visão geral</h3><p>Coleta · {states[data.status]}</p>
     {j && <p>Jornada · {j.done} de {j.total} atividades resolvidas.</p>}
-    {plan && <p>Plano de ação · {plan.measures} medidas · {plan.completed} de {plan.executions} execuções concluídas · {plan.overdue} atrasadas · {plan.pendingProof} com evidência pendente.</p>}
+    <PlanCounts counts={plan}/>
     {data.matrixReleased && data.matrixLinkAvailable?<button onClick={onOpenMatrix}>Abrir matriz de risco liberada</button>:
       <p>{data.matrixReleased?'Matriz de risco liberada no histórico do ciclo.':'Classificação de risco ainda indisponível.'}</p>}
   </>;
@@ -120,7 +126,8 @@ function Journey({base,path,version,refresh,preliminary,team=false,initialActivi
     {!data.started && (data.canWrite?<button disabled={busy} onClick={start}>Iniciar Jornada deste ciclo</button>:<p>Jornada ainda não iniciada.</p>)}
     {choice && !task && <><p role="status">A atividade indicada está indisponível para esta conta.</p>
       {tasks.length>0 && <button onClick={()=>setChoice('')}>Escolher outra atividade</button>}</>}
-    {task && <><label>Atividade <select ref={activitySelect} value={task.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
+    {task && <JourneyStages tasks={tasks} current={task.id} selector={activitySelect} change={setChoice}>
+      <label>Atividade <select ref={activitySelect} value={task.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
       {tasks.map(t=><option key={t.id} value={t.id}>{t.stage} · {t.name}</option>)}</select></label>
       {stage && <details key={stage.name}><summary>Orientações da etapa · {stage.name}</summary>
         {[['Propósito',stage.purpose],['Resultado esperado',stage.outcome],['Fundamento',stage.basis],['Exemplo',stage.example],['Erro a evitar',stage.mistake]].filter(([,value])=>value).map(([label,value])=><p key={label}><strong>{label}</strong> · {value}</p>)}</details>}
@@ -151,7 +158,8 @@ function Journey({base,path,version,refresh,preliminary,team=false,initialActivi
           <p>{h.author} · {new Date(h.at).toLocaleString('pt-BR')}</p>
           {h.responsible && <p>Responsável · {h.responsible}</p>}{h.due && <p>Prazo · {date(h.due)}</p>}
           {h.started && <p>Início · {date(h.started)}</p>}{h.finished && <p>Conclusão · {date(h.finished)}</p>}
-          {h.note && <p>{h.note}</p>}</article>)}</details>}</>}
+          {h.note && <p>{h.note}</p>}</article>)}</details>}
+    </JourneyStages>}
     {error && <p role="alert">{error}</p>}</section>;
 }
 
