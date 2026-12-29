@@ -188,17 +188,17 @@ function Questionnaire({ token, instrument, sectorId, onDone, onUnavailable }) {
       {items.map((item) => <div key={item.id}>
         {item.antes && <p>{item.antes}</p>}
         <fieldset><legend>{item.texto}</legend>
-          {instrument.escalas[item.escala].map((option, index) => <label className={styles.choice} key={index}>
+          <div className={styles.options}>{instrument.escalas[item.escala].map((option, index) => <label className={styles.choice} key={index}>
             <input type="radio" name={item.id} checked={answers[item.id] === index} required onChange={() => select(item, index)} />
             {option.rotulo}
-          </label>)}
+          </label>)}</div>
         </fieldset>
         {item.comp && instrument.escalas[item.escala][answers[item.id]]?.valor > 0 &&
           <fieldset><legend>De quem? (opcional, marque quantas opções desejar)</legend>
-            {item.comp.map((origin) => <label key={origin} className={styles.choice}>
+            <div className={styles.options}>{item.comp.map((origin) => <label key={origin} className={styles.choice}>
               <input type="checkbox" checked={origins[item.id]?.includes(origin) ?? false}
                 onChange={(event) => toggleOrigin(item.id, origin, event.target.checked)} />{origin}
-            </label>)}
+            </label>)}</div>
           </fieldset>}
       </div>)}
       {page === last && <>
