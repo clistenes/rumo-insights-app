@@ -1,5 +1,6 @@
 'use client';
 
+import CyclePicker from './cycle-picker';
 import { useEffect, useRef, useState } from 'react';
 import { request as demoRequest } from './demo-request';
 
@@ -71,9 +72,7 @@ function MeasureMonitoring({ m,view,busy,save,download,setMessage }){
     }catch{setMessage('Não foi possível ler o arquivo.');}
   }
   return <section>
-    <label>Ciclo do novo registro<select disabled={busy} value={cycle} onChange={(e) => setCycle(e.target.value)}>
-      {m.cycles.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-    </select></label>
+    <CyclePicker label="Ciclo do novo registro" cycles={m.cycles} value={cycle} onSelect={setCycle} disabled={busy}/>
     {target && <p><strong>{target.indicator}</strong> · Linha de base {target.baseline} · Meta {target.target} · Prazo {date(target.due)}</p>}
     {view.canPlan && <details><summary>{target?'Revisar meta e prazo':'Planejar indicador e meta'}</summary>
       <form key={target?.revision||0} onSubmit={(e) => {e.preventDefault();save('target',{...Object.fromEntries(new FormData(e.currentTarget)),cycle,revision:target?.revision||0});}}>

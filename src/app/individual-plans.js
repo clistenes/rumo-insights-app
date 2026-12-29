@@ -1,5 +1,6 @@
 'use client';
 
+import CyclePicker from './cycle-picker';
 import {useCallback,useState} from 'react';
 import {useRecord,individualJSON} from './individual-request';
 import PlanProject from './plan-project';
@@ -26,7 +27,6 @@ function Projects({base,path}){
   const cycle=data?.find(c=>c.id===choice) || data?.[0];
   return <>{message && <p role="status">{message}</p>}
     {data?.length===0 && <p>Nenhum projeto atribuído a esta conta.</p>}
-    {cycle && <><label>Ciclo do plano <select value={cycle.id} onChange={e=>setChoice(e.target.value)}>
-      {data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    {cycle && <><CyclePicker cycles={data} label="Ciclo do plano" value={cycle?.id} onSelect={setChoice}/>
       <IndividualProject key={cycle.id} base={base} path={path+'/'+cycle.id} editable={cycle.canWrite} onChange={()=>setVersion(v=>v+1)}/></>}</>;
 }

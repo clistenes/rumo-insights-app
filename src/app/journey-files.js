@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-export default function JourneyFiles({ access, activities, task, editable, accessRevision, selectTask, poll=false }) {
+export default function JourneyFiles({ access, activities, task, editable, accessRevision, selectTask, embedded=false, poll=false }) {
   const [files, setFiles] = useState([]);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -71,7 +71,7 @@ export default function JourneyFiles({ access, activities, task, editable, acces
         <option disabled value="">Escolha o original</option>{others.map((f) => <option key={f.id} value={f.id}>{f.name} · {f.author}</option>)}
       </select></label><button disabled={busy}>Vincular evidência existente</button></form>}
     </>}
-    <details data-area="evidencias"><summary>Evidências e atas do ciclo</summary>
+    <details data-journey-files="" data-area={embedded ? undefined : "evidencias"}><summary>Evidências e atas do ciclo</summary>
       {files.length === 0 && <p>Nenhum arquivo disponível.</p>}
       {files.map((f) => <article key={f.id}><strong>{f.name}</strong>
         <p>{f.author} · {new Date(f.uploadedAt).toLocaleString('pt-BR')} · {f.size} bytes</p>

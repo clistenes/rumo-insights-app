@@ -37,6 +37,9 @@ function destinations(root) {
     const label = element.dataset.label || element.querySelector(':scope > summary, :scope > h2, :scope > h3')?.textContent;
     if (!label) continue;
     const code = element.dataset.area || 'v7config';
+    // An article's results button opens the company-wide results desk.
+    if (code === 'resultados' && element.querySelector(':scope > button') &&
+        root.querySelector(':scope > [data-area="resultados"] > details')) continue;
     const key = code + '/' + label;
     if (!areas.has(key)) areas.set(key, {key, label, code, nodes:[]});
     areas.get(key).nodes.push(element);
@@ -69,7 +72,7 @@ export default function WorkspaceShell({name, title, description, context, actio
     const observer = new MutationObserver(update);
     observer.observe(node, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['data-label','hidden']});
     update();
-    const showAll = () => setPage(null);
+    const showAll = () => {setPage(null);setSelected('');setChoose('');};
     window.addEventListener('hashchange', showAll, true);
     window.addEventListener('rumo-open-results', showAll, true);
     return () => {
@@ -105,6 +108,7 @@ export default function WorkspaceShell({name, title, description, context, actio
     // A cycle can show its metrics before the disclosure for the plan.
     const panel = node.matches('div[data-area]') && node.querySelector(':scope > details');
     if (panel) panel.open = true;
+    if (entry.code === 'evidencias' && node.matches('button')) node.click();
     if (entry.code === 'v7journey') {
       node.querySelector('[data-journey-toggle][aria-expanded="false"]')?.click();
     }
@@ -125,7 +129,9 @@ export default function WorkspaceShell({name, title, description, context, actio
     });
   }
   const first = entries.find(e=>e.code==='v8dashboard') || entries.find(e=>e.code==='home') || entries[0];
-  const active = entries.some(e => e.key === selected) ? selected : first?.key;
+  const destination = entries.find(e => e.key === selected);
+  const active = destination?.key || first?.key;
+  const inCycle = destination?.nodes.some(n => n.closest('[data-cycle]'));
   return <div className="app">
     <aside className={'side' + (expanded ? ' v8-open' : '')} onKeyDown={e => {
       if (e.key === 'Escape' && expanded) {setExpanded(false); toggle.current.focus();}
@@ -154,8 +160,8 @@ export default function WorkspaceShell({name, title, description, context, actio
     <main className="main">
       {context && <div className="v8-context">{context}</div>}
       <div className="topbar"><div><div className="eyebrow">Rumo Insights · {demo ? 'Demonstração' : 'Acesso individual'}</div>
-        <h1 tabIndex={-1} ref={heading}>{current?.label || title}</h1>{!current && description && <p>{description}</p>}</div>
-        {current && <button type="button" className="secondary" onClick={() => {
+        <h1 tabIndex={-1} ref={heading}>{current?.label || (inCycle ? destination.label : title)}</h1>{!current && !inCycle && description && <p>{description}</p>}</div>
+        {(current || inCycle) && <button type="button" className="secondary" onClick={() => {
           setPage(null);setSelected('');heading.current.focus();
         }}>Voltar à visão geral</button>}
         {demo && <span className="demo">Dados fictícios</span>}

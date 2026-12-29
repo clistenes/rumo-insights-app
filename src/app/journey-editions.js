@@ -1,5 +1,6 @@
 'use client';
 
+import CyclePicker from './cycle-picker';
 import {useEffect,useState} from 'react';
 import {request as demoRequest} from './demo-request';
 
@@ -80,30 +81,56 @@ export function EditionNotice({data,canAdopt,onAdopt,busy}){
 
 export function EditionReviews({base,profile,org,request=demoRequest}){
   const [open,setOpen]=useState(false);
-  const [rows,setRows]=useState([]);
+  const [rows,setRows]=useState(null);
+  const [choice,setChoice]=useState('');
+  const [detail,setDetail]=useState(null);
+  const [saving,setSaving]=useState(false);
   const [message,setMessage]=useState('');
   const [refresh,setRefresh]=useState(0);
+  const path='/organizations/'+org+'/edition-reviews';
+  const selected=rows?.find(c=>c.id===choice) || rows?.[0];
   useEffect(()=>{
     if(!open)return;
     const c=new AbortController();
-    request(base,profile,`/organizations/${org}/edition-reviews`,{signal:c.signal}).then(data=>{if(!c.signal.aborted)setRows(data);})
+    setRows(null);setDetail(null);
+    request(base,profile,path+'?view=index',{signal:c.signal}).then(data=>{if(!c.signal.aborted)setRows(data);})
       .catch(e=>{if(!c.signal.aborted){setRows([]);setMessage(e.message);}});
     return ()=>c.abort();
-  },[base,profile,org,open,refresh,request]);
+  },[base,profile,path,open,refresh,request]);
+  useEffect(()=>{
+    if(!open || !selected)return;
+    const c=new AbortController();
+    setDetail(null);
+    request(base,profile,path+'?cycle='+selected.id,{signal:c.signal}).then(([row])=>{
+      if(c.signal.aborted)return;
+      setDetail(row || false);
+    }).catch(e=>{if(!c.signal.aborted){setDetail(false);setMessage(e.message);}});
+    return ()=>c.abort();
+  },[base,profile,path,open,selected,request]);
   async function review(e,row){
     e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));
+    setSaving(true);
     try{await request(base,profile,`/organizations/${org}/cycles/${row.id}/journey/edition`,{method:'POST',
       body:{operation:'review',from:row.from,to:row.to,...f}});setMessage('Parecer registrado.');setRefresh(n=>n+1);}
-    catch(err){setMessage(err.message);}
+    catch(err){setMessage(err.message);}finally{setSaving(false);}
   }
   return <details onToggle={e=>{if(e.currentTarget===e.target)setOpen(e.currentTarget.open);}}>
     <summary>Pareceres sobre atualizações da Jornada</summary>
-    {open && <><p role="status">{message}</p>{rows.length===0 && <p>Nenhum ciclo com atualização vigente para analisar.</p>}
-      {rows.map(r=><details key={r.id}><summary>{r.name} · edição {r.from} para {r.to}</summary><Changes changes={r.changes}/>
+    {open && <><p role="status">{message}</p>
+      {rows?.length===0 && !message && <p>Nenhum ciclo com atualização vigente para analisar.</p>}
+      {selected && <CyclePicker cycles={rows} label="Ciclo para parecer" value={selected.id} disabled={saving}
+        onSelect={id=>{setChoice(id);setDetail(null);setMessage('');}}/>}
+      {(!rows || (selected && detail===null)) && <p role="status">Consultando pareceres…</p>}
+      {detail===false && <button type="button" onClick={()=>{setMessage('');setRefresh(n=>n+1);}}>Atualizar pareceres</button>}
+      {detail && selected?.id===detail.id && <Review key={detail.id} r={detail} review={review} saving={saving}/>}</>}
+  </details>;
+}
+
+function Review({r,review,saving}){
+  return <section><h4>{r.name} · edição {r.from} para {r.to}</h4><Changes changes={r.changes}/>
         {r.review ? <p>Parecer registrado · {r.review==='apply'?'Aplicar a atualização':'Manter a edição do ciclo'}</p> :
           <form onSubmit={e=>review(e,r)}><label>Parecer <select name="decision" required defaultValue=""><option value="">Selecione</option>
             <option value="apply">Aplicar a atualização</option><option value="retain">Manter a edição do ciclo</option></select></label>
-            <label>Análise da vigência e da aplicação <textarea required maxLength={2000} name="rationale"/></label><button>Registrar parecer</button></form>}
-      </details>)}</>}
-  </details>;
+            <label>Análise da vigência e da aplicação <textarea required maxLength={2000} name="rationale"/></label><button disabled={saving}>Registrar parecer</button></form>}
+  </section>;
 }

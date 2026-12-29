@@ -2,6 +2,7 @@
 
 import AssistedQuotes from './assisted-quotes';
 
+import {allowJourneyNavigation} from './journey-activity-form';
 import { useEffect, useState } from 'react';
 import WorkspaceShell, {Entry} from './workspace-shell';
 import { MemberPlans } from './execution-plan';
@@ -132,6 +133,24 @@ function Workspace({ profile, apiBaseURL }) {
   const canSelectCompany=['partner','consultant','partner-admin'].includes(profile.mode);
   const clientID = canSelectCompany && organizations?.some(o=>o.id===selectedCompany) ? selectedCompany : organizations?.[0]?.id;
 
+  const [selection,setSelection] = useState(null);
+  const choice = selection && selection.org === clientID ? selection.id : '';
+  function selectCycle(id) {
+    if (!allowJourneyNavigation()) return false;
+    if (location.hash.startsWith('#jornada/')) history.replaceState(null,'',location.pathname+location.search);
+    setSelection({org:clientID,id});
+    return id !== choice;
+  }
+  useEffect(() => {
+    if (!clientID) return;
+    function follow() {
+      const [module,id] = location.hash.slice(1).split('/');
+      if (module==='jornada' && id && allowJourneyNavigation()) setSelection({org:clientID,id});
+    }
+    follow();
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  },[clientID]);
   const companyModules = !restricted && clientID && (canSelectCompany || managesPeople || ['monitor','member','reviewer'].includes(profile.mode));
   const content = (
     <>
@@ -139,7 +158,7 @@ function Workspace({ profile, apiBaseURL }) {
       <p role="status">{busy ? 'Consultando…' : message}</p>
       {snapshot && (
         <>
-          {managesPeople && companyModules && <ModulePanels panels={{v8dashboard:label=><ExecutiveDashboard label={label} base={apiBaseURL} profile={profile} org={clientID} writable={writable}/>}}/>}
+          {managesPeople && companyModules && <ModulePanels panels={{v8dashboard:label=><ExecutiveDashboard choice={choice} onSelect={selectCycle} label={label} base={apiBaseURL} profile={profile} org={clientID} writable={writable}/>}}/>}
           {(managesPortfolio || commercial || profile.mode==='partner-admin') && <AuditPanel base={apiBaseURL} profile={profile}/>}
           {(managesPortfolio || profile.mode==='partner-admin') && <TransferPanel base={apiBaseURL} profile={profile}/>}
           {(managesPortfolio || commercial || profile.mode==='partner-admin') && <SellerCatalog base={apiBaseURL} profile={profile}/>}
@@ -163,6 +182,7 @@ function Workspace({ profile, apiBaseURL }) {
           ))}</ul> : <p>Nenhuma organização disponível para este perfil.</p>}</>}
           {managesPortfolio && (
             <>
+              <h3 data-area="empresa" data-label="Cadastrar organização">Cadastrar organização</h3>
               <form onSubmit={submit('/organizations', 'Organização cadastrada.')}>
                 <label>Nome da organização <input name="name" required maxLength={200} /></label>
                 <label>Tipo
@@ -190,16 +210,16 @@ function Workspace({ profile, apiBaseURL }) {
           {canSelectCompany && organizations.length>1 && <label>Empresa da carteira <select value={clientID} onChange={e=>setSelectedCompany(e.target.value)}>
             {organizations.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>}
           {profile.mode === 'curator' && <LibraryPanel base={apiBaseURL} profile={profile}/>}
-          {companyModules && <ModulePanels panels={{
-              resultados: label => ['client','monitor','reviewer','consultant'].includes(profile.mode) && <ResultsDesk base={apiBaseURL} profile={profile} org={clientID} label={label}/>,
+          {companyModules && <ModulePanels labels={{v7journey:profile.monitoring?'Pareceres sobre atualizações da Jornada':null,fiscal:'Exportar documentação e histórico',acessos:'Transferência da empresa'}} panels={{
+              resultados: label => ['client','monitor','reviewer','consultant'].includes(profile.mode) && <ResultsDesk choice={choice} base={apiBaseURL} profile={profile} org={clientID} label={label}/>,
               empresa: () => managesPeople && <><StructurePanel base={apiBaseURL} profile={profile} org={clientID}/><ReportLogo base={apiBaseURL} profile={profile} org={clientID}/></>,
               acessos: () => managesPeople && <TransferPanel base={apiBaseURL} profile={profile} org={clientID}/>,
               notif: label => ['client','monitor','member'].includes(profile.mode) && <NoticePanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               fiscal: () => managesPeople && <PortabilityPanel base={apiBaseURL} profile={profile} org={clientID} canRestore={writable}/>,
               auditoria: label => managesPeople && <AuditPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               v7help: label => <HelpPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
-              ciclo: label => ['client','monitor','reviewer','consultant'].includes(profile.mode) && <CyclePanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
-              v7journey: () => profile.monitoring ? <EditionReviews base={apiBaseURL} profile={profile} org={clientID}/> : profile.mode==='member' && <MemberJourneys base={apiBaseURL} profile={profile} org={clientID}/>,
+              ciclo: label => ['client','monitor','reviewer','consultant'].includes(profile.mode) && <CyclePanel choice={choice} onSelect={selectCycle} label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
+              v7journey: () => profile.monitoring ? <EditionReviews base={apiBaseURL} profile={profile} org={clientID}/> : profile.mode==='member' && <MemberJourneys choice={choice} onSelect={selectCycle} base={apiBaseURL} profile={profile} org={clientID}/>,
               plano: () => profile.mode==='member' && <MemberPlans base={apiBaseURL} profile={profile} org={clientID}/>,
               v7monitor: label => (managesPeople || profile.monitoring) && <MonitoringPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,
               v8comparar: label => (managesPeople || profile.monitoring) && <ComparisonPanel label={label} base={apiBaseURL} profile={profile} org={clientID}/>,

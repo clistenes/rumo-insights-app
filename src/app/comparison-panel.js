@@ -1,5 +1,6 @@
 'use client';
 
+import CyclePicker from './cycle-picker';
 import { useEffect, useRef, useState } from 'react';
 import { request as demoRequest } from './demo-request';
 
@@ -15,22 +16,24 @@ export default function ComparisonPanel({ request=demoRequest,base,profile,org,l
 }
 function Compare({ request,base,profile,path }){
   const [cycles,setCycles]=useState([]);
+  const [loading,setLoading]=useState(true);
   const [left,setLeft]=useState('');
   const [right,setRight]=useState('');
   const [message,setMessage]=useState('');
   useEffect(() => {
     const c=new AbortController();
     request(base,profile,path,{signal:c.signal}).then((v) => {if(!c.signal.aborted)setCycles(v);})
-      .catch((e) => {if(!c.signal.aborted)setMessage(e.message);});
+      .catch((e) => {if(!c.signal.aborted)setMessage(e.message);}).finally(()=>{if(!c.signal.aborted)setLoading(false);});
     return () => c.abort();
   },[base,profile,path,request]);
-  const options=(items) => items.map((c) => <option key={c.id} value={c.id}>{c.name} · {new Date(c.closed).toLocaleDateString('pt-BR')}</option>);
   const followups=cycles.slice(cycles.findIndex((c) => c.id===left)+1);
   return <section><p role="status">{message}</p>
-    <label>Ciclo de referência<select value={left} onChange={(e) => {setLeft(e.target.value);setRight('');}}>
-      <option value="">Selecione</option>{options(cycles.slice(0,-1))}</select></label>
-    <label>Ciclo de reavaliação<select disabled={!left} value={right} onChange={(e) => setRight(e.target.value)}>
-      <option value="">Selecione</option>{options(followups)}</select></label>
+    {cycles.length>1 && <>
+      <CyclePicker cycles={cycles.slice(0,-1)} label="Ciclo de referência" value={left} onSelect={id=>{setLeft(id);setRight('');}}/>
+      {left && <CyclePicker key={left} cycles={followups} label="Ciclo de reavaliação" value={right} onSelect={setRight}/>}
+    </>}
+    {loading && <p role="status">Consultando ciclos…</p>}
+    {!loading && cycles.length<2 && !message && <p>A comparação requer dois ciclos encerrados.</p>}
     {left && right && <Pair request={request} key={left+right} base={base} profile={profile} path={[path,left,right].join('/')}/>}
   </section>;
 }

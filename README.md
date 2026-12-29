@@ -48,6 +48,14 @@ As fontes Manrope e Bricolage Grotesque e os logotipos são servidos pela própr
 python3 -B ../api/tests/layout_containers.py --saida /tmp/rumo-layout
 ```
 
+O [roteiro do Firefox instalado](../api/docs/aceite-firefox-local.md) percorre os menus com os dados da instalação local. Para testar as regras de busca e os rótulos sem abrir o navegador, execute `docker compose exec -T frontend node --test src/app/cycle-options.test.mjs src/app/portability-labels.test.mjs`.
+
+## Encontrar um ciclo na demonstração
+
+Em listas com mais de seis registros, procure pelo nome ou pelo código do ciclo. A busca ignora acentos e maiúsculas. Quando a situação da coleta aparece, é possível filtrar também por ela. Os botões **Anteriores** e **Próximos** percorrem até 40 opções por página. O item atual continua no seletor mesmo quando está fora dos filtros.
+
+Em **Ciclos e links**, escolha o **Ciclo em foco** para consultar as ações disponíveis. O painel executivo acompanha a escolha dos ciclos oficiais. Para retornar de um teste isolado, use **Voltar ao ciclo oficial**. A busca em **Exportar documentação e histórico** conserva os ciclos marcados nas outras páginas. **Documentos NR-1** abre a documentação do ciclo.
+
 ## Conferir a coleta e a adesão
 
 Aplique as [cargas fictícias das etapas 1 e 2](../bd/README.md#dados-fictícios-da-etapa-2) e abra a página inicial de desenvolvimento.

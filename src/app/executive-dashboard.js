@@ -1,5 +1,6 @@
 'use client';
 
+import CyclePicker from './cycle-picker';
 import {CollectionStatus, InstrumentGuide} from './cycle-overview';
 import {useEffect,useState} from 'react';
 import {useModule} from './module-menu';
@@ -11,8 +12,8 @@ import {request} from './demo-request';
 
 const statuses={draft:'Em preparação',scheduled:'Agendada',open:'Aberta',suspended:'Suspensa',expired:'Prazo vencido',closed:'Encerrada'};
 
-export default function ExecutiveDashboard({base,profile,org,label,writable}){
-  const [cycles,setCycles]=useState(null),[choice,setChoice]=useState(''),[error,setError]=useState('');
+export default function ExecutiveDashboard({base,profile,org,label,writable,choice,onSelect}){
+  const [cycles,setCycles]=useState(null),[error,setError]=useState('');
   const root='/organizations/'+org+'/dashboard';
   useEffect(()=>{
     const c=new AbortController();let seq=0;
@@ -30,8 +31,7 @@ export default function ExecutiveDashboard({base,profile,org,label,writable}){
   return <section aria-label={label}><h3 className="accessible">{label}</h3>
     {error && <p role="alert">{error}</p>}
     {cycles?.length===0 && <p>A empresa ainda não tem ciclo oficial.</p>}
-    {selected && <><label>Ciclo do painel <select value={selected} onChange={e=>setChoice(e.target.value)}>
-      {cycles.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    {selected && <><CyclePicker cycles={cycles} label="Ciclo do painel" value={selected} onSelect={onSelect}/>
       <Overview key={selected} base={base} profile={profile} org={org} path={root+'/'+selected} cycle={selected} writable={writable}/></>}
   </section>;
 }

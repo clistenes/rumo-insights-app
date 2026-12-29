@@ -1,5 +1,6 @@
 'use client';
 
+import CyclePicker from './cycle-picker';
 import {CollectionStatus, InstrumentGuide} from './cycle-overview';
 import JourneyStages from './journey-stages';
 import StructurePanel from './structure-panel';
@@ -53,8 +54,7 @@ function Cycles({base,path,team,org,target,onOpenMatrix}){
     {data?.length===0 && <p>Nenhum ciclo oficial disponível.</p>}
     {data && choice && !cycle && <><p role="status">O ciclo indicado está indisponível para esta conta.</p>
       {data.length>0 && <button onClick={()=>setChoice('')}>Escolher outro ciclo</button>}</>}
-    {cycle && <><label>Ciclo do painel <select value={cycle.id} onChange={e=>{if(allowJourneyNavigation())setChoice(e.target.value);}}>
-      {data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    {cycle && <><CyclePicker cycles={data} label="Ciclo do painel" value={cycle?.id} onSelect={id=>{if(allowJourneyNavigation())setChoice(id);}}/>
       {team?<Journey key={cycle.id} team initialActivity={target?.cycle===cycle.id?target.activity:null} base={base} path={path+'/'+cycle.id} version={version} refresh={()=>setVersion(v=>v+1)}/>:
         <Cycle key={cycle.id} onOpenMatrix={()=>onOpenMatrix(org,cycle.id)} initialActivity={target?.cycle===cycle.id?target.activity:null} base={base} org={org} path={path+'/'+cycle.id}/>}</>}</>;
 }

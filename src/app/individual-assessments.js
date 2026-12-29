@@ -1,5 +1,6 @@
 'use client';
 
+import CyclePicker from './cycle-picker';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import ReevaluationPanel from './reevaluation-panel';
 import {EditionReviews} from './journey-editions';
@@ -45,9 +46,7 @@ export function AssessmentCycles({base,org,reviewer=false,client=false,partner=f
   return <>{message && <p role="status">{message}</p>}
     {data?.length===0 && <p>Nenhuma coleta oficial encerrada disponível.</p>}
     {data && choice && !cycle && <p role="status">O ciclo indicado está indisponível para consulta.</p>}
-    {data?.length>0 && <label>Ciclo avaliado <select value={cycle?.id || ''} onChange={e=>setChoice(e.target.value)}>
-      {!cycle && <option value="" disabled>Selecione um ciclo disponível</option>}
-      {data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+    {data?.length>0 && <CyclePicker cycles={data} label="Ciclo avaliado" value={cycle?.id} onSelect={setChoice}/>}
     {cycle && <>
       <label>Produto <select value={page} onChange={e=>setPage(e.target.value)}><option value="results">Resultados do questionário</option>
         <option value="matrix">Matriz e inventário</option></select></label>

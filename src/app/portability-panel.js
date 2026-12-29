@@ -1,6 +1,7 @@
 'use client';
 
-import {useCallback,useEffect,useRef,useState} from 'react';
+import CyclePicker from './cycle-picker';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import PortabilityReturn from './portability-return';
 import {cycleLabels} from './portability-labels.mjs';
 import {useDeadline} from './use-deadline';
@@ -66,16 +67,19 @@ function ExportForm({request,base,profile,org}) {
       }else setMessage(error.message);
     }
   }
-  const labels=cycleLabels(cycles || []);
+  const options=useMemo(()=>{
+    const labels=cycleLabels(cycles || []);
+    return cycles?.map((c,i)=>({...c,displayLabel:labels[i]}));
+  },[cycles]);
   return <>
     {cycles===null && !message && <p>Carregando ciclos…</p>}
     {cycles?.length===0 && <p>A empresa ainda não possui ciclos oficiais.</p>}
     {cycles?.length>0 && <form onSubmit={issue}>
       <fieldset disabled={busy}><legend>Ciclos oficiais</legend>
         <label><input type="checkbox" checked={all} onChange={e=>{setAll(e.target.checked);setTicket(null);setMessage('');}}/> Incluir todos os ciclos</label>
-        {!all && cycles.map((c,i)=><label key={c.id} title={c.id}><input type="checkbox" value={c.id} checked={selected.includes(c.id)} onChange={e=>{
-          setSelected(e.target.checked?[...selected,c.id]:selected.filter(id=>id!==c.id));setTicket(null);setMessage('');
-        }}/> {labels[i]}</label>)}
+        {!all && <CyclePicker checkboxes cycles={options} value={selected} onSelect={ids=>{
+          setSelected(ids);setTicket(null);setMessage('');
+        }}/>}
       </fieldset>
       <button ref={prepareButton} disabled={busy || (!all && !selected.length)}>Preparar exportação</button>
     </form>}

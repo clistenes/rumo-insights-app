@@ -1,5 +1,7 @@
 'use client';
 
+import {compactLimit} from './cycle-options.mjs';
+import CyclePicker from './cycle-picker';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AssignmentNotice, RecentUpdates, Structure } from './journey-tools';
 import JourneyStages from './journey-stages';
@@ -27,6 +29,7 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
   const panel = useRef(null);
+  const [showEvidence,setShowEvidence] = useState(false);
   const activitySelect = useRef(null);
   const [notice, setNotice] = useState('');
   const admin = profile.mode === 'client';
@@ -65,6 +68,18 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
 
   const stage = data?.stages.find((s) => s.activities.some((a) => a.id === active));
   const task = stage?.activities.find((a) => a.id === active);
+  useEffect(()=>{
+    if (!showEvidence || !open || !task) return;
+    const files = panel.current?.querySelector('[data-journey-files]');
+    if (!files) return;
+    files.open = true;
+    const frame = requestAnimationFrame(()=>{
+      files.querySelector('summary')?.focus();
+      files.scrollIntoView({block:'start'});
+      setShowEvidence(false);
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[showEvidence,open,task]);
   const history = (data?.history || []).filter((h) => h.activity === active);
   async function start() {
     setBusy(true); setError('');
@@ -89,6 +104,8 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
       setActive(summary?.next?.id || data?.next?.id || data?.stages[0].activities[0].id || ''); setOpen(true);
       if (open) panel.current?.scrollIntoView({ block: 'start' });
     }}>{summary ? 'Continuar Jornada' : 'Abrir Jornada'}</button>
+    {(admin || member) && <button type="button" data-area="evidencias" data-label="Evidências e atas"
+      onClick={()=>{setOpen(true);setShowEvidence(true);}}>Evidências e atas do ciclo</button>}
     {admin && summary && <button type="button" onClick={() => setPreview(true)}>Resumo do programa</button>}
     {admin && <ProgramSummary base={base} profile={profile} url={url} opened={preview} close={() => setPreview(false)} />}
     {open && <section ref={panel} tabIndex={-1} aria-label="Jornada do ciclo">
@@ -156,7 +173,8 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
               setNotice('Andamento salvo.'); setVersion((n) => n + 1); await refresh();
             }} reload={() => setVersion((n) => n + 1)} />}
           {(admin || member) && <JourneyEvidence key={task.id} base={base} profile={profile} url={url} task={task} stages={data.stages}
-            editable={editable} accessRevision={data.accessRevision} selectTask={id => {
+            embedded editable={editable} accessRevision={data.accessRevision} selectTask={id => {
+              if(!allowJourneyNavigation())return;
               setActive(id);
               activitySelect.current?.focus();
             }} />}
@@ -170,7 +188,7 @@ export default function JourneyPanel({ base, profile, cycle, path, refresh, labe
         </>}
         </JourneyStages>
       </>}
-      <button type="button" onClick={() => {if(allowJourneyNavigation())setOpen(false);}}>Fechar Jornada</button>
+      <button type="button" onClick={() => {if(allowJourneyNavigation()){setOpen(false);setShowEvidence(false);}}}>Fechar Jornada</button>
     </section>}
   </section>;
 }
@@ -197,7 +215,7 @@ function Assignments({ base, profile, path, data, task, changed }) {
   </details>;
 }
 
-export function MemberJourneys({ base, profile, org }) {
+export function MemberJourneys({ base, profile, org, choice, onSelect }) {
   const [cycles, setCycles] = useState([]);
   const [message, setMessage] = useState('');
   const refresh = useCallback(async (signal) => {
@@ -211,9 +229,11 @@ export function MemberJourneys({ base, profile, org }) {
     const timer = setInterval(() => refresh(controller.signal), 15000);
     return () => { controller.abort(); clearInterval(timer); };
   }, [refresh]);
+  const selected = cycles.find(c=>c.id===choice) || cycles[0];
   return <section><h3>Jornadas da empresa</h3>
     {message && <p role="status">{message}</p>}
-    {cycles.map((cycle) => <article key={cycle.id}><h4>{cycle.name}</h4>
+    {cycles.length>compactLimit && <CyclePicker cycles={cycles} label="Ciclo da Jornada" value={selected.id} onSelect={onSelect}/>}
+    {(cycles.length>compactLimit ? [selected] : cycles).map((cycle) => <article key={cycle.id}><h4>{cycle.name}</h4>
       <JourneyPanel base={base} profile={profile} cycle={cycle} path={'/organizations/' + org + '/cycles/' + cycle.id} refresh={refresh} />
     </article>)}
   </section>;

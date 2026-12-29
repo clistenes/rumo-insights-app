@@ -1,5 +1,6 @@
 'use client';
 
+import CyclePicker from './cycle-picker';
 import {useCallback,useState} from 'react';
 import {individualJSON,useRecord} from './individual-request';
 import ParticipationDashboard from './participation-dashboard';
@@ -22,8 +23,7 @@ function MonitorCycles({base,path,admin}){
   const cycle=data?.find(c=>c.id===choice) || data?.[0];
   return <>{message && <p role="status">{message}</p>}
     {data?.length===0 && <p>Nenhum ciclo disponível para acompanhamento.</p>}
-    {cycle && <><label>Ciclo acompanhado <select value={cycle.id} onChange={e=>setChoice(e.target.value)}>
-      {data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    {cycle && <><CyclePicker label="Ciclo acompanhado" cycles={data} value={cycle.id} onSelect={setChoice}/>
       <MonitorCycle key={cycle.id} base={base} path={path+'/'+cycle.id} admin={admin}/></>}</>;
 }
 function MonitorCycle({base,path,admin}){

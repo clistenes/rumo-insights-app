@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ModulePanels, useModule } from './module-menu';
 import {openCycleResults} from './results-desk';
 import {ScopeEditor} from './structure-panel';
@@ -18,22 +18,25 @@ import { request } from './demo-request';
 import {overlapInPeriodAndSectors} from './cycle-overlap.mjs';
 import {DraftSettings,CycleHistory} from './cycle-settings';
 import PreparationFields,{cycleFields} from './cycle-preparation';
+import CyclePicker from './cycle-picker';
+import {compactLimit, cycleOptions, statuses as statusLabels} from './cycle-options.mjs';
 import styles from './cycle-panel.module.css';
 
-const statusLabels = {
-  draft: 'Em preparação', scheduled: 'Agendada', open: 'Aberta', suspended: 'Suspensa', expired: 'Prazo vencido', closed: 'Encerrada',
-};
 const actions = {
   'revoke-invites': 'Revogar convites', 'cancel-schedule': 'Cancelar agendamento', open: 'Abrir coleta oficial', test: 'Iniciar teste', suspend: 'Suspender', resume: 'Retomar',
   close: 'Encerrar', 'rotate-invite': 'Substituir convite',
 };
 
-export default function CyclePanel({ base, profile, org,label }) {
+export default function CyclePanel({ base, profile, org,label,choice,onSelect }) {
   const audit=useModule("auditoria");
   const structure=useModule("empresa");
   const path = `/organizations/${org}/cycles`;
   const manage = profile.mode === 'client';
+  const [index,setIndex] = useState(null);
   const [cycles, setCycles] = useState([]);
+  const labels = useMemo(()=>new Map(cycleOptions(index || []).map(o=>[o.id,o.label])),[index]);
+  const compact = index?.length > compactLimit;
+  const selected = currentCycle(index || [],choice);
   const [sectors, setSectors] = useState([]);
   const [monitorAccounts, setMonitorAccounts] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -45,19 +48,25 @@ export default function CyclePanel({ base, profile, org,label }) {
   const refresh = useCallback(async (signal) => {
     const sequence = ++latest.current;
     try {
-      const rows = await request(base, profile, path, { signal });
+      const list = await request(base, profile, path+'?view=index', { signal });
+      if (signal?.aborted || sequence !== latest.current) return;
+      const id = currentCycle(list,choice);
+      const rows = !list.length ? [] : await request(base, profile, list.length>compactLimit ? path+'?cycle='+id : path, { signal });
       if (!signal?.aborted && sequence === latest.current) {
+        // A grant can be revoked between the index and the detail request.
+        setIndex(list.length>compactLimit && !rows.length ? list.filter(c=>c.id!==id) : list);
         setCycles(rows);
         setError('');
       }
     } catch (err) {
       if (!signal?.aborted && sequence === latest.current) {
+        setIndex(null);
         setCycles([]);
         setInvite(null);
         setError(err.message);
       }
     }
-  }, [base, profile, path]);
+  }, [base, profile, path, choice]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,6 +84,7 @@ export default function CyclePanel({ base, profile, org,label }) {
     setMessage('');
     setError('');
     let saved = false;
+    let nextCycle;
     try {
       const result = await request(base, profile, target, { method: 'POST', body });
       form?.reset();
@@ -88,10 +98,11 @@ export default function CyclePanel({ base, profile, org,label }) {
       saved = true;
       window.dispatchEvent(new Event('rumo-cycle-changed'));
       setMessage(success);
+      if (result?.id && (target===path || target.endsWith('/test'))) nextCycle=result.id;
     } catch (err) {
       setMessage(err.message);
     } finally {
-      await refresh();
+      if (!nextCycle || !onSelect(nextCycle)) await refresh();
       setBusy(false);
     }
     return saved;
@@ -147,8 +158,11 @@ export default function CyclePanel({ base, profile, org,label }) {
       </details>}
       <button type="button" disabled={busy} onClick={() => refresh()}>Atualizar adesão</button>
       <p role="status">{busy ? 'Salvando…' : error || message}</p>
-      {!error && cycles.length === 0 && <p>Nenhum ciclo disponível.</p>}
-      {cycles.map((cycle) => {
+      {compact && <CyclePicker cycles={index} label="Ciclo em foco" value={selected} disabled={busy} onSelect={onSelect}/>}
+      {!error && (!index || (compact && cycles.length>0 && cycles[0].id!==selected)) && <p role="status">Consultando o ciclo…</p>}
+      {!error && index?.length === 0 && <p>Nenhum ciclo disponível.</p>}
+      {!error && index?.length>0 && cycles.length===0 && <p role="status">O ciclo ficou indisponível. Atualize a adesão.</p>}
+      {cycles.filter(c=>!compact || c.id===selected).map((cycle) => {
         const active = cycle.status === 'open';
         const draft = cycle.status === 'draft';
         const commands = [];
@@ -158,10 +172,12 @@ export default function CyclePanel({ base, profile, org,label }) {
         if (active) commands.push('rotate-invite', 'suspend');
         if (cycle.status === 'suspended') commands.push('resume');
         if (['open', 'expired', 'suspended'].includes(cycle.status)) commands.push('close');
-        return <article key={cycle.id} className={styles.cycle}>
-          <h4>{cycle.name}{cycle.mode === 'test' ? ' · Teste isolado' : ' · Oficial'}</h4>
+        return <article key={cycle.id} data-cycle={cycle.id} className={styles.cycle}>
+          <h4>{labels.get(cycle.id) || cycle.name}{cycle.mode === 'official' && ' · Oficial'}</h4>
+          {compact && cycle.testForCycleId && labels.has(cycle.testForCycleId) &&
+            <button type="button" onClick={()=>onSelect(cycle.testForCycleId)}>Voltar ao ciclo oficial</button>}
           <p>{cycle.purpose}</p>
-          {manage && overlaps(cycle, cycles) && <p>Há sobreposição de período e abrangência com outro ciclo da empresa. Confira a finalidade e a população elegível.</p>}
+          {manage && overlaps(cycle, index) && <p>Há sobreposição de período e abrangência com outro ciclo da empresa. Confira a finalidade e a população elegível.</p>}
           {cycle.openedAt && <p>Abertura efetiva em {new Date(cycle.openedAt).toLocaleString('pt-BR')}</p>}
           {cycle.closedAt && <p>Encerramento em {new Date(cycle.closedAt).toLocaleString('pt-BR')}</p>}
           {cycle.scheduledStart && <p>Abertura prevista em {new Date(cycle.scheduledStart).toLocaleString('pt-BR')}</p>}
@@ -254,9 +270,13 @@ export default function CyclePanel({ base, profile, org,label }) {
   );
 }
 
+function currentCycle(list,choice) {
+  return list.find(c=>c.id===choice)?.id || list.find(c=>c.mode==='official')?.id || list[0]?.id;
+}
+
 function overlaps(cycle, cycles) {
   if (cycle.mode !== 'official' || cycle.status === 'closed' || cycle.status === 'expired') return false;
-  const windowOf=c=>({start:c.openedAt || c.scheduledStart || c.createdAt,deadline:c.deadline,sectors:c.sectors.map(s=>s.id)});
+  const windowOf=c=>({start:c.openedAt || c.scheduledStart || c.createdAt,deadline:c.deadline,sectors:c.sectors.map(s=>s.id ?? s)});
   const selected=windowOf(cycle);
   return cycles.some(other=>other.id!==cycle.id && other.mode==='official' && !['closed','expired'].includes(other.status)
     && overlapInPeriodAndSectors(selected,windowOf(other)));

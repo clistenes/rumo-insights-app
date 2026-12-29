@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect,useRef,useState} from 'react';
+import CyclePicker from './cycle-picker';
 import {request} from './demo-request';
 import ParticipationPanel from './participation-panel';
 import {Assessment} from './assessment-panel';
@@ -9,16 +10,20 @@ const pages={participation:'Adesão à coleta',survey:'Resultados do questionár
 export function openCycleResults(org,cycle,page) {
   window.dispatchEvent(new CustomEvent('rumo-open-results',{detail:{org,cycle,page}}));
 }
-export default function ResultsDesk({base,profile,org,label}) {
+export default function ResultsDesk({base,profile,org,label,choice}) {
   const container=useRef(null);
-  const [open,setOpen]=useState(false),[selected,setSelected]=useState('');
+  const [open,setOpen]=useState(false),[selected,setSelected]=useState(choice);
+  useEffect(()=>setSelected(choice),[choice]);
   const [page,setPage]=useState(['client','monitor'].includes(profile.mode)?'participation':'survey');
   useEffect(()=>{
     function navigate(e){
       if(e.detail.org!==org || !container.current)return;
       setSelected(e.detail.cycle);setPage(e.detail.page);
       container.current.open=true;setOpen(true);
-      container.current.querySelector('summary').focus();container.current.scrollIntoView({block:'start'});
+      requestAnimationFrame(()=>{
+        container.current?.querySelector('summary').focus();
+        container.current?.scrollIntoView({block:'start'});
+      });
     }
     window.addEventListener('rumo-open-results',navigate);return ()=>window.removeEventListener('rumo-open-results',navigate);
   },[org]);
@@ -28,7 +33,7 @@ export default function ResultsDesk({base,profile,org,label}) {
   </details>;
 }
 function Results({base,profile,org,page,setPage,selected,setSelected}) {
-  const [cycles,setCycles]=useState([]),[message,setMessage]=useState('');
+  const [cycles,setCycles]=useState(null),[message,setMessage]=useState('');
   const participation=['client','monitor'].includes(profile.mode);
   const root='/organizations/'+org+'/cycles';
   useEffect(()=>{
@@ -36,7 +41,7 @@ function Results({base,profile,org,page,setPage,selected,setSelected}) {
     async function load(){
       const token=++latest;
       try{
-        const rows=await request(base,profile,root,{signal:c.signal});
+        const rows=await request(base,profile,root+'?view=index',{signal:c.signal});
         if(c.signal.aborted || token!==latest)return;
         setCycles(rows.filter(c=>c.mode==='official'));setMessage('');
       }catch(e){if(!c.signal.aborted && token===latest){setCycles([]);setMessage(e.message);}}
@@ -44,13 +49,14 @@ function Results({base,profile,org,page,setPage,selected,setSelected}) {
     load();const timer=setInterval(load,15000);
     return ()=>{c.abort();clearInterval(timer);};
   },[base,profile,root]);
-  const cycle=selected?cycles.find(c=>c.id===selected):cycles[0];
+  const cycle=cycles?.find(c=>c.id===selected) || cycles?.[0];
   const day=s=>new Date(s).toLocaleDateString('pt-BR');
   const available=cycle?.status==='closed';
   const active=cycle?.status==='open';
   return <>
-    <label>Ciclo da avaliação <select value={cycle?.id || ''} onChange={e=>setSelected(e.target.value)}>
-      {!cycle && <option value="">Selecione</option>}{cycles.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    {!cycles && <p role="status">Consultando os ciclos…</p>}
+    {!message && cycles?.length===0 && <p>Nenhum ciclo oficial disponível.</p>}
+    {cycle && <CyclePicker cycles={cycles} label="Ciclo da avaliação" value={cycle.id} onSelect={setSelected}/>}
     {message && <p role="alert">{message}</p>}
     {cycle && <>
       <p><strong>{available?'Coleta encerrada em '+day(cycle.closedAt):active?'Coleta em andamento':
