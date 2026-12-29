@@ -5,9 +5,6 @@ import { useState } from 'react';
 import { Entry } from './workspace-shell';
 
 const apiBaseURL = process.env.NEXT_PUBLIC_API_BASE_URL;
-const AccessDemo = process.env.NEXT_PUBLIC_RUMO_DEMO === 'true'
-  ? require('./access-demo').default
-  : null;
 
 export default function HomePage() {
   const [status, setStatus] = useState('');
@@ -38,6 +35,5 @@ export default function HomePage() {
     </button> : <p>Configure a URL da API para verificar a conexão.</p>}
     <p role="status">{status}</p>
   </div>;
-  if (apiBaseURL && AccessDemo) return <AccessDemo apiBaseURL={apiBaseURL} connection={connection}/>;
   return <Entry><h1>Acesso da empresa</h1>{connection}</Entry>;
 }

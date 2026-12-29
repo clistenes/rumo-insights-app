@@ -51,7 +51,9 @@ const profiles = [
   { name: 'Administração Beta', token: 'rumo-demo-beta', mode: 'client' },
 ];
 
-export default function AccessDemo({apiBaseURL, connection}) {
+// Mounted over src/app/page.js only by isolated browser tests.
+export default function AccessDemo() {
+  const apiBaseURL=process.env.NEXT_PUBLIC_API_BASE_URL;
   const [profile, setProfile] = useState(profiles.find(p=>p.mode==='partner'));
   const [entered, setEntered] = useState(false);
   const [ready, setReady] = useState(false);
@@ -68,13 +70,12 @@ export default function AccessDemo({apiBaseURL, connection}) {
       {selector}
       <button type="submit" disabled={!ready}>Entrar na demonstração</button>
     </form>
-    {connection}
   </Entry>;
   const admin = ['partner','partner-admin','consultant','rumo','commercial','support'].includes(profile.mode);
   const title = admin ? 'Empresas e carteira' : profile.mode === 'client' ? 'Painel executivo' : profile.name;
   return <WorkspaceShell key={profile.token} demo name={profile.name} title={title}
     description={profile.mode === 'client' ? 'Confira a situação do ciclo, as prioridades e a próxima atividade.' : null}
-    context={<>{selector}{connection}</>}
+    context={selector}
     actions={<button type="button" onClick={()=>setEntered(false)}>Sair</button>}>
     <Workspace profile={profile} apiBaseURL={apiBaseURL}/>
   </WorkspaceShell>;

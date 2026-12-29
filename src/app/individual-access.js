@@ -36,6 +36,7 @@ function IndividualDirectory({base,grants}){
 export default function IndividualAccess({base}){
   const [profile,setProfile]=useState(null),[ready,setReady]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
   const query=useRef(null);
+  const [configured,setConfigured]=useState(false);
   const [invitation,setInvitation]=useState('');
   const [target,setTarget]=useState(null);
   const [matrix,setMatrix]=useState(null);
@@ -72,6 +73,9 @@ export default function IndividualAccess({base}){
   const load=useCallback(async(signal)=>{
     try{
       const r=await fetch(new URL('/auth/session',base),{credentials:'include',cache:'no-store',signal});
+      if(signal.aborted)return;
+      setConfigured(r.ok || r.status===401);
+      if(r.status===404)throw new Error('O login individual ainda não está configurado na API. Consulte a administração.');
       if(r.status===401){if(!signal.aborted){setProfile(null);setMessage('');}return;}
       if(!r.ok)throw new Error('Falha ao consultar o acesso individual.');
       const user=await r.json();if(!signal.aborted){setProfile(user);setMessage('');}
@@ -114,13 +118,13 @@ export default function IndividualAccess({base}){
       setProfile(null);setTarget(null);setMessage(all?'Sessões da plataforma encerradas em todos os dispositivos.':'Sessão da plataforma encerrada.');
     }catch(e){setMessage(e.message);}finally{setBusy(false);}
   }
-  const login = ready && (!profile || invitation) && <form action={new URL('/auth/login',base).href} method="post">
+  const login = ready && configured && (!profile || invitation) && <form action={new URL('/auth/login',base).href} method="post">
     {invitation && <><input type="hidden" name="invitation" value={invitation}/><p>Para aceitar, entre com o e-mail que recebeu o convite.</p></>}
     <button>{invitation?'Aceitar convite e entrar':'Entrar com minha conta'}</button>
   </form>;
   if (!profile) return <Entry>
     <h1>Acesso da empresa</h1>
-    <p>{ready ? 'Entre com o acesso cadastrado pela empresa. O menu apresenta as áreas disponíveis ao seu perfil.' : 'Consultando sessão…'}</p>
+    {(!ready || configured) && <p>{ready ? 'Entre com o acesso cadastrado pela empresa. O menu apresenta as áreas disponíveis ao seu perfil.' : 'Consultando sessão…'}</p>}
     {login}
     {message && <p role="status">{message}</p>}
   </Entry>;
